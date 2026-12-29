@@ -1,7 +1,7 @@
 // One cached, seeded tabletop. Decoration never consumes the battle's random stream.
 (function(){
-  let cached, map;
-  function paint(canvas,id,zoom){
+  let cached, map, siege;
+  function paint(canvas,id,zoom,city=false){
     const {x:w,y:h}=W.Terrain.bounds(id),c=canvas.getContext('2d');
     let seed=81281;
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -83,12 +83,15 @@
         if(i%5===0){oval(x-3,y-6,2.5,2.3,'#fff1c8');oval(x+5,y-4,2,2,'#ffe16d');}
       }
     }
-    // Lighter circular arena markings help judge distances while zoomed in.
-    for(const radius of [74,84,190]){
-      c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.lineWidth=radius===84?4:2;c.strokeStyle='#fffbe347';c.stroke();
-    }
-    for(const i of [-1,1])for(const j of [-1,1]){
-      c.save();c.scale(i,j);path('#fff9da55',10,0,44,0,0,12,0,46,12,5,5,4);c.restore();
+    if(city)W.Siege.ground(c,tree,rand);
+    else {
+      // Lighter circular arena markings help judge distances while zoomed in.
+      for(const radius of [74,84,190]){
+        c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.lineWidth=radius===84?4:2;c.strokeStyle='#fffbe347';c.stroke();
+      }
+      for(const i of [-1,1])for(const j of [-1,1]){
+        c.save();c.scale(i,j);path('#fff9da55',10,0,44,0,0,12,0,46,12,5,5,4);c.restore();
+      }
     }
     c.lineWidth=12;c.strokeStyle='#223e353a';W.Terrain.trace(c,id);c.stroke();
     c.lineWidth=2.6;c.strokeStyle='#fff8b38a';W.Terrain.trace(c,id);c.stroke();
@@ -101,11 +104,12 @@
     c.restore();c.restore();
   }
   function draw(c){
-    if(map!==W.Terrain.current){
+    if(map!==W.Terrain.current||siege!==W.Siege?.active){
+      siege=W.Siege?.active;
       map=W.Terrain.current;
       const {x,y}=W.Terrain.bounds();
       cached=document.createElement('canvas');cached.width=(x+32)*3;cached.height=(y+32)*3;
-      paint(cached,map,1.5);
+      paint(cached,map,1.5,siege);
     }
     const w=cached.width/3,h=cached.height/3;
     c.drawImage(cached,-w,-h,w*2,h*2);

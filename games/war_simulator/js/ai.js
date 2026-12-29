@@ -5,7 +5,7 @@
   function findNearestEnemy(u){
     const units = W.Game.state.units;
     let best = null, bd = Infinity, rear=null, rearDistance=Infinity;
-    const raid=u.skirmisher&&W.Lab.time<8;
+    const raid=!u.manual&&u.skirmisher&&W.Lab.time<8;
     for (let i=0;i<units.length;i++){
       const t = units[i];
       if (!t.alive || t.team === u.team) continue;
@@ -14,6 +14,56 @@
       if (d < bd){ bd = d; best = t; }
     }
     return rear||best;
+  }
+
+  const guards=new Set(['shielder','pikeman','heavy_knight']);
+  const distance=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.y-b.pos.y);
+  const visible=(a,b)=>W.Terrain.lineClear(a.pos,b.pos)&&!W.Siege?.blockedBetween(a.pos,b.pos);
+  // Stagger infrequent group decisions. A rescuer keeps its threat until the next scan.
+  function tactics(u,nearest,dt){
+    if(!nearest||u.manual||u.chargeTime>0||u.skirmisher&&W.Lab.time<8)return nearest;
+    const units=W.Game.state.units;
+    const wounded=!u.routed&&u.hp<u.maxHp*.29&&u.typeId!=='berserker'&&u.typeId!=='ram';
+    if(!guards.has(u.typeId)&&!wounded&&!u.retreatTime)return nearest;
+    u.scanTime-=dt;
+    if(u.scanTime<=0){
+      u.scanTime=.42;
+      if(wounded){
+        let cover,score=270;
+        for(const v of units){
+          if(!v.alive||v.team!==u.team||v===u||v.hp<v.maxHp*.4)continue;
+          if(v.typeId!=='priest'&&v.typeId!=='standard'&&!guards.has(v.typeId))continue;
+          const d=distance(u,v);
+          if(d<55||d>score||distance(v,nearest)<distance(u,nearest)+25||!visible(u,v))continue;
+          score=d;cover=v;
+        }
+        if(cover){
+          u.routed=true;u.retreatTime=2.2;u.coverId=cover.id;
+          W.Effects.pulse(u.pos.x,u.pos.y,32,'#ffe2aa','重整');
+        }
+      }
+      if(guards.has(u.typeId)&&!u.retreatTime){
+        const previous=u.guardId;
+        u.guardId=0;
+        let best=132;
+        for(const ally of units){
+          if(!ally.alive||ally.team!==u.team||CFG[ally.typeId].kind!=='ranged'||distance(u,ally)>205)continue;
+          const threat=findNearestEnemy(ally);
+          if(!threat)continue;
+          const d=distance(ally,threat);
+          if(d<best&&distance(u,threat)<240&&visible(u,threat)){
+            u.guardId=threat.id;best=d;
+          }
+        }
+        if(!previous&&u.guardId)W.Effects.pulse(u.pos.x,u.pos.y,32,'#b0effa','护卫');
+      }
+    }
+    if(u.retreatTime>0){
+      const cover=units.find(v=>v.id===u.coverId&&v.alive);
+      if(cover&&distance(u,cover)>46)return {pos:cover.pos,waypoint:true,retreat:true};
+      u.retreatTime=0;
+    }
+    return u.guardId&&units.find(v=>v.alive&&v.id===u.guardId)||nearest;
   }
 
   function rangedAttack(u, t){
@@ -33,21 +83,32 @@
     const cfg = CFG[u.typeId];
     u.moveSpeed = cfg.moveSpeed; u.attackMult=1;
     u.attackCooldown -= dt;
-    const t = findNearestEnemy(u);
+    const nearest=tactics(u,findNearestEnemy(u),dt);
+    const t=W.Siege?.active&&!nearest?.retreat?W.Siege.target(u,nearest):nearest;
     if (cfg.special && W.Specials && W.Specials[cfg.special.kind]) W.Specials[cfg.special.kind](u, t, dt);  // special 前置(rage 覆盖 moveSpeed)
     const holding=t&&u.order==='ambush'&&W.Lab.time<4&&
       (cfg.kind==='ranged'||Math.hypot(t.pos.x-u.pos.x,t.pos.y-u.pos.y)>90);
     const flanking=t&&u.skirmisher&&W.Lab.time<2.2&&Math.abs(u.pos.y)<210;
-    if(W.Abilities&&!holding&&!flanking)W.Abilities.attack(u,t,dt);
+    if(W.Abilities&&!u.manual&&!holding&&!flanking&&!t?.waypoint)W.Abilities.attack(u,t,dt);
     if(u.slowTime>0)u.moveSpeed*=.55;
     if(u.rally){u.moveSpeed*=1.12;u.attackMult*=1.18;}
     u.moveSpeed *= W.Terrain.speedAt(u.pos);
+    if(u.manual){W.Pilot.update(u,dt);return;}
     if(u.stunTime>0){u.thrustX=0;u.thrustY=0;return;}
     if (!t){ u.thrustX = 0; u.thrustY = 0; return; }       // 无敌：摩擦滑停
     const dx = t.pos.x-u.pos.x, dy = t.pos.y-u.pos.y, d = Math.hypot(dx,dy)||1;
     const nx = dx/d, ny = dy/d;
     u.desiredAngle = Math.atan2(dy, dx);                   // 朝敌
     const SP = u.moveSpeed * C.THRUST_SCALE;               // 用 u.moveSpeed(rage 已覆盖)
+    if(t.wait||t.waypoint&&holding){u.thrustX=u.thrustY=0;return;}
+    if(t.waypoint){
+      u.thrustX=nx*SP;u.thrustY=ny*SP;
+      if(t.retreat){u.thrustX*=1.3;u.thrustY*=1.3;}
+      return;
+    }
+    if(t.structure&&cfg.kind==='melee'&&d<=u.radius+cfg.range+6&&u.attackCooldown<=0){
+      W.Siege.strike(u,t.structure);u.attackCooldown=cfg.attackInterval;
+    }
     if (cfg.kind === 'melee'){
       u.thrustX = nx*SP; u.thrustY = ny*SP;                // 冲锋(武器碰到就掉血)
     } else {

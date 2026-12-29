@@ -43,12 +43,19 @@
   function figurine(c,id,team){
     const [color,shade,light]=enamel[team],{oval,rect,path,line}=brushes(c);
     const rider=id==='lancer'||id==='mounted_archer';
-    const hood=id==='mage'||id==='frost_mage',robe=hood||id==='priest';
+    const hood=id==='mage'||id==='ember'||id==='frost_mage',robe=hood||id==='priest';
     const wild=['berserker','giant','tribesman','duelist'].includes(id);
     const archer=id==='archer'||id==='mounted_archer';
-    const armor=id==='heavy_knight'||id==='hammerer'||id==='pikeman';
+    const armor=id==='heavy_knight'||id==='dawn'||id==='hammerer'||id==='pikeman';
     const plume=['roman_swordsman','spartan_spearman','lancer','standard'].includes(id);
     const bronze=id==='spartan_spearman'||id==='standard'||id==='hammerer';
+    if(id==='ram'){
+      rect(-19,-11,35,19,3,wood);rect(-20,-6,38,9,2,color);
+      path(slate,[-22,-10,-12,-20,10,-20,18,-10]);line(steel,2,-20,-11,-11,-18,9,-18,16,-11);
+      for(const x of [-14,10]){oval(x,7,7,7,'#573831');oval(x,7,5,5,wood);oval(x,7,2,2,gold);}
+      for(const x of [-14,-5,4,13])oval(x,-2,1,1,gold,null);
+      return;
+    }
     if(id==='ballista'){
       rect(-14,-5,29,14,3,wood);rect(-10,-2,21,6,1,color);
       for(const x of [-10,10]){oval(x,7,6,6,'#79402f');oval(x,7,4,4,gold);oval(x,7,1.5,1.5,ink,null);}
@@ -87,7 +94,11 @@
       path(color,[-13,-13,-9,-22,-14,-27,-3,-27,4,-24,12,-13]);
       path(light,[-8,-24,-4,-25,2,-22,6,-17,-2,-22],null);
       rect(-16,-15,32,4,2,shade);line(gold,1.4,-13,-14,13,-14);
-      path(id==='mage'?'#ff9668':'#7efcfb',[-1,-14,3,-20,7,-14,3,-10]);
+      if(id==='ember'){
+        path('#a33456',[-13,-17,-18,-29,-8,-24,-4,-32,4,-24,9,-29,9,-18]);
+        line(gold,2,-13,-18,7,-18);
+      }
+      path(id==='mage'||id==='ember'?'#ff9668':'#7efcfb',[-1,-14,3,-20,7,-14,3,-10]);
     }else if(id==='priest'){
       path(silver,[-10,-13,-9,-21,1,-26,11,-21,12,-13]);
       line(gold,1.9,2,-23,2,-14);line(gold,1.9,-2,-19,6,-19);rect(-12,-15,25,4,1,color);
@@ -97,6 +108,11 @@
         path(light,[-16,-23,-11,-26,-4,-26,0,-23,-7,-24],null);
       }
       if(archer){path('#faffd2',[-7,-16,-15,-19,-19,-26,-11,-24,-5,-18]);line(gold,1,-17,-24,-5,-16);}
+      if(id==='dawn'){
+        for(const i of [-1,1])path(sun,[i*9,-9,i*17,-12,i*22,-21,i*13,-18]);
+        path(gold,[-9,-18,-11,-28,-5,-23,0,-31,5,-23,10,-28,9,-18]);
+        oval(0,-24,2,2,color);
+      }
       if(id==='heavy_knight')path(gold,[-9,-18,-10,-25,-5,-21,0,-26,5,-21,9,-25,9,-18]);
       rect(-13,-20,25,10,5,color);
       path(shade,[-12,-13,-10,-18,-7,-13,7,-11,-12,-11],null);
@@ -121,6 +137,8 @@
     const {oval,rect,path,line}=brushes(c),r=cfg.range,col=enamel[team][0];
     const pole=(n)=>{line(ink,4,-3,0,n,0);line(wood,2,-3,0,n,0);};
     switch(cfg.weapon){
+      case 'ram':
+        rect(-8,-4,r+5,8,2,wood);rect(r-8,-7,9,14,2,steel);rect(r-7,-6,4,12,1,gold);break;
       case 'sword':case 'greatsword':{
         const w=cfg.weapon==='greatsword'?4:2.7;
         path(steel,[1,-w,r-4,-w,r,0,r-4,w,1,w]);path(silver,[2,-w+1,r-4,-w+1,r-1,0,2,0],null);
@@ -174,11 +192,11 @@
     for(const d of [-1,1])rect(d*(6+step)-4,7,9,5,2,'#4d3440');
   }
   function portrait(id,team='red',scale=4){
-    const mounted=['lancer','mounted_archer','ballista'].includes(id);
+    const mounted=['lancer','mounted_archer','ballista','ram'].includes(id);
     return sprite(c=>{
       if(!mounted)feet(c,0);
       c.save();figurine(c,id,team);c.restore();
-      c.translate(10,2);c.rotate(id==='ballista'?0:T[id].weapon==='bow'?-.26:-1.14);
+      c.translate(10,2);c.rotate(id==='ballista'||id==='ram'?0:T[id].weapon==='bow'?-.26:-1.14);
       if(id==='pikeman')c.scale(.66,.85);
       weapon(c,T[id],team);
     },60,56,26,36,scale).toDataURL();
@@ -190,10 +208,11 @@
     const face=Math.cos(cfg.spin===0?u.angle:u.desiredAngle)>=0?1:-1;
     c.save();c.translate(u.pos.x,u.pos.y);
     c.fillStyle='#1d382f52';c.beginPath();c.ellipse(1,r*.66,r*1.12,r*.58,0,0,Math.PI*2);c.fill();
+    if(motion&&u.lift>0){c.translate(0,-u.lift);c.rotate(face*u.lift*.017);}
     c.save();c.scale(face*r/13,r/13);
     if(!u.alive){c.globalAlpha=.58;c.rotate(1.5);c.scale(.73,.73);}
     else{
-      if(!['lancer','mounted_archer','ballista'].includes(u.typeId))feet(c,step*3);
+      if(!['lancer','mounted_archer','ballista','ram'].includes(u.typeId))feet(c,step*3);
       c.translate(0,-Math.abs(step)*2);
       c.rotate(step*.05+(motion&&u.flashTimer>0?-.12:0));
     }

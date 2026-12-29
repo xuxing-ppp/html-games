@@ -13,6 +13,11 @@
     standard:{...melee,name:'军旗卫士',nameEn:'Standard Bearer',cost:75,hp:140,attack:12,moveSpeed:38,mass:1.8,radius:13,weapon:'flag',accent:'#e5ce78',special:{kind:'rally'},spin:1.8,desc:'附近友军获得 18% 攻击加成与 12% 加速。光环不叠加，阵亡后加成消失。'},
     pikeman:{...melee,name:'铁壁长戟',nameEn:'Pikeman',cost:55,hp:115,attack:24,moveSpeed:30,mass:2,radius:13,range:43,weapon:'spear',weaponMass:.35,accent:'#a4c6b2',special:{kind:'brace'},turnRate:3.5,spin:0,desc:'迎敌架枪，减轻正面冲撞并反伤冲锋骑兵。侧翼脆弱，长武器难应付贴身包围。'}
   });
+  Object.assign(T,{
+    dawn:{...melee,name:'曙光领主',nameEn:'Dawn',cost:235,hp:460,attack:47,moveSpeed:60,mass:3.3,radius:18,range:31,weapon:'greatsword',weaponMass:.65,accent:'#ffdb63',special:{kind:'dawn'},hero:true,spin:2.9,desc:'英雄。破晓裁决震开周围敌军，为近处友军提供 2.5 秒护甲。'},
+    ember:{...ranged,name:'星火女巫',nameEn:'Ember',cost:220,hp:240,attack:30,moveSpeed:48,mass:1.45,radius:15,range:300,attackInterval:1.15,accent:'#f4a955',special:{kind:'ember'},hero:true,projectile:{kind:'fireball',damage:30,speed:320,knockback:45,lifetime:1,spread:.02,aoe:{radius:52,damage:13,kb:55}},desc:'英雄。瞄准地点召来三颗陨星，范围爆炸能点燃树林、轰击工事。'},
+    ram:{...melee,name:'破城车',nameEn:'Ram',cost:155,hp:410,attack:35,moveSpeed:36,mass:5,radius:23,range:28,weapon:'ram',spin:0,turnRate:2,weaponMass:1,restitution:.08,special:{kind:'ram'},desc:'沉重的攻城器械。撞击可击退整排敌人，对城墙与主堡造成额外伤害。'}
+  });
   Object.assign(T.heavy_knight,{restitution:.25,weaponMass:.5,spin:2.5});
   Object.assign(T.giant,{restitution:.2,weaponMass:.8,spin:1.8});
   Object.assign(T.shielder,{restitution:.25,spin:0,turnRate:3});

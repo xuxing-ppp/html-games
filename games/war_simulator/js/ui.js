@@ -22,7 +22,7 @@
   function setTeam(team){ W.Game.state.input.selectedTeam=team; document.querySelectorAll('.team-btn').forEach(b=>b.classList.toggle('active',b.dataset.team===team)); refreshSwatches(); }
 
   function showTooltip(id,e){ const cfg=TYPES[id], dps=(cfg.attack/cfg.attackInterval).toFixed(1);
-    tip.innerHTML='<div class="tt-title">'+cfg.name+' <span>'+cfg.nameEn+'</span></div><div class="tt-row"><span>类型</span><b>'+(cfg.kind==='ranged'?'远程':'近战')+'</b></div><div class="tt-row"><span>造价</span><b>💰 '+cfg.cost+'</b></div><div class="tt-row"><span>生命</span><b>'+cfg.hp+'</b></div><div class="tt-row"><span>攻击</span><b>'+cfg.attack+'</b></div><div class="tt-row"><span>间隔</span><b>'+cfg.attackInterval+'s</b></div><div class="tt-row"><span>DPS</span><b>'+dps+'</b></div><div class="tt-row"><span>射程</span><b>'+cfg.range+'</b></div><div class="tt-row"><span>移速</span><b>'+cfg.moveSpeed+'</b></div><div class="tt-desc">'+cfg.desc+'</div>';
+    tip.innerHTML='<div class="tt-title">'+cfg.name+' <span>'+cfg.nameEn+'</span></div><div class="tt-row"><span>类型</span><b>'+(cfg.kind==='ranged'?'远程':'近战')+'</b></div><div class="tt-row"><span>造价</span><b>💰 '+cfg.cost+'</b></div><div class="tt-row"><span>生命</span><b>'+cfg.hp+'</b></div><div class="tt-row"><span>攻击</span><b>'+cfg.attack+'</b></div><div class="tt-row"><span>间隔</span><b>'+cfg.attackInterval+'s</b></div><div class="tt-row"><span>DPS</span><b>'+dps+'</b></div><div class="tt-row"><span>射程</span><b>'+cfg.range+'</b></div><div class="tt-row"><span>移速</span><b>'+cfg.moveSpeed+'</b></div><div class="tt-desc">'+cfg.desc+'</div><div class="tt-desc">附身 · '+W.Combat.skill({typeId:id})[0]+'</div>';
     tip.style.display='block'; moveTooltip(e); }
   function moveTooltip(e){ const pad=14, r=tip.getBoundingClientRect(); let x=e.clientX+pad, y=e.clientY+pad; if(x+r.width>innerWidth)x=e.clientX-r.width-pad; if(y+r.height>innerHeight)y=e.clientY-r.height-pad; tip.style.left=x+'px'; tip.style.top=y+'px'; }
   function hideTooltip(){ tip.style.display='none'; }
@@ -42,11 +42,11 @@
   }
   function pickUnitAt(w){ const us=W.Game.state.units; for(let i=us.length-1;i>=0;i--){ const u=us[i], r=u.radius*1.8, dx=u.pos.x-w.x, dy=u.pos.y-w.y; if(dx*dx+dy*dy<r*r) return u; } return null; }
 
-  function onDown(e){ if(e.isPrimary===false||e.button!==0) return; const inp=W.Game.state.input; if(!W.Review?.current&&W.Interaction?.down(e))return; if(inp.panMode){W.Renderer.track(false);e.currentTarget.setPointerCapture(e.pointerId);inp.panLast={x:e.clientX,y:e.clientY};return;} if(W.Game.state.phase!=='setup'||!inp.selectedTypeId) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); W.Lab.remember(); const w=getWorld(e); inp.mouseDown=true; inp.dragged=false; inp.downPos={x:w.x,y:w.y}; inp.downTime=performance.now(); inp.lastSpawn=null; }
-  function onMove(e){ if(W.Interaction?.move(e))return; const inp=W.Game.state.input, w=getWorld(e); if(inp.panLast){const cam=W.Game.state.camera;cam.x-=(e.clientX-inp.panLast.x)/cam.zoom;cam.y-=(e.clientY-inp.panLast.y)/cam.zoom;inp.panLast={x:e.clientX,y:e.clientY};return;} inp.mouseWorld=w; if(inp.mouseDown&&W.Game.state.phase==='setup'&&inp.selectedTypeId){ const dp=inp.downPos; if(Math.hypot(w.x-dp.x,w.y-dp.y)>6) inp.dragged=true; if(inp.dragged){ const ls=inp.lastSpawn, now=performance.now(); if(!ls||Math.hypot(w.x-ls.x,w.y-ls.y)>SPAWN_SPACING||now-ls.t>70){ spawnAt(w); inp.lastSpawn={x:w.x,y:w.y,t:now}; } } } }
-  function onUp(e){ if(W.Interaction?.up(e))return; if(e.button!==0) return; const inp=W.Game.state.input; inp.panLast=null; if(inp.mouseDown&&W.Game.state.phase==='setup'){ if(!inp.dragged) spawnAt(inp.downPos); inp.mouseDown=false; } }
+  function onDown(e){ if(W.Pilot?.down(e))return; if(e.isPrimary===false||e.button!==0) return; const inp=W.Game.state.input; if(!W.Review?.current&&W.Interaction?.down(e))return; if(inp.panMode){W.Renderer.track(false);e.currentTarget.setPointerCapture(e.pointerId);inp.panLast={x:e.clientX,y:e.clientY};return;} if(W.Game.state.phase!=='setup'||!inp.selectedTypeId) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); W.Lab.remember(); const w=getWorld(e); inp.mouseDown=true; inp.dragged=false; inp.downPos={x:w.x,y:w.y}; inp.downTime=performance.now(); inp.lastSpawn=null; }
+  function onMove(e){ if(W.Pilot?.move(e))return; if(W.Interaction?.move(e))return; const inp=W.Game.state.input, w=getWorld(e); if(inp.panLast){const cam=W.Game.state.camera;cam.x-=(e.clientX-inp.panLast.x)/cam.zoom;cam.y-=(e.clientY-inp.panLast.y)/cam.zoom;inp.panLast={x:e.clientX,y:e.clientY};return;} inp.mouseWorld=w; if(inp.mouseDown&&W.Game.state.phase==='setup'&&inp.selectedTypeId){ const dp=inp.downPos; if(Math.hypot(w.x-dp.x,w.y-dp.y)>6) inp.dragged=true; if(inp.dragged){ const ls=inp.lastSpawn, now=performance.now(); if(!ls||Math.hypot(w.x-ls.x,w.y-ls.y)>SPAWN_SPACING||now-ls.t>70){ spawnAt(w); inp.lastSpawn={x:w.x,y:w.y,t:now}; } } } }
+  function onUp(e){ if(W.Pilot?.up(e))return; if(W.Interaction?.up(e))return; if(e.button!==0) return; const inp=W.Game.state.input; inp.panLast=null; if(inp.mouseDown&&W.Game.state.phase==='setup'){ if(!inp.dragged) spawnAt(inp.downPos); inp.mouseDown=false; } }
   function onContext(e){ e.preventDefault(); if(W.Game.state.phase!=='setup') return; const u=pickUnitAt(getWorld(e)); if(u){ W.Lab.remember(); W.Game.removeUnit(u); W.Game.recomputeCosts(); } }
-  function onWheel(e){ e.preventDefault(); W.Renderer.track(false); const cam=W.Renderer.cam, cv=document.getElementById('canvas'), minZ=W.Renderer.minZoom(), before=W.Renderer.s2w(e.offsetX,e.offsetY); cam.zoom=W.Util.clamp(cam.zoom*(e.deltaY<0?1.12:1/1.12),minZ,3.5); const after=W.Renderer.s2w(e.offsetX,e.offsetY); cam.x+=before.x-after.x; cam.y+=before.y-after.y; }
+  function onWheel(e){ e.preventDefault(); if(W.Pilot?.wheel(e))return; W.Renderer.track(false); const cam=W.Renderer.cam, cv=document.getElementById('canvas'), minZ=W.Renderer.minZoom(), before=W.Renderer.s2w(e.offsetX,e.offsetY); cam.zoom=W.Util.clamp(cam.zoom*(e.deltaY<0?1.12:1/1.12),minZ,3.5); const after=W.Renderer.s2w(e.offsetX,e.offsetY); cam.x+=before.x-after.x; cam.y+=before.y-after.y; }
 
   function showBanner(winner){ const t=document.getElementById('bannerTitle'); if(winner==='draw'){t.textContent='平局';t.style.color='#653d30';} else if(winner==='red'){t.textContent='红方胜利';t.style.color='var(--red)';} else {t.textContent='蓝方胜利';t.style.color='var(--blue)';} document.getElementById('banner').classList.add('show');
     document.getElementById('btnPause').disabled=true;
@@ -68,11 +68,12 @@
     document.getElementById('btnSlow').addEventListener('click', toggleSlow);
     document.getElementById('btnFast').addEventListener('click',()=>toggleSpeed(2));
     const cv=document.getElementById('canvas');
-    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel',()=>{W.Game.state.input.mouseDown=false;W.Game.state.input.panLast=null;}); cv.addEventListener('pointerleave',()=>{W.Game.state.input.mouseWorld=null;});
+    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel',e=>{W.Pilot?.up(e);W.Game.state.input.mouseDown=false;W.Game.state.input.panLast=null;}); cv.addEventListener('pointerleave',()=>{W.Game.state.input.mouseWorld=null;});
     cv.addEventListener('contextmenu', onContext); cv.addEventListener('wheel', onWheel, {passive:false});
     const panKeys={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
     window.addEventListener('keydown',(e)=>{
       if(W.Menu?.isHome||W.Review?.current)return;
+      if(W.Pilot?.key(e)){e.preventDefault();return;}
       if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||((e.code==='Tab'||e.code==='Space')&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))||document.getElementById('helpDialog').open||document.getElementById('ordersDialog').open||e.repeat)return;
       if(panKeys[e.code]){ W.Game.state.input.keys[panKeys[e.code]]=true; e.preventDefault(); }
       else if(e.code==='Tab'){ e.preventDefault(); startOrRematch(); }
@@ -88,7 +89,7 @@
   function startOrRematch(){ if(W.Game.state.phase==='setup') W.Game.startBattle(); else if(W.Game.state.winner) W.Game.rematch(); updatePhaseUI(); }
   function togglePause(){
     if (W.Game.state.phase!=='battle'||W.Game.state.winner) return;
-    W.Game.state.paused = !W.Game.state.paused;
+    W.Pilot?.reset();W.Game.state.paused = !W.Game.state.paused;
     const b=document.getElementById('btnPause'); b.textContent = W.Game.state.paused?'▶ 继续':'⏸ 暂停'; b.classList.toggle('active',W.Game.state.paused);
   }
   function toggleSlow(){toggleSpeed(.25);}
@@ -108,5 +109,5 @@
     W.Game.recomputeCosts(); flash('已按每边 ¥'+budget+' 随机配兵');
   }
 
-  W.UI = { buildSidebar, selectUnit, setTeam, showTooltip, hideTooltip, moveTooltip, pickUnitAt, updatePhaseUI, showBanner, hideBanner, flash, wire };
+  W.UI = { togglePause, buildSidebar, selectUnit, setTeam, showTooltip, hideTooltip, moveTooltip, pickUnitAt, updatePhaseUI, showBanner, hideBanner, flash, wire };
 })();

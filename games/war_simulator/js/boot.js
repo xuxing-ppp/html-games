@@ -5,6 +5,7 @@ W.Campaign.init();
 W.Interaction.init();
 W.Maps.init();
 W.Menu.init();
+W.Pilot.init();
 
 W.Presentation.init();
 

@@ -208,7 +208,7 @@
   function blast(fx,project,size) {
     for (const f of fx) {
       const p=project(f), a=f.age/650;
-      const star=f.type==='star', color=star?'#ffda61':'#ff7042';
+      const star=f.type==='star', color=star?'#ffda61':f.type==='shield'?'#73ebff':f.type==='target'?'#ffe46f':'#ff7042';
       const r=(star?1.6:f.fatal?4.8:2.2)*size;
       c.save(); c.globalAlpha=Math.max(0,1-a);
       if (!reduce.matches) {
@@ -298,5 +298,12 @@
     blast(fx,screen,s);c.restore();
   }
   function sky() { init(); background(1); }
-  root.Space={draw,menu,from,blast,rocket,rock,sky};
+  function field(sector) {
+    init();
+    if(!w||!h||unit<=0) return null;
+    background(sector);
+    return {c,w,h,unit,screen};
+  }
+  root.Space={draw,menu,from,blast,rocket,rock,sky,field,at,path,circle,shine,ringed};
+
 })(globalThis);

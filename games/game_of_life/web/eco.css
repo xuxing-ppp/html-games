@@ -1,0 +1,156 @@
+/* Sky, paper and leaf hues are shared with the title pond. */
+#ecology {
+  position:relative; height:100dvh; display:flex; overflow:hidden;
+  color:#264639; background:#244d43; font:16px/1.5 "PingFang SC","Noto Sans CJK SC",sans-serif;
+  --ivory:#fff8df; --forest:#173d34f2; --gold:#ffda72; --soft-shadow:0 4px 14px #142a2540;
+}
+#ecology button {
+  background:transparent; color:inherit; border:none; padding:6px 12px; min-height:38px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:15px;
+  font-weight:600; line-height:1.25; border-radius:18px;
+}
+#ecology button:focus-visible, #ecology input:focus-visible {outline:3px solid #ec9841;outline-offset:1px}
+#ecology button:hover {background:#ffdf8c44}
+#ecology h2,#ecology h3 {font-family:"Songti SC","STSong",serif;letter-spacing:.04em;margin:0}
+#ecology h2 {font-size:24px}
+#ecology h3 {font-size:18px;margin:18px 0 9px}
+#ecology p {margin:10px 0;color:#466957;font-size:15px;line-height:1.7}
+#eco-scene {flex:1; position:relative; min-width:0; min-height:0; container-type:size}
+#eco-map {position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none;cursor:grab}
+#eco-map:active {cursor:grabbing}
+#eco-bar {
+  position:absolute;inset:14px 16px auto;
+  display:flex;align-items:center;gap:8px;pointer-events:none;color:var(--ivory);
+  font-weight:550; font-variant-numeric:tabular-nums;
+}
+#eco-bar>* {pointer-events:auto}
+#eco-bar #eco-exit,#eco-clock,#eco-pop,#eco-clock-controls,#eco-lens,#eco-message {
+  background:var(--forest);box-shadow:var(--soft-shadow);
+  color:var(--ivory);border-radius:24px;
+}
+#eco-bar #eco-exit {width:44px;height:44px;font-size:23px}
+#eco-clock {padding:10px 16px;font-size:16px;font-weight:500;white-space:nowrap}
+#eco-bar #eco-pop {background:var(--forest);border-radius:24px;gap:13px;padding:4px 14px;min-height:44px}
+#eco-bar #eco-pop:hover,#eco-bar #eco-exit:hover {background:#25604a}
+#eco-pop span {display:inline-flex;align-items:center;gap:3px}
+#eco-pop span svg,#eco-pop canvas {width:29px;height:29px}
+#eco-pop>svg {width:18px;height:18px;color:var(--gold)}
+#eco-clock-controls {margin-left:auto;padding:3px;display:flex;align-items:center}
+#eco-clock-controls #eco-pause {color:var(--gold)}
+#eco-clock-controls #eco-speed {min-width:52px}
+#eco-clock-controls #eco-world {color:#264334;background:#ffe394;padding-inline:16px}
+#eco-tools {
+  position:absolute; bottom:18px; left:50%; transform:translateX(-50%);max-width:98%;display:flex;
+  gap:9px;flex-direction:column;align-items:center;pointer-events:none;
+}
+#eco-message {padding:8px 16px;text-align:center;font-size:14px;max-width:100%;width:max-content}
+#eco-dock,#eco-picker,#eco-lens {display:flex;align-items:center;pointer-events:auto}
+#eco-dock,#eco-picker {
+  color:#254938; background:#fff7df; padding:5px 8px;border-radius:26px;
+  box-shadow:0 3px 0 #c9b487,0 8px 24px #28442e47;gap:3px;
+}
+#eco-dock button {flex-direction:column;gap:3px;min-width:clamp(55px,7cqw,76px);padding:6px 9px;font-size:14px}
+#eco-dock button svg {width:29px;height:29px;pointer-events:none}
+#eco-dock button.active {background:var(--gold);color:#26392e}
+#eco-lens {position:absolute; bottom:24px;right:16px;flex-direction:column;padding:3px}
+#eco-lens button {padding:5px;min-height:35px;width:40px;font-size:14px}
+#eco-lens #eco-plus,#eco-lens #eco-minus {font-size:20px}
+#eco-panel {
+  width:clamp(300px,25vw,380px);background:var(--ivory);display:flex;flex-direction:column;
+  border-left:1px solid #d9c8a4;box-shadow:-4px 0 20px #18382d33;position:relative;
+  padding:0 18px;min-height:0;
+}
+#eco-panel-head,.eco-line {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#eco-panel-head {border-bottom:1px solid #ded3af;padding:12px 0 9px}
+#eco-panel-head #eco-close {font-size:26px;width:38px;height:38px}
+#eco-scroll {flex:1;min-height:0;overflow:auto;padding:14px 2px 20px;overscroll-behavior:contain}
+#eco-profile {display:flex;align-items:center;gap:16px;margin-bottom:12px}
+#eco-face {width:95px;height:95px;background:#c4dfb0;border-radius:50%}
+#eco-profile strong,#eco-profile span {display:block}
+#eco-profile strong {font-size:18px}
+#eco-profile span,#eco-age,#eco-food {font-size:14px;color:#526850}
+#eco-panel button,#eco-menu button {background:#e8e8c9;color:#294c3a}
+#eco-panel button:hover,#eco-menu button:hover {background:#d6e5ad}
+#eco-profile #eco-follow,#eco-menu #eco-return,#eco-menu #eco-save,#eco-panel #eco-family,#eco-weather button[data-tool] {color:#fff9e1;background:#245a43}
+#eco-profile #eco-follow {min-height:32px;padding:4px 12px;margin-top:5px}
+#eco-energy {width:100%;height:12px;accent-color:#579744}
+#eco-genes>div {display:flex;justify-content:space-between;align-items:center;font-size:15px;line-height:1.95}
+#eco-panel small {font-size:13px;color:#587358;margin-left:6px}
+#eco-kin>span {display:block;color:#466957;font-size:14px;margin:8px 0 6px}
+#eco-kin button,#eco-presets button {margin:0 4px 6px 0;font-size:14px;min-height:33px}
+#eco-kin button.past {color:#6c7059;background:#ebe3cf}
+#eco-kin button:hover {background:#ffde88}
+#eco-panel #eco-family {margin-top:18px}
+#eco-chart {display:block;width:100%;height:auto;border-radius:13px;background:#f0eace}
+#eco-families button,#eco-log button {display:flex;width:100%;min-height:32px;justify-content:flex-start;text-align:left;white-space:normal;font-size:14px;background:transparent;line-height:1.5;padding:5px}
+#eco-log button {font-weight:400;color:#425a47}
+#eco-log button:disabled {opacity:1}
+#eco-log button:disabled:hover {background:none}
+#eco-now {font-size:18px;font-weight:600}
+#eco-weather label {display:block;margin:18px 0 14px;font-weight:600}
+#eco-weather output {float:right;color:#b26529}
+#eco-weather input {display:block;width:100%;margin:8px 0;padding:0;accent-color:#35785b}
+#eco-menu {
+  width:min(94vw,470px);max-height:92dvh;background:var(--ivory);border:1px solid #f9f1d2;
+  border-radius:22px;box-shadow:0 25px 65px #153f3477;padding:clamp(14px,3vmin,24px);
+  color:#294838;font-size:15px;overscroll-behavior:contain;
+}
+#eco-menu::backdrop {background:#092d2b93;backdrop-filter:blur(4px)}
+#eco-storage {font-size:14px;margin:14px 0;color:#486548}
+.eco-row {display:flex;gap:6px;margin:8px 0}
+#ecology .eco-row button {flex:1;padding:8px;font-size:14px}
+#eco-confirm {padding:10px 12px;background:#f9e4b3;border-radius:16px}
+#eco-confirm p {color:#6f3b20;margin:0 0 5px}
+#eco-confirm #eco-accept {background:#b5492b;color:#fff9ea;margin-right:9px}
+#eco-notes {border-top:1px solid #ded3af;margin-top:15px}
+@media (max-width:850px) {
+  #ecology {flex-direction:column}
+  #eco-panel {width:100%;height:min(42%,330px);border:0;padding:0 15px}
+  #eco-panel-head {padding:5px 0 3px}
+  #eco-panel-head h2 {font-size:19px}
+  #eco-scroll {padding-top:8px}
+  #eco-scene:has(+ #eco-panel:not([hidden])) #eco-tools {display:none}
+}
+@media (max-height:500px) and (min-width:651px) {
+  #ecology {flex-direction:row}
+  #eco-panel {width:295px;height:100%}
+  #eco-scene:has(+ #eco-panel:not([hidden])) #eco-tools {display:none}
+}
+@container (max-width:735px) {
+  #eco-bar {inset:9px 10px auto;gap:5px;flex-wrap:wrap}
+  #eco-clock {padding:8px 11px;font-size:14px}
+  #eco-bar #eco-exit {width:36px;height:36px;font-size:20px;padding:0}
+  #eco-clock-controls button {font-size:14px;min-height:32px;padding:6px 10px}
+  #eco-clock-controls #eco-world {padding-inline:11px}
+  #eco-clock-controls #eco-speed {min-width:37px}
+  #eco-bar #eco-pop {order:3;min-height:35px;font-size:14px;gap:9px;padding:3px 11px}
+  #eco-pop span svg,#eco-pop canvas {height:26px;width:26px}
+  #eco-tools {bottom:12px}
+  #eco-lens {bottom:94px;right:10px}
+  #eco-scene:has(+ #eco-panel:not([hidden])) #eco-lens {bottom:14px}
+  #eco-dock {gap:1px;padding:5px}
+  #eco-dock button {font-size:13px;padding:6px 4px;min-width:min(14.8cqw,59px)}
+  #eco-dock button svg {width:25px;height:25px}
+  #eco-message {font-size:13px;padding:7px 10px}
+  #eco-picker {gap:0;padding:4px}
+  #eco-picker button {padding-inline:10px;font-size:14px}
+}
+@container (max-height:490px) {
+  #eco-bar {top:7px}
+  #eco-tools {bottom:10px}
+  #eco-dock {padding:4px 6px}
+  #eco-dock button {min-width:54px;padding:3px 6px;font-size:13px;gap:1px}
+  #eco-dock button svg {width:21px;height:21px}
+  #eco-lens {bottom:15px;right:10px}
+  #eco-lens button {min-height:29px;width:36px}
+}
+
+#eco-records #eco-tabs {display:flex;gap:8px;margin:10px 0}
+#eco-tabs button {flex:1}
+#eco-records #eco-tabs button[aria-pressed="true"] {background:#245a43;color:var(--ivory)}
+#eco-coats>div {display:flex;gap:6px;margin:4px 0;color:#58644c;align-items:center;font-size:14px}
+#eco-coats i {border:1px solid #1a361c33;display:inline-block;width:15px;height:15px;border-radius:50%}
+#eco-coats>div>span {display:inline-flex;align-items:center;gap:2px}
+#eco-coats {margin-bottom:16px}
+#eco-kin>small {display:block;color:#3a6557;margin:8px 0}
+#eco-dock button[data-pick="disaster"].active {color:#7b2515;background:#ffb99e}

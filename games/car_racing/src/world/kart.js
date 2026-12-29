@@ -55,10 +55,8 @@ function parts() {
   return {add,box,finish};
 }
 
-export function makeKartMesh(color,number=1) {
-  const g=new THREE.Group(), trim=parts(), panels=parts(), lights=parts();
-  const ink=0x11192c, dark=0x242d40, white=0xfff6e1, gold=0xffba38;
-  const paint=new THREE.MeshStandardMaterial({color,roughness:.37,metalness:.08,vertexColors:true});
+const ink=0x11192c, dark=0x242d40, white=0xfff6e1, gold=0xffba38;
+function coupe(trim,panels,lights) {
   trim.add(ink,shell([[.23,1.46,-2.46,2.46,.23],[.39,1.53,-2.53,2.55,.29]]));
   panels.add(0xffffff,shell([[.36,1.43,-2.39,2.41,.22],[.87,1.53,-2.44,2.47,.29],
     [1.2,1.47,-2.39,2.39,.25],[1.31,1.29,-2.22,2.18,.24]]));
@@ -92,12 +90,98 @@ export function makeKartMesh(color,number=1) {
   trim.box(dark,2.86,.115,.46,0,1.76,-2.15,.15);
   panels.box(0xffffff,2.85,.07,.1,0,1.84,-2.34);
   for(let i=-2;i<=2;i++)trim.box(ink,.052,.16,.45,i*.27,.31,-2.38);
+}
+
+function muscle(t,p,l) {
+  t.add(ink,shell([[.23,1.4,-2.6,2.64,.12],[.5,1.54,-2.67,2.67,.19]]));
+  p.add(0xffffff,shell([[.43,1.54,-2.64,2.64,.2],[1.29,1.55,-2.57,2.6,.14],[1.44,1.4,-2.45,2.51,.11]]));
+  t.add(0x183350,shell([[1.43,1.31,-1.98,1.1,.14],[2.08,1.02,-1.12,.24,.09]]));
+  t.add(ink,shell([[2,1.1,-1.3,.39,.16],[2.13,1,-1.13,.21,.1]]));
+  t.box(ink,2.93,.51,.14,0,1.01,-2.56);
+  t.box(ink,2.98,.55,.14,0,1.04,2.62);
+  t.box(0xbac2ca,3.05,.11,.19,0,.64,2.67);
+  t.box(ink,3.04,.18,.31,0,1.5,-2.46,.14);
+  t.box(dark,.94,.24,.8,0,1.55,1.63);
+  t.box(ink,.75,.12,.14,0,1.55,2);
+  for(const s of [-1,1]){
+    t.box(ink,.22,.9,.29,s*1.12,1.74,-1.38,-.78,0,s*.36);
+    t.box(ink,.34,.025,1.39,s*.51,1.45,1.81);
+    t.box(ink,.07,.19,4.84,s*1.54,1.17,0);
+    t.box(white,.07,.04,4.85,s*1.54,1,0);
+    p.box(0xffffff,.37,.16,.22,s*1.55,1.43,.59);
+    for(const x of [.76,1.19]) {
+      l.add(white,new THREE.CylinderGeometry(.17,.17,.12,14),s*x,1.04,2.7,Math.PI/2);
+      t.add(0xb3bec5,new THREE.CylinderGeometry(.135,.135,.3,12),s*x,.42,-2.63,Math.PI/2);
+    }
+    for(let n=0;n<3;n++)l.box(0xff2824,.16,.35,.1,s*(.73+n*.27),1.04,-2.64,0,0,-s*.14);
+  }
+}
+
+function rally(t,p,l) {
+  t.add(ink,shell([[.39,1.47,-2.44,2.54,.22],[.8,1.56,-2.56,2.51,.2]]));
+  p.add(0xffffff,shell([[.78,1.54,-2.51,2.48,.2],[1.51,1.53,-2.49,2.42,.18],[1.61,1.44,-2.4,2.28,.2]]));
+  t.add(0x18344a,shell([[1.6,1.38,-2.41,1.46,.22],[2.37,1.19,-2.16,.63,.17]]));
+  p.add(0xffffff,shell([[2.35,1.26,-2.23,.78,.17],[2.48,1.17,-2.15,.64,.17]]));
+  t.box(dark,2.96,.42,.23,0,1.09,2.51);
+  t.box(ink,2.3,.17,2.56,0,2.54,-.82);
+  for(let n=-2;n<=2;n++)t.box(0x8a94a0,.08,.06,2.48,n*.44,2.65,-.82);
+  for(const s of [-1,1]){
+    t.box(ink,.17,.87,.24,s*1.26,1.99,-.65,0,0,s*.23);
+    p.box(0xffffff,.4,.18,.29,s*1.47,1.67,1);
+    t.box(ink,.21,.22,2.86,s*1.13,2.68,-.83);
+    p.box(0xffffff,.15,.6,.18,s*1.03,2.01,-2.31,.31);
+    for(const z of [-1.58,1.58])t.box(ink,.23,.28,1.68,s*1.54,1.3,z);
+    t.box(white,.045,.17,1.6,s*1.54,1.22,0);
+    l.box(0xff3524,.26,.68,.13,s*1.21,1.22,-2.53);
+    l.box(white,.26,.15,.15,s*1.21,1.12,-2.54);
+    l.box(white,.5,.23,.1,s*1.07,1.12,2.63);
+    for(const x of [.24,.72]){
+      t.add(ink,new THREE.CylinderGeometry(.23,.23,.27,10),s*x,2.77,.48,Math.PI/2);
+      l.add(gold,new THREE.CylinderGeometry(.18,.18,.05,10),s*x,2.77,.64,Math.PI/2);
+    }
+  }
+  for(const [r,c,z] of [[.65,ink,-2.58],[.43,dark,-2.61],[.25,gold,-2.64]])
+    t.add(c,new THREE.CylinderGeometry(r,r,.37,16),0,1.51,z,Math.PI/2);
+}
+
+function formula(t,p,l) {
+  t.box(ink,1.39,.2,4.72,0,.28,0);
+  p.add(0xffffff,shell([[.35,.74,-2.25,2.91,.17],[.68,.52,-2.13,2.89,.15],[1.17,.41,-1.91,1.22,.17]]));
+  p.add(0xffffff,shell([[.61,1.26,-1.43,.79,.23],[1,1.12,-.97,.72,.24]]));
+  t.box(ink,.87,.19,1.34,0,1.18,.07);
+  p.box(0xffffff,.55,.73,.64,0,1.41,-.86);
+  t.box(ink,.35,.26,.69,0,1.53,-.81);
+  t.add(white,new THREE.SphereGeometry(.36,12,9),0,1.43,.04);
+  t.add(0x174773,new THREE.SphereGeometry(.328,12,8),0,1.43,.13);
+  t.box(ink,3.14,.15,.57,0,.32,2.64,.16);
+  p.box(0xffffff,3.12,.09,.55,0,.49,2.55,.24);
+  t.box(ink,2.88,.14,.51,0,1.53,-2.31,.18);
+  p.box(0xffffff,2.89,.23,.34,0,1.8,-2.4,.21);
+  l.box(0xff3827,.31,.23,.12,0,.94,-2.35);
+  for(const s of [-1,1]){
+    for(const z of [-1.63,1.74])t.box(dark,2.85,.16,.26,0,.57,z);
+    t.box(ink,.14,1.04,.29,s*.43,1.03,-2.13,.36);
+    p.box(0xffffff,.1,.76,.77,s*1.44,1.55,-2.32);
+    p.box(0xffffff,.12,.51,.72,s*1.51,.48,2.57);
+    t.box(white,.09,.14,1.5,s*1.2,.78,-.14);
+    t.box(ink,.48,.18,.07,s*.84,.81,.8);
+    t.box(ink,.35,.14,.24,s*.67,1.27,.53);
+  }
+}
+
+export function makeKartMesh(color,number=1,model=0) {
+  const g=new THREE.Group(), trim=parts(), panels=parts(), lights=parts();
+  const paint=new THREE.MeshStandardMaterial({color,roughness:.37,metalness:.08,vertexColors:true});
+  if(model===1)muscle(trim,panels,lights);
+  else if(model===2)rally(trim,panels,lights);
+  else if(model===3)formula(trim,panels,lights);
+  else coupe(trim,panels,lights);
   g.add(panels.finish(paint),trim.finish(),lights.finish(new THREE.MeshBasicMaterial({vertexColors:true})));
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=48;
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#ffcf44';ctx.fillRect(0,0,128,48);ctx.font='italic 900 42px sans-serif';
   ctx.fillStyle='#142036';ctx.textAlign='center';ctx.fillText(String(number).padStart(2,'0'),64,39);
-  const plate=M(new THREE.PlaneGeometry(.71,.27),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}),0,.65,-2.50);
+  const plate=M(new THREE.PlaneGeometry(.71,.27),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}),0,model===3?.51:.65,[-2.50,-2.69,-2.61,-2.34][model]);
   plate.rotation.y=Math.PI;g.add(plate);
 
   const wheels=[],flames=[];
@@ -108,17 +192,19 @@ export function makeKartMesh(color,number=1) {
   const rim=wheel.finish();
   for(const side of [-1,1]){
     for(const z of [-1.53,1.53]){
-      const mesh=rim.clone();mesh.position.set(side*1.395,.61,z);g.add(mesh);wheels.push(mesh);
+      const mesh=rim.clone();const height=model===2?.74:.61;
+      mesh.scale.set(model===3?1.6:1,height/.61,height/.61);
+      mesh.position.set(side*(model===3?1.36:1.395),height,z*(model>=2?1.08:1));g.add(mesh);wheels.push(mesh);
     }
     const flame=new THREE.Group();
     for(const [radius,length,col] of [[.23,2.3,0x2ecfff],[.16,1.55,0xfff6b4]]) {
       const jet=M(new THREE.ConeGeometry(radius,length,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.82,depthWrite:false}),0,0,-length/2);
       jet.rotation.x=-Math.PI/2;flame.add(jet);
     }
-    flame.visible=false;flame.position.set(side*.97,.48,-2.58);g.add(flame);flames.push(flame);
+    flame.visible=false;flame.position.set(side*(model===3?.34:.97),.48,model===3?-2.35:-2.62);g.add(flame);flames.push(flame);
   }
   const shadow=M(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x101625,transparent:true,opacity:.51,depthWrite:false}),0,.085,0);
   shadow.scale.set(1.95,3,1);shadow.rotation.x=-Math.PI/2;g.add(shadow);
-  g.userData={wheels,flames,shadow,paint};
+  g.userData={model,wheels,flames,shadow,paint};
   return g;
 }

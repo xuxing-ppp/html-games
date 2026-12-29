@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
     page.goto(os.environ.get('WAR_TEST_URL',(Path(__file__).resolve().parents[1]/'index.html').as_uri()),wait_until='networkidle')
     for w,h in SIZES:
         page.set_viewport_size({'width':w,'height':h})
-        for mode in ['Campaign','Sandbox','Experiment']:
+        for mode in ['Siege','Campaign','Sandbox','Experiment']:
             page.locator('#mode'+mode).click();page.wait_for_timeout(80);page.screenshot(path=out/f'war-home-{w}-{h}-{mode}.png');fit(page,'#homeScreen')
     page.locator('#modeSandbox').click();page.locator('#btnEnter').click()
     for w,h in SIZES:
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
             for card in page.locator('.unit-card:visible').all():seen.add(card.get_attribute('data-id'))
             if page.locator('#unitNext').is_disabled():break
             page.locator('#unitNext').click()
-        assert len(seen)==20,(w,h,len(seen))
+        assert len(seen)==23,(w,h,len(seen))
         page.locator('#unitSearch').fill('法师');assert page.locator('.unit-card:visible').count()==1
         page.locator('.unit-card:visible').click();assert page.locator('#selectedUnitName').inner_text()=='法师'
         if w<=560:page.locator('#btnTools').click();page.wait_for_timeout(100)
@@ -136,4 +136,4 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
     click('btnAcceptOrders')
     assert not errors,errors
     browser.close()
-print('PASS: six viewport sizes, three modes, all twenty units, search, tool pages, accurate deployment after resize, pause/resume, five maps, legacy/new saves, reset continuous resize, orders, double speed and replay.')
+print('PASS: six viewport sizes, four modes, all 23 units, search, tool pages, accurate deployment after resize, pause/resume, five maps, legacy/new saves, reset continuous resize, orders, double speed and replay.')

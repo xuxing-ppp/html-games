@@ -69,6 +69,7 @@
     $('garden-start').querySelector('span').textContent=cleared===levels.length?'花园回顾':cleared || seeds.length?'继续花园':'萤火花园';
     Pond.paint(false,cleared);
   }
+  window.LifeGarden={showTitle,notes,get sound(){return sound;}};
   $('garden-back').onclick=showTitle;
   $('lab-back').onclick=showTitle;
   $('lab-open').onclick=()=>{

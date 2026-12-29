@@ -30,7 +30,12 @@
   function cue(kind){
     if(!enabled||!master||context.state!=='running'||cooldown[kind]>context.currentTime)return;
     cooldown[kind]=context.currentTime+(kind==='strike' ? .067 : .13);
-    if(kind==='strike'){
+    if(kind==='possess'){
+      note(392,523,.16,.09);note(784,784,.25,.07,.085,'triangle');
+    }else if(kind==='swing')note(340,95,.16,.09,0,'triangle');
+    else if(kind==='cast'){
+      note(350,700,.18,.13,0,'triangle');note(700,1050,.25,.055,.075);
+    }else if(kind==='strike'){
       note(265,77,.08,.17,0,'triangle');note(951,863,.09,.036);
     }else if(kind==='clash'){
       note(1284,1211,.16,.035);note(1742,1720,.13,.018);

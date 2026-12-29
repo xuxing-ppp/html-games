@@ -30,7 +30,7 @@
       pose[n++]=Math.round(W.Util.normalizeAngle(u.wangle||0)*turn);
       pose[n++]=Math.round(W.Util.normalizeAngle(u.desiredAngle)*turn);
       pose[n++]=u.alive?Math.ceil(u.hp*16):0;
-      pose[n++]=(u.flashTimer>0?1:0)|(u.stunTime>0?2:0)|(u.slowTime>0?4:0)|(u.rally?8:0);
+      pose[n++]=(u.flashTimer>0?1:0)|(u.stunTime>0?2:0)|(u.slowTime>0?4:0)|(u.rally?8:0)|(u.wardTime>0?16:0)|(Math.round((u.lift||0)*8)<<5);
       if(u.team==='red')red+=u.hp;else blue+=u.hp;
     }
     n=0;
@@ -39,7 +39,7 @@
       arrows[n++]=Math.round(Math.atan2(p.vel.vy,p.vel.vx)*turn);
       arrows[n++]=kinds.indexOf(p.kind)+(p.team==='blue'?8:0);
     }
-    frames.push({time,scores:{...scores},red,blue,pose,arrows});
+    frames.push({time,marks:W.Combat.snapshot(),siege:W.Siege?.snapshot(),scores:{...scores},red,blue,pose,arrows});
   }
   function chart(){
     const canvas=$('balanceChart'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
@@ -87,14 +87,14 @@
         u.angle+=W.Util.normalizeAngle(next[m+3]/turn-u.angle)*mix;
         u.wangle+=W.Util.normalizeAngle(next[m+4]/turn-u.wangle)*mix;
       }else u.vel.vx=u.vel.vy=0;
-      u.flashTimer=(state&1) ? .1 : 0;u.stunTime=state&2;u.slowTime=state&4;u.rally=state&8;
+      u.flashTimer=(state&1) ? .1 : 0;u.stunTime=state&2;u.slowTime=state&4;u.rally=state&8;u.wardTime=state&16;u.lift=(state>>5)/8;
       visible.push(u);
     }
     for(let n=0;n<f.arrows.length;n+=4){
       const a=f.arrows,t=a[n+2]/turn;
       shots.push({pos:{x:a[n]/16,y:a[n+1]/16},vel:{vx:Math.cos(t),vy:Math.sin(t)},team:a[n+3]&8?'blue':'red',kind:kinds[a[n+3]&7]});
     }
-    current={index:i,time:f.time+mix*(after.time-f.time),scores:f.scores,units:visible,shots};
+    current={index:i,marks:f.marks,siege:f.siege,time:f.time+mix*(after.time-f.time),scores:f.scores,units:visible,shots};
     $('seekReview').value=String(i);$('reviewClock').textContent=current.time.toFixed(1)+' s';
   }
   function play(on){

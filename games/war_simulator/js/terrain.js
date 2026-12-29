@@ -25,7 +25,7 @@
     for(const {a,b} of edges(id)){if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;min=Math.min(min,closest(p,a,b).d2);}
     return (inside||min<1e-10)&&min+1e-7>=r*r;
   }
-  function passable(p,r=0,id=current){return contains(p,r,id)&&!blocked(p,r,id);}
+  function passable(p,r=0,id=current){return contains(p,r,id)&&!blocked(p,r,id)&&!(id===current&&W.Siege?.solid(p,r));}
   function trace(ctx,id=current){ctx.beginPath();maps[id].outline.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
   function segmentDistance(a,b,c,d){
     const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
@@ -43,7 +43,7 @@
     // At a concave corner two edge pushes can alternate. Recover to the closest safe cell.
     if(!contains(b.pos,b.radius)){let best=null,dist=Infinity;for(let y=-C.BOUND_Y+20;y<C.BOUND_Y;y+=20)for(let x=-C.BOUND_X+20;x<C.BOUND_X;x+=20){const p={x,y},d=(x-b.pos.x)**2+(y-b.pos.y)**2;if(d<dist&&passable(p,r)){best=p;dist=d;}}if(best){b.pos.x=best.x;b.pos.y=best.y;b.vel.vx=b.vel.vy=0;}}
   }
-  function speedAt(p){let speed=1;for(const s of shapes)if(touches(p,0,s))speed=Math.min(speed,s.type==='water'?.6:s.type==='forest'?.8:1);return speed;}
+  function speedAt(p){let speed=W.Siege?.speedAt(p)??1;for(const s of shapes)if(touches(p,0,s))speed=Math.min(speed,s.type==='water'?.6:s.type==='forest'?.8:1);return speed;}
   // Slab intersection against expanded boxes: also catches high speed projectiles.
   function lineClear(a,b,r=0){
     if(!contains(a,r)||!contains(b,r))return false;

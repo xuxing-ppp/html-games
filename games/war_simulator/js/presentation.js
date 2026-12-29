@@ -25,7 +25,7 @@
     if(roster)requestAnimationFrame(paginate);
   }
   function refresh(){
-    document.querySelectorAll('[data-side-tab="storage"]').forEach(b=>{b.disabled=!!W.Campaign.active;b.title=W.Campaign.active?'闯关进度自动保存':'';});
+    document.querySelectorAll('[data-side-tab="storage"]').forEach(b=>{b.disabled=W.Siege.active||!!W.Campaign.active;b.title=W.Siege.active?'王城攻防使用专属地图与军队':W.Campaign.active?'闯关进度自动保存':'';});
   }
   function panel(open){
     refresh();document.body.classList.toggle('deployment-open',open);$('btnTools').setAttribute('aria-expanded',String(open));$('btnUnitDetails').setAttribute('aria-expanded',String(open));

@@ -48,7 +48,7 @@ function slideKart(k, input, dt, CFG, car, turn) {
   } else if(k.drifting) {
     const tier = driftTier(k.driftCharge);
     if (tier) {
-      k.boostTimer = Math.max(k.boostTimer,CFG.boostTime[tier]);
+      k.boostTimer = Math.max(k.boostTimer,CFG.boostTime[tier]*(car.boost??1));
       setFeedback(k,['','甩尾加速','双段加速','满蓄喷射'][tier]);
     }
     k.drifting=false;
@@ -59,8 +59,9 @@ function slideKart(k, input, dt, CFG, car, turn) {
   const lateralSpeed = (drift ? 11 : 15) * car.grip;
   const steering = Math.min(.55, lateralSpeed / Math.max(12,Math.abs(k.speed)));
   const slip = (k.steer + turn * (drift ? .68 : .5)) * steering;
-  k.yaw = approach(k.yaw,slip,drift?7:13,dt);
-  k.slide = approach(k.slide,drift ? .37 * (k.steer - .45*turn) : 0,9,dt);
+  const inertia=car.slip??1;
+  k.yaw = approach(k.yaw,slip,(drift?7:13)/inertia,dt);
+  k.slide = approach(k.slide,drift ? .37 * inertia * (k.steer - .45*turn) : 0,9/inertia,dt);
 }
 function rails(k, route) {
   const edge = route.width - 1.52;

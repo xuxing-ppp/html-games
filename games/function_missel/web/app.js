@@ -11,7 +11,7 @@
     try { return JSON.parse(localStorage.getItem(key))||{}; } catch { return {}; }
   }
   function store(key,value) {
-    try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
+    try { localStorage.setItem(key,JSON.stringify(value));return true; } catch {return false;}
   }
   const stored=load(settingsKey), progress=load(progressKey);
   const scores=levels.map((_,i)=>[1,2,3].includes(progress[i])?progress[i]:0);
@@ -60,23 +60,35 @@
     }
   }
   function frozen() { return home||paused||!!document.querySelector('dialog[open]'); }
+  const rifts=RiftPanel.mount({
+    load,store,launch,
+    getGame:()=>game,
+    enter:g=>{world=null;game=g;enter();},
+    allowed:()=>state==='input'&&!frozen()
+  });
   function showGame() {
-    $('app').className=home?'home':game?'orbit':'duel';
+    const rift=!!game?.rift,edit=!!game?.edit;
+    $('app').className=home?'home':edit?'edit':rift?'rift':game?'orbit':'duel';
     $('home').hidden=!home;
     for(const id of ['controls','roster','banner']) $(id).hidden=home||!!game;
-    for(const id of ['mission','flight']) $(id).hidden=home||!game;
-    $('pause').hidden=$('menu').hidden=home;
+    $('mission').hidden=home||!game;
+    $('flight').hidden=home||!game||rift;
+    $('rift-controls').hidden=home||!rift||edit;
+    $('forge').hidden=home||!edit;
+    $('menu').hidden=home;
+    $('pause').hidden=home||edit;
     $('pause').textContent=paused?'继续':'暂停';
     $('continue').hidden=!world&&!game;
-    $('continue').textContent=game?'继续闯关':'继续对局';
-    $('status').textContent=game?'星环突围':'回合对战';
+    $('continue').textContent=edit?'继续造关':rift?'继续远征':game?'继续闯关':'继续对局';
+    $('status').textContent=edit?'关卡工坊':rift?'裂隙远征':game?'星环突围':'回合对战';
     $('stars').textContent='★ '+scores.reduce((a,b)=>a+b,0)+'/'+levels.length*3;
-    $('board').setAttribute('aria-label',game?'星环突围，拖动青色圆点调整弹道':'函数导弹坐标战场');
+    $('board').setAttribute('aria-label',edit?'关卡工坊，选择物件后点击格点放置':game?'拖动青色圆点调整弹道':'函数导弹坐标战场');
     $('overlay').hidden=home||(!paused&&state!=='over');
     if(!$('overlay').hidden) {
       const winner=world?.players.find(p=>p.hp>0);
-      const last=game?.index===levels.length-1;
-      $('overlay-title').textContent=paused?'已暂停':game?(last?'星环突围成功':'护盾击破！'):winner?winner.name+' 获胜':'对局结束';
+      const last=game?.index===(rift?Rift.missions:levels).length-1;
+      const title=rift?(last?'吞星机神已瓦解':'全数命中！'):(last?'星环突围成功':'护盾击破！');
+      $('overlay-title').textContent=paused?'已暂停':game?title:winner?winner.name+' 获胜':'对局结束';
       $('medals').hidden=paused||!game;
       if(!$('medals').hidden) {
         $('medals').replaceChildren(...[1,2,3].map(i=>{
@@ -87,20 +99,22 @@
         }));
         $('medals').setAttribute('aria-label','获得 '+game.score+' 颗星');
       }
-      $('overlay-text').textContent=!paused&&game?
-        '第 '+game.attempts+' 发命中 · 最佳 '+scores[game.index]+' 星':'';
+      const best=rift?rifts.scores:scores;
+      $('overlay-text').textContent=!paused&&game?'共发射 '+game.attempts+' 次'+
+        (game.index===-1?' · 试飞完成':' · 最佳 '+best[game.index]+' 星'):'';
       $('resume').hidden=!paused;
       $('restart').hidden=paused||!!game;
       $('retry').hidden=$('next').hidden=paused||!game;
-      $('next').textContent=last?'返回选关':'下一关 ➜';
+      $('next').textContent=game?.index===-1?'回到工坊':last?'返回选关':'下一关 ➜';
     }
     if(game) flightUI();
   }
   function toMenu() {
-    home=true;dragging=null;showGame();
+    rifts.endPoint(game,true);home=true;dragging=null;showGame();
   }
   function pause() {
-    if(home||state==='over') return;
+    if(home||state==='over'||game?.edit) return;
+    rifts.endPoint(game,true);
     paused=!paused;dragging=null;showGame();
   }
   function enter() {
@@ -265,6 +279,7 @@
     enter();
   }
   function flightUI() {
+    if(game.rift) return rifts.render(game,state==='input'&&!frozen());
     const {plan,level,result,shot}=game;
     const ready=state==='input'&&!frozen();
     $('launch').disabled=!ready;
@@ -292,12 +307,40 @@
     flightUI();
   }
   function launch() {
-    if(!game||frozen()||state!=='input') return;
-    dragging=null;state='firing';Orbit.launch(game);
+    if(!game||game.edit||frozen()||state!=='input') return;
+    dragging=null;rifts.endPoint(game);state='firing';
+    if(game.rift) Rift.launch(game);
+    else Orbit.launch(game);
     tone(120,910,.42);
     flightUI();
   }
+  function riftFrame(dt) {
+    if(game.edit) return;
+    if(state==='firing') {
+      Rift.tick(game,dt/1000,e=>{
+        if(e.type==='target') rifts.updateCount(game);
+        if(e.type==='target'||e.type==='rock'||e.type==='shield') effect(e.type,e);
+        else if(e.type==='warp') {tone(400,1400,.18);tone(1100,420,.2,.09);}
+        else if(e.type==='bounce') tone(620,860,.17);
+        else if(e.type==='split') tone(420,810,.16);
+      });
+      if(!game.shot) {
+        const win=game.result==='win';
+        state=win?'celebrate':'input';
+        if(win) {
+          rifts.win(game);
+          effect('win',game.mission.boss?{x:16,y:0}:game.plan.events.find(e=>e.type==='target'));
+          acc=0;
+        } else if(game.result==='phase') {
+          tone(190,480,.35);tone(370,740,.37,.12);
+          if(game.phase===2) effect('hit',{x:16,y:0});
+        }
+        flightUI();
+      }
+    }
+  }
   function flightFrame(dt) {
+    if(game.rift&&state!=='celebrate') return riftFrame(dt);
     if(state==='firing') {
       const before=game.shot.stars;
       Orbit.tick(game,dt/1000,effect);
@@ -339,8 +382,9 @@
   };
   $('levels').onclick=openMap;
   $('launch').onclick=launch;
-  $('reset').onclick=$('retry').onclick=()=>startLevel(game.index);
+  $('reset').onclick=$('retry').onclick=()=>game.rift?rifts.start(game.index):startLevel(game.index);
   $('next').onclick=()=>{
+    if(game.rift) return rifts.next(game);
     if(game.index===levels.length-1) {toMenu();openMap();}
     else startLevel(game.index+1);
   };
@@ -351,7 +395,8 @@
   }
   $('board').onpointermove=e=>{
     if(frozen()||state!=='input') return;
-    if(game) {
+    if(game?.rift) rifts.pointMove(game,position(e),e.pointerId);
+    else if(game) {
       if(dragging===e.pointerId) adjust(game.selected,position(e).y);
     } else if(mode==='move') {
       pointer=position(e);
@@ -359,9 +404,12 @@
     }
   };
   $('board').onpointerdown=e=>{
-    if(frozen()||state!=='input'||!e.isPrimary||e.button!==0) return;
+    if(frozen()||state!=='input'||!e.isPrimary||e.button!==0&&!(game?.edit&&e.button===2)) return;
     const p=position(e);
-    if(game) {
+    if(game?.rift) {
+      $('board').setPointerCapture(e.pointerId);
+      rifts.pointDown(game,p,e.button,e.pointerId);
+    } else if(game) {
       const anchors=game.plan.anchors;
       const nearest=anchors.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b);
       dragging=e.pointerId;
@@ -381,7 +429,10 @@
       }
     }
   };
-  $('board').onlostpointercapture=()=>{dragging=null;};
+  $('board').onpointerup=e=>{if(game?.drag?.pointerId===e.pointerId) rifts.endPoint(game);};
+  $('board').onlostpointercapture=()=>{dragging=null;rifts.endPoint(game,true);};
+  $('board').onpointerleave=()=>{if(game?.edit&&!game.drag) game.cursor=null;};
+  $('board').oncontextmenu=e=>{if(game?.edit) e.preventDefault();};
   document.addEventListener('keydown',e=>{
     if(document.querySelector('dialog[open]')||home) return;
     const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
@@ -393,14 +444,21 @@
     const key=e.key.toLowerCase();
     if(key==='p') {e.preventDefault();pause();return;}
     if(paused) return;
-    if(key==='r'&&state==='over') {game?startLevel(game.index):start();return;}
+    if(key==='r'&&state==='over') {game?$('retry').click():start();return;}
+    if(game?.edit) return;
     if(game&&state==='input') {
-      if(key===' '&&!e.target.closest('button')) {e.preventDefault();launch();}
+      if(key===' '&&!e.target.closest('button,select')) {e.preventDefault();launch();}
       if(typing||!key.startsWith('arrow')) return;
       e.preventDefault();
       const n=game.handles.length;
-      if(key==='arrowleft'||key==='arrowright') game.selected=(game.selected+(key==='arrowleft'?-1:1)+n)%n;
-      else adjust(game.selected,game.handles[game.selected]+(key==='arrowup'?.3:-.3));
+      if(key==='arrowleft'||key==='arrowright') {
+        game.selected=(game.selected+(key==='arrowleft'?-1:1)+n)%n;
+        flightUI();
+      } else {
+        const y=game.handles[game.selected]+(key==='arrowup'?.3:-.3);
+        if(game.rift) rifts.adjust(game,game.selected,y);
+        else adjust(game.selected,y);
+      }
     }
   });
 
@@ -413,6 +471,7 @@
       if(game) flightFrame(dt); else battleFrame(dt);
     }
     if(home) Space.menu(reduce.matches?0:now);
+    else if(game?.rift) RiftView.draw(game,reduce.matches?0:clock,fx);
     else if(game) Space.draw(game,reduce.matches?0:clock,fx);
     else V.draw(world,preview,bullets,showCoords,mode==='move'?pointer:null,fx,target,current(),reduce.matches?0:clock);
     requestAnimationFrame(frame);

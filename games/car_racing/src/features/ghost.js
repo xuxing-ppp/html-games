@@ -12,13 +12,6 @@ export function createGhost(scene,driver) {
   const car=new THREE.Group();
   car.name='个人最佳圈';
   const material=new THREE.MeshBasicMaterial({color:0x58f7ff,transparent:true,opacity:.38,depthWrite:false});
-  for(const part of driver.mesh.children){
-    if(part.isMesh && part!==driver.mesh.userData.shadow){
-      const mesh=new THREE.Mesh(part.geometry,material);
-      mesh.position.copy(part.position);mesh.quaternion.copy(part.quaternion);
-      car.add(mesh);
-    }
-  }
   scene.add(car);car.visible=false;
   let key=null, best=null, frames=[];
   const a=new THREE.Vector3(), b=new THREE.Vector3(), rot=new THREE.Quaternion();
@@ -26,6 +19,14 @@ export function createGhost(scene,driver) {
   function start(recordKey,record){
     key=recordKey?'ghost:'+recordKey:null;car.visible=false;best=null;frames=[];
     if(!key)return;
+    car.clear();
+    for(const part of driver.mesh.children){
+      if(part.isMesh && part!==driver.mesh.userData.shadow){
+        const mesh=new THREE.Mesh(part.geometry,material);
+        mesh.position.copy(part.position);mesh.quaternion.copy(part.quaternion);mesh.scale.copy(part.scale);
+        car.add(mesh);
+      }
+    }
     frames.push(pose(driver));
     if(!record)return;
     try{

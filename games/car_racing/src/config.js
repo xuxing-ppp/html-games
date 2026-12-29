@@ -42,4 +42,5 @@ const CARS = [
 ];
 const PAINTS = [0xff694d, 0x64dccc, 0xf4d76f, 0xc1b0f2, 0xe9eef0];
 
+export const racing = () => GAME.event==='race'||GAME.event==='cup';
 export { CFG, DIFF, GAME, SETTINGS, saveSettings, KART_COLORS, CARS, PAINTS };

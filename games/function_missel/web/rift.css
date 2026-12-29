@@ -1,0 +1,120 @@
+/* Menu launch pad */
+#expedition,#workshop,#campaign,#levels { display:flex; justify-content:space-between; align-items:center; border-radius:14px }
+#expedition { min-width:min(21vw,332px); gap:1.2em; font-size:clamp(19px,1.85vw,30px) }
+#workshop { color:var(--mint); border:2px solid #65d9c1; background:#0c3546; justify-content:center; min-width:min(12vw,190px) }
+#workshop:hover { background:#115569 }
+.classic { margin-top:18px; display:flex; gap:12px; align-items:stretch }
+#campaign,#levels { border:1px solid #477394; min-width:0; font-size:clamp(15px,1.2vw,19px); border-radius:20px; background:#142f4b }
+#campaign:hover,#levels:hover { background:#1b4d68 }
+#continue { margin-top:14px; border-color:#ffa36c; color:#ffc281 }
+#routes-dialog p,#share-dialog p { font-size:15px; line-height:1.6; color:var(--dim); max-width:33em }
+#routes { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:20px 0; max-height:calc(88dvh - 230px); overflow:auto }
+#routes button { display:grid; justify-items:start; gap:4px; padding:12px 14px; box-shadow:inset 0 2px 0 #44889c35 }
+#routes button:nth-child(n+4) { background:#202b53 }
+#routes button:nth-child(n+7) { background:#33264b }
+#routes button:last-child { border-color:var(--hot); background:#562538 }
+#routes button:hover { background:#20536b }
+#routes strong { letter-spacing:.03em; font-size:17px }
+#routes small { font-weight:500; font-size:14px; color:var(--dim) }
+#routes b { color:var(--gold); letter-spacing:.12em }
+#code { width:100%; resize:vertical; margin:14px 0 6px; background:#0c243c; color:var(--mint); font:16px/1.55 Menlo,monospace; padding:10px; border-radius:8px; border:1px solid var(--line) }
+#code-result { margin-bottom:16px }
+#share-dialog .actions { flex-wrap:wrap }
+#app.rift canvas { cursor:ns-resize }
+#rift-controls,#forge { padding:10px 3vw 16px; border-top:1px solid var(--line) }
+#nav-hint,.tools { display:flex; align-items:center; gap:10px }
+#nav-hint { margin-bottom:9px }
+#rift-note,#edit-notice { font-size:clamp(14px,1.2vw,18px); color:var(--mint); font-weight:550; flex:1 }
+#edit-notice { margin-bottom:12px; text-align:center }
+#nav-hint button { font-size:14px; min-height:32px; padding:4px 12px; background:#102b44; border-radius:16px }
+#nav-hint button:hover { background:#1c4768 }
+#console { display:flex; align-items:stretch; gap:clamp(13px,2vw,38px) }
+.gun-label,#timing-label { display:block; font-size:14px; color:var(--dim) }
+#timing-label { align-self:center; width:14%; min-width:82px }
+#timing-value { color:var(--mint); font:600 15px Menlo,monospace }
+#gun { display:block; margin-top:3px; min-width:120px; font-size:18px; font-weight:700; padding:7px 12px }
+#segments { flex:1; display:flex; align-items:center; gap:clamp(14px,2vw,36px) }
+#segments div { flex:1; min-width:0; display:grid; align-items:center; gap:5px; grid-template-columns:minmax(36px,1fr) auto }
+#segments output { font:600 13px Menlo,monospace; color:var(--dim); min-width:5ch; text-align:right }
+#segments button { grid-column:span 2; width:100%; min-height:32px; padding:5px; font-size:15px; border-radius:7px; white-space:nowrap }
+#segments button[aria-pressed=true] { background:#163f53; border-color:#46968f; color:var(--mint) }
+#segments input,#timing { display:block; width:100%; margin:0; height:24px; cursor:pointer }
+#timing { margin-top:8px }
+#blast { min-width:clamp(116px,14vw,220px); align-self:center; font-size:22px; padding:13px 20px }
+.tools { justify-content:center; flex-wrap:wrap }
+.tools select { padding:10px; font-weight:650 }
+#erase[aria-pressed=true] { border-color:var(--hot); color:#ffd19c }
+#test-level { min-width:120px }
+@media (max-width:960px) {
+  #segments { gap:10px }
+  #console { gap:12px }
+  #gun { min-width:98px; font-size:16px; padding:8px 6px }
+  #blast { min-width:102px; padding:12px 8px; font-size:19px }
+  .tools { gap:6px }
+  .tools select,.tools button { padding:7px 10px }
+}
+@media (max-height:560px) {
+  #home { padding-bottom:13vh }
+  #continue { margin-top:6px }
+  #campaign,#levels { min-height:32px; padding:4px 14px }
+  .classic { margin-top:10px }
+  #routes-dialog { padding:10px 14px }
+  #routes-dialog h2 { font-size:19px; margin-bottom:4px }
+  #routes-dialog p { font-size:13px }
+  #routes { gap:6px; margin:8px 0; max-height:calc(90dvh - 147px) }
+  #routes button { padding:5px 10px; gap:1px 5px; grid-template-columns:auto auto }
+  #routes button strong { font-size:14px; grid-column:span 2 }
+  #routes button small,#routes button b { font-size:13px }
+  #routes-dialog [data-close] { min-height:32px; padding:4px 12px }
+  #nav-hint { margin-bottom:3px; gap:6px }
+  #nav-hint button { min-height:28px; font-size:13px; padding:3px 10px }
+  #rift-controls,#forge { padding:4px 2vw 8px }
+  #segments div { gap:1px }
+  #segments button { min-height:26px; padding:2px; font-size:14px }
+  #gun { margin-top:1px; padding:4px 5px; font-size:15px }
+  #blast { min-height:40px; padding:6px 9px }
+  #edit-notice { margin-bottom:4px }
+  .tools select,.tools button { font-size:14px; min-height:36px; padding:6px 10px }
+}
+@media (max-aspect-ratio:1/1) {
+  .adventure { top:56% }
+  .classic { position:absolute; top:64%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; margin:0 }
+  #continue { top:68%; margin-top:0 }
+  #campaign,#levels { padding:6px 14px; min-height:36px }
+  #workshop { min-width:110px }
+}
+@media (max-width:670px) {
+  #console { display:grid; grid-template-columns:auto 1fr auto; gap:6px 12px }
+  #segments { grid-column:span 3; width:100% }
+  #segments output { font-size:11px; min-width:4ch }
+  .gun-label { grid-column:1; grid-row:2; font-size:0 }
+  #gun { font-size:15px; padding:9px 5px; margin-top:0 }
+  #blast { grid-column:3; grid-row:2; padding:8px 6px; min-width:88px; font-size:16px }
+  #timing-label { grid-column:2; grid-row:2; width:100% }
+  #timing { margin-top:0 }
+  #nav-hint { flex-wrap:wrap; gap:7px; margin-bottom:7px }
+  #rift-note { flex-basis:100%; line-height:1.45; min-height:2.9em }
+  #nav-hint button { font-size:13px; padding:4px 10px }
+  #segments button { font-size:14px }
+  #edit-notice { min-height:2.8em; text-align:left }
+  #test-level { min-width:85px }
+  #routes button { padding:9px 5px }
+  #routes { gap:5px }
+  #routes button strong { font-size:13px }
+  #routes button small { font-size:12px }
+  #routes button b { font-size:14px }
+}
+@media (orientation:portrait) and (max-height:740px) {
+  .adventure { top:51% }
+  .classic { top:59.5% }
+  #continue { top:64% }
+  #setup { bottom:2% }
+}
+@media (max-width:365px) and (orientation:portrait) {
+  .adventure { top:49% }
+  .classic { top:59% }
+  #continue { top:63% }
+  #setup { bottom:1% }
+  #setup strong { display:none }
+  #workshop { min-width:0 }
+}

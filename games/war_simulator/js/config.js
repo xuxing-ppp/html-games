@@ -1,6 +1,6 @@
 // config.js —— 配置表+常量 (从原单文件拆出; 全局命名空间 W)
 (function(){
-  /** 全局调参常量（纯 2D 弹珠，无击飞/z） */
+  /** 全局调参常量 */
   const CONST = {
     FIXED_DT: 1/60, MAX_FRAME: 0.25, MAX_STEPS: 5,        // 定步长循环
     THRUST_SCALE: 1.7,        // AI 推力倍率(大→冲锋更猛更快)

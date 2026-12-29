@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生命游戏</title><link rel="stylesheet" href="web/style.css"><link rel="stylesheet" href="web/garden.css"><script src="./version.js"></script>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生命游戏</title><link rel="stylesheet" href="web/style.css"><link rel="stylesheet" href="web/garden.css"><link rel="stylesheet" href="web/eco.css"><script src="./version.js"></script>
 </head><body>
 <div id="wilds">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -21,7 +21,8 @@
     </div>
     <div class="title-path">
       <h1>生命游戏</h1>
-      <button id="garden-start" class="gold"><svg><use href="#s-leaf"/></svg><span>萤火花园</span><svg><use href="#s-arrow"/></svg></button>
+      <button id="eco-open" class="gold"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4 16Q9 11 15 16L21 15M12 14V9M12 11Q6 12 6 7Q12 6 12 11M12 10Q13 4 18 6Q17 11 12 10"/></svg>微观生态<svg><use href="#s-arrow"/></svg></button>
+      <button id="garden-start"><svg><use href="#s-leaf"/></svg><span>萤火花园</span><svg><use href="#s-arrow"/></svg></button>
       <button id="lab-open"><svg><use href="#s-lab"/></svg>自由实验<svg><use href="#s-arrow"/></svg></button>
     </div>
   </section>
@@ -63,10 +64,91 @@
     <button data-dismiss>返回</button>
   </dialog>
 </div>
+<main id="ecology" hidden aria-label="微观生态">
+  <div id="eco-scene">
+    <canvas id="eco-map" tabindex="0" aria-label="微观生态世界，点击观察动物，拖动移动视野，滚轮或双指缩放"></canvas>
+    <div id="eco-bar">
+      <button id="eco-exit" title="保存并返回标题" aria-label="保存并返回标题">←</button>
+      <strong id="eco-clock"></strong>
+      <button id="eco-pop" title="种群与家族" aria-label="种群与家族">
+        <span><svg viewBox="0 0 30 30"><path d="M15 26Q0 24 2 9Q13 9 15 21Q16 3 28 3Q28 22 15 26" fill="#9ae47c"/></svg><b id="eco-g"></b></span>
+        <span><canvas width="60" height="60" id="eco-rabbit"></canvas><b id="eco-r"></b></span>
+        <span><canvas width="60" height="60" id="eco-fox"></canvas><b id="eco-f"></b></span>
+        <svg viewBox="0 0 24 24"><path d="M3 19V6M3 19H21M7 14L11 9L15 12L21 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <div id="eco-clock-controls">
+        <button id="eco-pause">暂停</button><button id="eco-speed" title="切换时间倍率">1×</button>
+        <button id="eco-world">世界</button>
+      </div>
+    </div>
+    <div id="eco-tools">
+      <div id="eco-message" role="status" hidden></div>
+      <div id="eco-picker" hidden></div>
+      <div id="eco-dock">
+        <button data-tool="look" class="active"><svg viewBox="0 0 28 28"><circle cx="12" cy="12" r="8" fill="#a5e3d0" stroke="#245c52" stroke-width="2.4"/><path d="M8 11Q9 7 14 8" stroke="white" stroke-width="2" fill="none"/><path d="M18 18L25 25" stroke="#794d31" stroke-width="4"/></svg>观察</button>
+        <button data-tool="sow"><svg viewBox="0 0 28 28"><path d="M15 24Q16 18 13 12" stroke="#245c44" stroke-width="3"/><path d="M14 19Q4 19 3 8Q15 8 14 19" fill="#479952"/><path d="M14 14Q14 4 26 3Q25 14 14 14" fill="#82ba40"/><path d="M2 26Q14 17 26 26" fill="#925831"/></svg>播种</button>
+        <button data-pick="release"><svg viewBox="0 0 28 28"><g fill="#b66837"><ellipse cx="5" cy="12" rx="3" ry="4"/><ellipse cx="11" cy="7" rx="3" ry="4"/><ellipse cx="18" cy="7" rx="3" ry="4"/><ellipse cx="24" cy="12" rx="3" ry="4"/><path d="M6 21Q14 5 22 21Q24 28 14 24Q4 28 6 21"/></g></svg>放生</button>
+        <button data-pick="terrain"><svg viewBox="0 0 28 28"><path d="M1 24L10 5L20 24" fill="#4f9582"/><path d="M9 24L19 7L28 24" fill="#658d4a"/><path d="M6 13L10 5L14 13L10 11M15 14L19 7L23 14L19 12" fill="#e6faff"/></svg>地形</button>
+        <button data-pick="climate"><svg viewBox="0 0 28 28"><circle cx="10" cy="10" r="8" fill="#f3a739"/><g fill="#82b9d3"><circle cx="17" cy="15" r="7"/><rect x="6" y="14" width="21" height="9" rx="5"/></g></svg>气候</button>
+        <button data-pick="disaster"><svg viewBox="0 0 28 28"><path d="M9 25Q-2 18 10 9Q11 16 14 11L14 2Q32 20 19 25" fill="#df502b"/><path d="M12 26Q6 21 16 13Q22 25 15 26" fill="#ffb43d"/></svg>天灾</button>
+      </div>
+    </div>
+    <div id="eco-lens"><button title="放大" id="eco-plus">＋</button><button id="eco-fit">全景</button><button title="缩小" id="eco-minus">−</button></div>
+  </div>
+  <aside id="eco-panel" hidden>
+    <div id="eco-panel-head"><h2></h2><button id="eco-close" aria-label="收起侧栏">×</button></div>
+    <div id="eco-scroll">
+      <section id="eco-inspect" hidden>
+        <div id="eco-profile">
+          <canvas id="eco-face" width="200" height="200"></canvas>
+          <div><strong id="eco-name"></strong><span id="eco-action"></span><button id="eco-follow">跟随</button></div>
+        </div>
+        <div class="eco-line"><span id="eco-age"></span><span id="eco-food"></span></div>
+        <progress id="eco-energy" max="100" aria-label="剩余能量"></progress>
+        <h3>遗传特征</h3>
+        <div id="eco-genes"></div>
+        <h3 id="eco-generation"></h3>
+        <div id="eco-kin"></div>
+        <button id="eco-family">查看全部家族</button>
+      </section>
+      <section id="eco-records" hidden>
+        <p id="eco-total"></p>
+        <canvas id="eco-chart" width="600" height="300" aria-label="最近八十日的草、野兔、狐狸数量变化"></canvas>
+        <div id="eco-coats"></div>
+        <div id="eco-tabs"><button id="eco-clans">活跃家族</button><button id="eco-stories">河湾见闻</button></div>
+        <div id="eco-families"></div>
+        <div id="eco-log" hidden></div>
+      </section>
+      <section id="eco-weather" hidden>
+        <div id="eco-now"></div>
+        <label>基础气温 <output id="eco-temp-value"></output><input type="range" id="eco-temp" min="-10" max="45"></label>
+        <label>降水量 <output id="eco-rain-value"></output><input type="range" id="eco-rain" min="0" max="100"></label>
+        <div id="eco-presets"><button data-weather="21,52">温和</button><button data-weather="37,3">酷旱</button><button data-weather="-3,86">寒潮</button><button data-weather="24,100">雨季</button></div>
+        <p>每天的气温随季节、日照浮动。雨水和湖岸能滋润附近的土壤，草丛靠阳光生长。气温偏离动物的适温越远，体力消耗越大。</p>
+        <button data-tool="shower">局部降雨 · 可灭火</button>
+      </section>
+    </div>
+  </aside>
+  <dialog id="eco-menu">
+    <div class="eco-line"><h2>微观生态</h2><button id="eco-return">返回世界</button></div>
+    <div id="eco-storage" role="status"></div>
+    <div class="eco-row"><button id="eco-save">立即保存</button><button id="eco-download">导出</button><button id="eco-upload">导入</button></div>
+    <input id="eco-file" type="file" accept=".json,application/json" hidden>
+    <div class="eco-row"><button id="eco-sample">新建河湾</button><button id="eco-empty">空白世界</button><button id="eco-sound">声音</button></div>
+    <section id="eco-confirm" hidden><p></p><button id="eco-accept">确认替换</button><button id="eco-cancel">取消</button></section>
+    <div id="eco-notes">
+      <h3>河湾观察手册</h3>
+      <p>点一只兔子或狐狸，查看它的家族、毛色和生活习性。点上方的数量看种群变化。拖动平移，滚轮或双指缩放，空格暂停。</p>
+      <p>先播种，等草发芽，放几对野兔，等它们繁衍后再放狐狸。草在日照下生长，穿过树林会减速，水面和石坡不能通过。</p>
+      <p>双亲将毛色、体型、速度、寿命与适温传给下一代，偶尔也有罕见的变异。家族沿第一位亲代记录，保留最近离世的 600 只动物。</p>
+      <p>天灾直接改变世界。山火烧毁草木，局部降雨可以灭火。陨石会在撞击处留下湖泊。物种灭绝后可重新放生。</p>
+    </div>
+  </dialog>
+</main>
 <main id="app" hidden><header><h1>生命游戏</h1><span id="mode-name">生命培养皿</span><nav><button id="lab-back">返回标题</button><button id="tools-toggle" hidden>构型与参数</button><button id="menu" hidden>实验设置</button><button id="help">帮助</button></nav></header>
 <section id="setup"><div class="specimen"><canvas id="dish" aria-label="细胞培养皿预览"></canvas><div class="dish-rim"></div></div><section class="setup"><div class="release-heading"><h2>自由实验</h2></div><div class="mode-tabs" role="group" aria-label="实验模式"><button id="classic" class="selected" type="button">经典生命</button><button id="logistic" type="button">Logistic 连续生命</button></div><form id="setup-form"><div class="dimensions"><label>列数 <input id="cols" type="number" min="5" max="10000" value="60"></label><span>×</span><label>行数 <input id="rows" type="number" min="5" max="10000" value="40"></label></div><label class="wide">边界 <select id="boundary"><option value="pbc">周期边界 · 四边相连</option><option value="obc">开放边界 · 外侧为死区</option></select></label><div id="classic-setup"><label class="wide">演化规则 <input id="rule" value="B3/S23" autocomplete="off"></label><div class="presets"><button type="button" data-rule="3/23">Life</button><button type="button" data-rule="36/23">HighLife</button><button type="button" data-rule="2/">Seeds</button><button type="button" data-rule="3/12345">Maze</button></div></div><div id="logistic-setup" hidden><div class="params"><label>λ <input id="lam" type="number" min="0" max="1" step=".01" value="1"></label><label>稳定下限 <input id="slo" type="number" min="0" max="8" step=".1" value="1.5"></label><label>稳定上限 <input id="shi" type="number" min="0" max="8" step=".1" value="2.5"></label><label>生长下限 <input id="glo" type="number" min="0" max="8" step=".1" value="2.5"></label><label>生长上限 <input id="ghi" type="number" min="0" max="8" step=".1" value="3.5"></label></div></div><p id="setup-error" class="error" role="alert"></p><div class="start-actions"><button class="primary" type="submit">开始实验 <span>→</span></button><button id="continue" type="button" hidden>继续实验</button><button id="import-home" type="button">导入快照</button></div></form></section></section>
 <section id="lab" hidden><aside id="tools"><div class="tools-heading"><h2>构型工具</h2><button id="tools-close">收起</button></div><label class="wide">类别 <select id="category"><option value="still">静物</option><option value="oscillator">振荡子</option><option value="ship" selected>飞船</option><option value="gun">滑翔机枪</option><option value="long">长寿型与线条</option></select></label><div id="patterns"></div><div class="transforms"><button id="ccw" aria-label="逆时针旋转">↶</button><button id="cw" aria-label="顺时针旋转">↷</button><button id="flipv">上下翻转</button><button id="fliph">左右翻转</button></div><button id="cancel-stamp" class="wide-button">退出图章</button><section id="live-params" hidden><h3>连续生命参数</h3><div class="params" id="live-inputs"></div><p>稳定：下限 ≤ m ≤ 上限<br>生长：下限 &lt; m ≤ 上限<br>区间重叠时生长优先。</p></section><p id="tool-message" role="status">选择构型后，在网格点击放置。</p></aside><div id="workbench"><div id="stats"><strong id="generation">第 0 代</strong><span id="population">活细胞 0</span><span id="rule-label"></span><span id="busy"></span></div><div id="viewport"><canvas id="grid" aria-label="生命游戏细胞网格"></canvas></div><div id="draw-tools"><div class="segmented"><button id="paint" class="selected">绘制</button><button id="erase">擦除</button><button id="pan">平移</button></div><span id="stamp-name"></span><div class="zoom"><button id="zoom-out" aria-label="缩小">−</button><button id="fit">全图</button><button id="zoom-in" aria-label="放大">＋</button><span id="zoom-label">1×</span></div></div><footer><button id="run" class="primary">运行 ▶</button><button id="step">单步</button><label>速度 <input id="speed" type="number" min="1" max="60" value="12"> 代/秒</label><button id="more">更多操作</button><div id="more-actions" hidden><button id="random">随机填充</button><button id="clear">清空</button><button id="bound">周期边界</button><button id="lines">网格：开</button><button id="export">导出快照</button><button id="import-lab">导入快照</button></div></footer></div></section><p id="notice" role="status" hidden></p></main>
 <input id="file" type="file" accept=".json,application/json" hidden>
 <dialog id="help-dialog"><h2>实验说明</h2><div class="reading"><p>经典模式：按 B/S 规则同步演化，B 决定死细胞何时出生，S 决定活细胞何时存活。默认 B3/S23。支持 5–10000 行列的大地图。</p><p>连续生命：细胞值在 0–1 之间。m 是八邻域状态之和。稳定区间保持状态；生长区间按 (1−λ)s+λ 更新；其他按 (1−λ)s 衰减。生长优先于稳定。λ=0 冻结；默认区间且初始值为 0/1 时，λ=1 等同经典生命。活细胞统计采用状态 &gt;0.5。</p><p>左键绘制，右键擦除；拖动可连续操作。滚轮围绕光标缩放，中键拖动平移，也可选择底部绘制、擦除、平移工具。</p><p>选择构型进入图章模式，可连续放置；←/→ 旋转，↑/↓ 翻转。右键、Esc 或再次点击当前构型退出。</p><p>空格运行／暂停；N 暂停时单步；方向键或 +/− 调整速度；C 清空；R 随机填充；B 切换边界；G 切换网格；[ / ] 调整 λ。非图章模式按 Esc 返回实验设置。</p><p>大地图全图显示密度，放大后显示细胞。速度是目标代速，计算较慢时仍完整演化，不会跳代。返回实验设置保留本次实验；关闭页面前可导出快照。</p></div><button id="help-close">返回实验</button></dialog>
 <script src="web/core.js"></script><script src="web/patterns.js"></script><script src="web/engine.js"></script><script src="web/render.js"></script><script src="web/app.js"></script>
-<script src="web/garden-levels.js"></script><script src="web/pond.js"></script><script src="web/garden.js"></script></body></html>
+<script src="web/garden-levels.js"></script><script src="web/pond.js"></script><script src="web/garden.js"></script><script src="web/eco-world.js"></script><script src="web/eco-save.js"></script><script src="web/eco-view.js"></script><script src="web/ecology.js"></script></body></html>

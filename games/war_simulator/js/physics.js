@@ -2,9 +2,28 @@
 (function(){
   const C = W.Config.CONST;
 
+  // A short ballistic arc. Horizontal momentum survives the normal walking speed cap.
+  function launch(b,nx,ny,power){
+    const speed=Math.min(340,power/b.mass)*(b.wardTime>0?.45:1);
+    applyImpulse(b,nx*speed*b.mass,ny*speed*b.mass);
+    if(speed<82||b.airTime>0)return;
+    b.airSpan=W.Util.clamp(.12+speed*.0012,.21,.52);
+    b.airTime=b.airSpan;
+    b.stunTime=Math.max(b.stunTime||0,b.airTime+.04);
+    b.chargeTime=0;
+    W.Effects.dust(b.pos.x,b.pos.y);
+  }
   /** 积分：站立=推力(加法保留动量)+低摩擦+限速+组合角度(碰撞旋转+朝敌转向)；尸体=摩擦停下 */
   function integrateBody(b, dt){
     if (b.flashTimer>0) b.flashTimer -= dt;
+    if(b.airTime>0){
+      b.airTime=Math.max(0,b.airTime-dt);
+      b.lift=690*b.airTime*(b.airSpan-b.airTime);
+      b.pos.x+=b.vel.vx*dt;b.pos.y+=b.vel.vy*dt;
+      b.vel.vx*=.985;b.vel.vy*=.985;
+      if(!b.airTime){W.Effects.dust(b.pos.x,b.pos.y);b.vel.vx*=.5;b.vel.vy*=.5;}
+      return;
+    }
     if (b.state === 'standing'){
       b.vel.vx += b.thrustX * dt / Math.sqrt(b.mass);
       b.vel.vy += b.thrustY * dt / Math.sqrt(b.mass);
@@ -13,7 +32,12 @@
       b.vel.vx *= sf; b.vel.vy *= sf;
       const sp = Math.hypot(b.vel.vx, b.vel.vy), maxSp = b.moveSpeed * C.CHARGE_MULT;
       if (sp > maxSp){ const k = maxSp/sp; b.vel.vx *= k; b.vel.vy *= k; }
-      if (b.spinDir !== 0){                                  // 近战：主动恒速旋转(碰撞减速→再加速，往复)
+      if(b.chargeTime>0&&b.chargeAngle!=null&&b.stunTime<=0){
+        b.vel.vx=220*Math.cos(b.chargeAngle);b.vel.vy=220*Math.sin(b.chargeAngle);
+        b.angle=b.desiredAngle=b.chargeAngle;b.angularVel=0;
+      }
+      if(b.manual){b.angularVel=0;}
+      else if (b.spinDir !== 0){                                  // 近战：主动恒速旋转(碰撞减速→再加速，往复)
         const target = b.stunTime>0?0:b.spinDir * b.spinSpeed * (b.slowTime>0?.55:1);
         const k = 1 - Math.exp(-C.SPIN_ACCEL*dt);
         b.angularVel += (target - b.angularVel) * k;
@@ -35,6 +59,7 @@
 
   /** 圆-圆碰撞：Baumgarte 位置修正 + 弹性法向冲量 + 切向摩擦冲量(产生旋转) */
   function collideBodies(a, b){
+    if(Math.abs((a.lift||0)-(b.lift||0))>18)return;
     let dx = b.pos.x-a.pos.x, dy = b.pos.y-a.pos.y;
     if(dx===0&&dy===0){dx=.001*(a.id<b.id?1:-1);}
     const dist2 = dx*dx + dy*dy;
@@ -54,6 +79,10 @@
     const ca=W.Config.UNIT_TYPES[a.typeId],cb=W.Config.UNIT_TYPES[b.typeId];
     const e = rag ? C.COLLIDE_RESTITUTION_RAG : Math.sqrt((ca.restitution??.65)*(cb.restitution??.65));
     if(W.Abilities){W.Abilities.impact(a,b,nx,ny,-vn);W.Abilities.impact(b,a,-nx,-ny,-vn);}
+    if(!rag&&-vn>150&&a.team!==b.team){
+      const heavy=a.mass>b.mass?a:b,light=heavy===a?b:a,side=heavy===a?1:-1;
+      if(heavy.mass>light.mass*1.45&&!light.airTime)launch(light,nx*side,ny*side,Math.min(225,-vn*.77));
+    }
     const jn = -(1+e)*vn/(ima+imb);
     let Jx = jn*nx, Jy = jn*ny;
     // 切向(摩擦)冲量→角速度。盘转动惯量 I = INERTIA_FACTOR*m*r²
@@ -77,9 +106,14 @@
   function applyImpulse(b, jx, jy){ b.vel.vx += jx/b.mass; b.vel.vy += jy/b.mass; }
 
   /** 扣血，返回是否致死 */
-  function applyDamage(b, dmg){
+  function applyDamage(b,dmg,sourceId){
     if (!b.alive) return false;
-    dmg*=b.dashTime>0?.45:1; b.hp -= dmg; b.flashTimer = 0.12;
+    dmg*=b.dashTime>0?.45:b.wardTime>0?.55:1;
+    if(b.manual||sourceId&&W.Pilot?.unit?.id===sourceId){
+      W.Effects.damage(b.pos.x,b.pos.y-b.radius*2.5,Math.min(dmg,b.hp),b.manual);
+      if(!b.manual)W.Pilot.impact();
+    }
+    b.hp -= dmg; b.flashTimer = 0.12;
     W.Effects.hit(b.pos.x,b.pos.y,W.Config.TEAM_COLORS[b.team].main);
     W.Sound?.cue('strike');
     if (b.hp <= 0){ b.hp = 0; return true; }
@@ -111,7 +145,7 @@
     const h = dt / C.WSUBSTEPS;
     for (let i=0;i<units.length;i++){
       const u = units[i];
-      if (u.state !== 'standing'||u.stunTime>0) continue;
+      if (u.state !== 'standing'||u.stunTime>0||u.manual) continue;
       const cfg = TYPES[u.typeId];
       if (cfg.kind !== 'melee' || u.wangle === undefined) continue;
       const WI = (cfg.weaponMass||C.WMASS) * cfg.range * cfg.range;
@@ -134,7 +168,7 @@
     const units = W.Game.state.units, TYPES = W.Config.UNIT_TYPES, WHT = C.WEAPON_HALF_THICKNESS;
     for (let i=0;i<units.length;i++){
       const u = units[i];
-      if (u.state !== 'standing'||u.stunTime>0) continue;
+      if (u.state !== 'standing'||u.stunTime>0||u.manual) continue;
       const cfg = TYPES[u.typeId];
       if (cfg.kind !== 'melee' || u.wangle === undefined) continue;
       if (u.weaponHitCd) for (const k in u.weaponHitCd){ u.weaponHitCd[k]-=dt; if(u.weaponHitCd[k]<=0) delete u.weaponHitCd[k]; }
@@ -144,7 +178,10 @@
       const wim = 1/(cfg.weaponMass||C.WMASS);
       for (let j=0;j<units.length;j++){
         const t = units[j];
-        if (t===u || !t.alive || !W.Terrain.lineClear(u.pos,t.pos)) continue;
+        if (t===u || !t.alive || t.lift>22) continue;
+        const reach=u.radius+cfg.range+t.radius+10;
+        if(Math.abs(t.pos.x-u.pos.x)>reach||Math.abs(t.pos.y-u.pos.y)>reach)continue;
+        if (!W.Terrain.lineClear(u.pos,t.pos)||W.Siege?.blockedBetween(u.pos,t.pos)) continue;
         const rr = t.radius + 10;   // 命中容差(武器摆动时仍能扫到；与视觉棍宽分开)
         const dist = segCircleDist(sx,sy,tx,ty, t.pos.x,t.pos.y);
         if (dist >= rr) continue;
@@ -169,7 +206,8 @@
           const atk = cfg.attack * (u.attackMult || 1)*momentum;                        // 狂战士rage攻击加成
           const died = applyDamage(t, atk * mult);
           W.Effects.slash(u.pos.x,u.pos.y,Math.atan2(-hy,-hx),'#fff5ca');
-          applyImpulse(t, nx*cfg.knockback*momentum, ny*cfg.knockback*momentum);
+          if(cfg.knockback>=115)launch(t,nx,ny,cfg.knockback*momentum*1.25);
+          else applyImpulse(t, nx*cfg.knockback*momentum, ny*cfg.knockback*momentum);
           applyImpulse(u,-nx*cfg.knockback*.18,-ny*cfg.knockback*.18);
           if (died) kill(t);
           if (!u.weaponHitCd) u.weaponHitCd = Object.create(null);
@@ -208,13 +246,14 @@
   function weaponVsWeapon(){
     const units=W.Game.state.units, TYPES=W.Config.UNIT_TYPES;
     const ms=[];
-    for (let i=0;i<units.length;i++){ const u=units[i]; if(u.state==='standing'&&TYPES[u.typeId].kind==='melee'&&u.wangle!==undefined) ms.push(u); }
+    for (let i=0;i<units.length;i++){ const u=units[i]; if(u.state==='standing'&&!(u.airTime>0)&&TYPES[u.typeId].kind==='melee'&&u.wangle!==undefined) ms.push(u); }
     for (let i=0;i<ms.length;i++){
       const a=ms[i], ca=TYPES[a.typeId];
       const ahx=Math.cos(a.angle), ahy=Math.sin(a.angle), awx=Math.cos(a.wangle), awy=Math.sin(a.wangle);
       const ax1=a.pos.x+a.radius*ahx, ay1=a.pos.y+a.radius*ahy, ax2=ax1+ca.range*awx, ay2=ay1+ca.range*awy;
       for (let j=i+1;j<ms.length;j++){
         const b=ms[j], cb=TYPES[b.typeId];
+        if(Math.abs(a.pos.x-b.pos.x)>a.radius+b.radius+ca.range+cb.range)continue;
         const bhx=Math.cos(b.angle), bhy=Math.sin(b.angle), bwx=Math.cos(b.wangle), bwy=Math.sin(b.wangle);
         const bx1=b.pos.x+b.radius*bhx, by1=b.pos.y+b.radius*bhy, bx2=bx1+cb.range*bwx, by2=by1+cb.range*bwy;
         const P = segIntersect(ax1,ay1,ax2,ay2, bx1,by1,bx2,by2);
@@ -240,6 +279,10 @@
             a.vel.vx -= jn*nx*t/a.mass; a.vel.vy -= jn*ny*t/a.mass;           // 本体被推一点
             b.vel.vx += jn*nx*t/b.mass; b.vel.vy += jn*ny*t/b.mass;
             const sep=1.5; a.pos.x-=nx*sep; a.pos.y-=ny*sep; b.pos.x+=nx*sep; b.pos.y+=ny*sep;
+            if(jn>112&&a.team!==b.team){
+              W.Effects.slash(P.x,P.y,Math.atan2(ny,nx),'#ffdc6e',14);
+              applyImpulse(a,-nx*18,-ny*18);applyImpulse(b,nx*18,ny*18);
+            }
             W.Sound?.cue('clash');W.Effects.hit(P.x, P.y, '#fff9ab');                                // 拼刀火花
           }
         }
@@ -258,7 +301,8 @@
         for (let j=i+1;j<units.length;j++) collideBodies(units[i], units[j]);
     for (let i=0;i<units.length;i++) {W.Terrain.collideTerrain(units[i]);W.Terrain.collideBoundary(units[i]);}
     weaponCollide(dt);
-    weaponVsWeapon();                                      // 武器拼刀(弹开摆动)
+    weaponVsWeapon();
+    for(const u of units){W.Siege?.collide(u);W.Terrain.collideBoundary(u);}                                      // 武器拼刀(弹开摆动)
     const corpses = W.Game.state.corpses;
     for(let i=corpses.length-1;i>=0;i--)if((corpses[i].fade-=dt)<=0)corpses.splice(i,1);
     let w = 0;
@@ -273,5 +317,5 @@
     units.length = w;
   }
 
-  W.Physics = { integrateBody, integrateWeapons, collideBodies, applyImpulse, applyDamage, heal, kill, weaponCollide, step };
+  W.Physics = { launch, integrateBody, integrateWeapons, collideBodies, applyImpulse, applyDamage, heal, kill, weaponCollide, step };
 })();

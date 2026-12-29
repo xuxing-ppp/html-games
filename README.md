@@ -5,12 +5,12 @@
 | 游戏 | 目录 | 当前版本 | 输入 |
 | --- | --- | --- | --- |
 | 小球擂台 | `games/ball_arena` | 1.1.1 | 鼠标／触屏；自动对战 |
-| 街机赛车 | `games/car_racing` | 0.2.0 | 键盘；本地双人 |
-| 函数导弹 | `games/function_missel` | 1.1.0 | 鼠标与键盘；单人闯关、本地多人 |
-| 生命游戏 | `games/game_of_life` | 1.1.0 | 鼠标与键盘 |
+| 街机赛车 | `games/car_racing` | 0.3.0 | 键盘；本地双人 |
+| 函数导弹 | `games/function_missel` | 1.2.0 | 鼠标与键盘；单人闯关、本地多人 |
+| 生命游戏 | `games/game_of_life` | 1.2.0 | 鼠标与键盘 |
 | 大明县令 | `games/ming_magistrate` | 1.2.1 | 鼠标／触屏 |
 | 霓虹幸存者 | `games/neon_survivor_mobile` | 2.10.6 | 键盘／触屏 |
-| 战争沙盘 | `games/war_simulator` | 1.1.0 | 鼠标与键盘 |
+| 战争沙盘 | `games/war_simulator` | 1.2.0 | 鼠标与键盘 |
 | 楚河行 | `games/xiangqi_beyond_the_river` | 1.1.0 | 鼠标与键盘 |
 
 ## 文件结构
@@ -69,7 +69,7 @@ git add --dry-run .
 直接打开对应游戏目录里的 `version.js`，修改引号内的数字即可。例如街机赛车当前是：
 
 ```js
-var GAME_VERSION = "0.1.0";
+var GAME_VERSION = "0.3.0";
 ```
 
 大厅和游戏标题页共用这一个版本值。修复增加修订号，新增功能增加次版本，重大不兼容变化增加主版本。修改版本时，同步更新本 README 顶部游戏表中的当前版本。改动后可用 `npm run check` 检查格式。版本号独立于存档格式；需要追踪一次发布的完整代码时，在 GitHub 查看对应提交。

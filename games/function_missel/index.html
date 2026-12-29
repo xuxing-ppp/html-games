@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>函数导弹</title>
   <link rel="stylesheet" href="web/style.css">
+  <link rel="stylesheet" href="web/rift.css">
   <script src="./version.js"></script>
 </head>
 <body>
@@ -24,7 +25,11 @@
         <div class="game-version" data-game-version="function_missel"></div>
         <h2>函数<span>导弹</span></h2>
         <div class="adventure">
-          <button id="campaign" class="primary">单人闯关 <span>➜</span></button>
+          <button id="expedition" class="primary">裂隙远征 <span>➜</span></button>
+          <button id="workshop">关卡工坊</button>
+        </div>
+        <div class="classic">
+          <button id="campaign">星环闯关</button>
           <button id="levels">选关 <b id="stars"></b></button>
         </div>
         <button id="continue" hidden>继续对局</button>
@@ -55,6 +60,30 @@
       </div>
     </div>
   </section>
+  <footer id="rift-controls" hidden>
+    <div id="nav-hint">
+      <span id="rift-note" role="status"></span>
+      <button id="tactics">战术提示</button>
+      <button id="back-editor">回到工坊</button>
+      <button id="routes-open">换关</button>
+      <button id="rift-reset">重置</button>
+    </div>
+    <div id="console">
+      <label class="gun-label">弹种<select id="gun"></select></label>
+      <div id="segments"></div>
+      <label id="timing-label">时相 <span id="timing-value"></span><input id="timing" type="range" min="0" max="99" value="0" aria-label="发射时相"></label>
+      <button id="blast" class="primary">发射 ↗</button>
+    </div>
+  </footer>
+  <footer id="forge" hidden>
+    <p id="edit-notice" role="status"></p>
+    <div class="tools">
+      <select id="brush" aria-label="选择放置物件"></select>
+      <button id="erase">擦除</button><button id="undo">撤销</button><button id="empty">清空</button>
+      <select id="templates" aria-label="选择模板"><option value="">载入模板</option></select>
+      <button id="share-open">分享码</button><button id="test-level" class="primary">试飞 ↗</button>
+    </div>
+  </footer>
   <footer id="flight" hidden>
     <div class="guidance">
       <b id="flight-hint" role="status"></b>
@@ -77,6 +106,32 @@
     </div>
   </footer>
 </main>
+<dialog id="routes-dialog">
+  <h2>裂隙远征</h2>
+  <p>拖动青色点调整高度，点击下方分段按钮改变弧线。击毁所有金色靶机即可通关。</p>
+  <div id="routes"></div>
+  <button data-close>返回</button>
+</dialog>
+<dialog id="tactics-dialog">
+  <h2 id="tactics-name"></h2>
+  <div class="reading">
+    <h3>本关提示</h3><p id="intel"></p>
+    <h3 id="ammo-name"></h3><p id="ammo-intro"></p>
+    <h3>拼接航线</h3>
+    <p>拖动青色点调整三段末端的高度，每段可以单独切换直线、上拱、下弯或波浪。弹道碰到镜面、虫洞和引力星后会偏离原设路线，实际航线以彩色虚线为准。</p>
+    <p>靶机外的青色准星表示预计命中。多次发射的伤害会保留，越少发完成，星级越高。重置可恢复原关卡。</p>
+    <h3>选准时机</h3>
+    <p>滑动时相能改变移动陨石与护盾的位置和开合时机。虚影预告飞到此处时的陨石位置。开火前显示预计相遇时的护盾，飞行中显示实时状态。</p>
+  </div>
+  <button data-close>明白了</button>
+</dialog>
+<dialog id="share-dialog">
+  <h2>分享航道</h2>
+  <p>复制当前关卡的分享码，或粘贴另一条分享码导入。只包含关卡布置，不含解法。导入后可撤销。</p>
+  <textarea id="code" rows="3" spellcheck="false" autocomplete="off" maxlength="120" aria-label="关卡分享码" placeholder="粘贴 XM2. 开头的分享码"></textarea>
+  <p id="code-result" role="status"></p>
+  <div class="actions"><button id="copy-code">复制</button><button id="import-code" class="primary">导入</button><button data-close>返回</button></div>
+</dialog>
 <dialog id="map-dialog"><h2>星环突围</h2><div id="map"></div><button data-close>返回</button></dialog>
 <dialog id="settings-dialog">
   <h2>设置</h2>
@@ -87,6 +142,11 @@
 <dialog id="help-dialog">
   <h2>玩法</h2>
   <div class="reading">
+    <h3>裂隙远征</h3>
+    <p>拖动青色点改变高度，点击下方分段按钮切换弧线。点击弹种可换弹，「战术提示」会介绍当前弹种和本关目标。开火前，青色准星预告命中，蓝圈表示护盾开启。移动陨石和护盾可用时相滑杆调整。</p>
+    <h3>关卡工坊</h3>
+    <p>选择物件后点击格点放置，也可拖动已有物件，右键或使用擦除工具移除。单关最多 24 件，包含 1 至 8 架靶机。虫洞需成对放置，左进右出。</p>
+    <p>试飞使用全部五种弹药。未通过试飞也可以分享，是否可解由创作者自行检验。工坊尽可能自动保存一份本地草稿。</p>
     <h3>单人 · 星环突围</h3>
     <p>上下拖动青色圆点，让橙色弹道穿过星星，再按发射。也可用下方滑杆微调，左右键选点、上下键升降、空格发射。</p>
     <p>每发都从零开始集星。一次集够本关要求的星数，才能击穿终点的护盾。陨石会截停导弹，被炸碎后本关内不会复原，重置可恢复。上下虚线外是航道禁区。</p>
@@ -105,6 +165,9 @@
 <script src="web/orbit.js"></script>
 <script src="web/render.js"></script>
 <script src="web/space.js"></script>
+<script src="web/rift.js"></script>
+<script src="web/rift-view.js"></script>
+<script src="web/rift-panel.js"></script>
 <script src="web/app.js"></script>
 </body>
 </html>

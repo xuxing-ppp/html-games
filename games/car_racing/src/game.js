@@ -1,9 +1,10 @@
 
 import * as THREE from 'three';
-import { CFG, DIFF, GAME, SETTINGS, saveSettings, KART_COLORS, CARS } from './config.js';
+import { CFG, DIFF, GAME, SETTINGS, saveSettings, KART_COLORS, racing } from './config.js';
 import { THEMES, TRACKS, TAU } from './world/tracks.js';
 import { createWorld, N } from './world/world.js';
 import { M, makeKartMesh } from './world/kart.js';
+import { createTraffic } from './world/traffic.js';
 import { SND } from './audio.js';
 import { createGhost } from './features/ghost.js';
 import { createClub } from './features/club.js';
@@ -39,7 +40,7 @@ const cam2 = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 2400
 cam1.position.set(0, 30, -60); cam2.position.set(60, 30, 0);
 
 scene.add(new THREE.AmbientLight(0xfff9ed,.78));
-scene.add(new THREE.HemisphereLight(0xcfefff, 0x55703a, 1.75));
+const hemi=new THREE.HemisphereLight(0xcfefff, 0x55703a, 1.75);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffeed0, 2.25); sun.position.set(120, 220, 80); scene.add(sun);
 sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-65; sun.shadow.camera.right=65; sun.shadow.camera.top=65; sun.shadow.camera.bottom=-65; sun.shadow.camera.near=1; sun.shadow.camera.far=230; sun.shadow.bias=-.0005; sun.shadow.normalBias=.12; scene.add(sun.target);
 // 太阳本体可视化 (在某些主题里改色)
@@ -104,7 +105,7 @@ const CTRL = {
 
 function createKarts() {
   for (let i = 0; i < CFG.KART_COUNT; i++) {
-    const mesh = makeKartMesh(KART_COLORS[i % KART_COLORS.length],i+1); scene.add(mesh);
+    const mesh = makeKartMesh(KART_COLORS[i % KART_COLORS.length],i+1,i%4); scene.add(mesh);
     karts.push({
       mesh, color: KART_COLORS[i % KART_COLORS.length],
       isPlayer: false, isPlayer2: false, isAI: true, ctrl: null,
@@ -179,12 +180,16 @@ function stunKart(k, t = .62) { if (!k.finished) { k.stunTimer = t; k.boostTimer
 const keys = {};
 const down = (...cs) => cs.some(c => keys[c]);
 addEventListener('keydown', e => {
+  if(!settingsEl.classList.contains('hidden')){
+    if(e.code==='Escape'&&!e.repeat){e.preventDefault();closeSettings();}
+    e.stopImmediatePropagation();
+    return;
+  }
   if ((state==='racing'||state==='countdown') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
   if (e.code === 'Escape') {
-    if (!settingsEl.classList.contains('hidden')) closeSettings();
-    else togglePause();
+    togglePause();
     return;
   }
   if (e.code === 'KeyR' && (state === 'racing' || state === 'finished' || state === 'paused')) { restart(); return; }
@@ -231,6 +236,8 @@ function updateAI(k,dt) {
   const branch=world.course.routes.shortcut;
   if(branch && k.routeId==='main' && branch.entry-k.roadS>0 && branch.entry-k.roadS<95 &&
      D.maxMul>=.98 && index%3!==0) target=branch.side*4.6;
+  const obstacle=traffic.ahead(k,world.course,66);
+  if(obstacle&&Math.abs(target-obstacle.lane)<4)target=obstacle.lane>0?-4.65:4.65;
   k.steerTarget=THREE.MathUtils.clamp((k.lateral-target)*.35 - k.yaw - turn*.57,-1,1);
   k.throttle=1;k.brakeI=0;
   k.driftKey=D.maxMul>.9 && index%3!==0 && Math.abs(turn)>.42 && k.motion==='grounded';
@@ -243,8 +250,9 @@ function updateKart(k,dt) {
   if(!k.mesh.visible)return;
   if(state==='racing'&&!k.finished){
     if(isHuman(k))readPlayerInput(k);else updateAI(k,dt);
+    k.bump=Math.max(0,k.bump-dt);
     const beforeBoost=k.boostTimer, beforeTier=driftTier(k.driftCharge), beforeRail=k.railTimer;
-    stepDriver(k,world.course,{steer:k.steerTarget,throttle:k.throttle,brake:k.brakeI,drift:k.driftKey},dt,{CFG,car:isHuman(k)?CARS[GAME.car]:undefined,maxMul:k._maxMul,accelMul:k._accelMul});
+    stepDriver(k,world.course,{steer:k.steerTarget,throttle:k.throttle,brake:k.brakeI,drift:k.driftKey},dt,{CFG,car:k.spec,maxMul:k._maxMul,accelMul:k._accelMul});
     if (isHuman(k)) {
       if (beforeTier<driftTier(k.driftCharge)) SND.tone([550,740,990][beforeTier],.14,{type:'triangle'});
       if (!beforeRail && k.railTimer>0) SND.bump();
@@ -271,14 +279,24 @@ function sameRoad(a,b,radius){
 function kartKartCollisions(){
   for(let i=0;i<karts.length;i++)for(let j=i+1;j<karts.length;j++){
     const a=karts[i],b=karts[j];if(!a.mesh.visible||!b.mesh.visible||a.finished||b.finished||!sameRoad(a,b,4.5))continue;
-    const d=a.lateral-b.lateral;if(Math.abs(d)<3.2){const push=(3.2-Math.abs(d))*.36;const sign=d===0?(i%2?1:-1):Math.sign(d);a.lateral+=sign*push;b.lateral-=sign*push;const avg=(a.speed+b.speed)*.5;a.speed=a.speed*.9+avg*.1;b.speed=b.speed*.9+avg*.1;}
+    const d=a.lateral-b.lateral;
+    if(Math.abs(d)>=3.2)continue;
+    const push=(3.2-Math.abs(d))*.72*(Math.sign(d)||(i%2?1:-1));
+    const share=a.spec.mass/(a.spec.mass+b.spec.mass);
+    a.lateral+=push*(1-share);b.lateral-=push*share;
+    const transfer=(b.speed-a.speed)*.16;
+    a.speed+=transfer*(1-share);b.speed-=transfer*share;
+    if(Math.abs(transfer)>2&&a.bump<=0&&b.bump<=0){
+      a.bump=b.bump=.36;
+      if(isHuman(a)||isHuman(b))SND.bump();
+    }
   }
 }
 function updateItems(dt){
   for(const [pads,boost] of [[boostPads,true],[slowPads,false]])for(const pad of pads){
     for(const k of karts){
       if(!k.mesh.visible||k.finished||k.motion!=='grounded'||k.routeId!==pad.routeId||k.pos.distanceToSquared(pad.mesh.position)>25)continue;
-      if(boost){if(k.boostTimer<.5)k.boostTimer=1.5;}else k.speed*=Math.exp(-3.5*dt);
+      if(boost){if(k.boostTimer<.5)k.boostTimer=1.5;}else k.speed*=Math.exp((k.spec?.offroad?-1.75:-3.5)*dt);
     }
   }
   for(const b of itemBoxes){
@@ -359,7 +377,8 @@ function updateCamera(cam,k,dt){
   const ahead=sampleRoute(route,k.roadS+(far?23:16));
   const up=frame.up.clone().lerp(behind.up,.28).normalize();
   _camPos.copy(k.pos).addScaledVector(frame.forward,-dist).addScaledVector(up,far?8.6:5.7);
-  _camPos.addScaledVector(frame.right,k.yaw*2.1);
+  const lean=reducedMotion()?0:k.slide*3.6+k.bump*1.4*Math.sin(k.bump*34);
+  _camPos.addScaledVector(frame.right,k.yaw*2.1+lean);
   if(!route.magnet && k.motion==='grounded')_camPos.y=Math.max(_camPos.y,behind.pos.y+3);
   cam.position.copy(_camPos);
   cam.up.lerp(up,damp(15,dt)).normalize();
@@ -387,18 +406,21 @@ function navigatorHint(k) {
   if(upcoming)return '跳台　'+Math.ceil(upcoming.s-k.roadS)+' m';
   const fork=world.course.routes.shortcut;
   if(fork && fork.entry>k.roadS && fork.entry-k.roadS<90) return fork.side>0?'◀　左侧捷径':'右侧捷径　▶';
+  const obj=traffic.ahead(k,world.course,87);
+  if(obj)return obj.truck?(obj.lane>0?'左侧慢车　▶':'◀　右侧慢车'):'注意移动路障';
   const bend=bendAt(route,sampleRoute(route,k.roadS+18),35);
   if(Math.abs(bend)>.011)return bend>0?'❮❮　左弯':'右弯　❯❯';
   return '';
 }
 function updatePlayerHUD(k,idx) {
-  const inRace=GAME.event==='race', skills=GAME.event==='drift';
-  $('lap'+idx).textContent=skills?'目标 5000':inRace?'圈数 '+Math.min(k.lap+1,CFG.LAPS)+' / '+CFG.LAPS:'单圈计时';
+  const inRace=racing(), skills=GAME.event==='drift';
+  $('lap'+idx).textContent=skills?'目标 5000':GAME.event==='cup'?'杯赛 '+(club.stage+1)+' / 3':inRace?'圈数 '+Math.min(k.lap+1,CFG.LAPS)+' / '+CFG.LAPS:'单圈计时';
   $('pos'+idx).textContent=inRace?ordinal(k.rank)+' / 8':skills?Math.floor(k.driftScore)+' 分':fmtTime(k.finished?k.finishTime:raceTime);
   $('time'+idx).textContent=inRace?fmtTime(k.finished?k.finishTime:raceTime):skills?Math.ceil(Math.max(0,90-raceTime))+' s':'';
   const lead=ghost.lead(raceTime,world.course.length);
   $('gold'+idx).textContent=lead===null?'◉ '+k.coins:'影子车　'+(lead>=0?'领先 ':'落后 ')+Math.abs(lead)+' m';
   $('speedP'+idx).textContent=Math.round(Math.abs(k.speed)*3.6);
+  $('gear'+idx).textContent=k.speed<0?'R':k.speed<.1?'N':'D'+gear(k.speed);
   const slot=$('item'+idx), key=GAME.mode==='1p'?'空格':idx===1?'Enter':'空格';
   slot.hidden=!inRace;
   slot.textContent=k.item?ITEM_NAMES[k.item]+' · '+key:'?　道具箱';
@@ -451,9 +473,9 @@ function showToast(msg) {
 function resetKarts(){
   karts.forEach((k,i)=>{
     Object.assign(k,{speed:0,steer:0,steerTarget:0,throttle:0,brakeI:0,driftKey:false,driftCharge:0,drifting:false,boostTimer:0,item:null,stunTimer:0,lap:0,progress:0,finished:false,finishTime:0,_maxMul:1,_accelMul:1,lapTimes:[],lapStartTime:0,bestLap:Infinity,coins:0,driftScore:0,chain:0,combo:1,_itemDeb:false});
-    const grid=GAME.event==='race'?((i+6)%8):i;
+    const grid=racing()?((i+6)%8):i;
     resetDriver(k,world.course,-5-Math.floor(grid/2)*8,grid%2?3.45:-3.45);
-    k.rank=grid+1;k.draft=0;k.draftCooldown=0;
+    k.rank=grid+1;k.draft=0;k.draftCooldown=0;k.bump=0;
     k.mesh.visible=true;
     k.mesh.position.copy(k.pos);k.mesh.quaternion.copy(roadQuaternion(k.frame));
   });
@@ -462,12 +484,12 @@ function resetKarts(){
 function startGame() {
   cam1.clearViewOffset();
   SND.init();
-  CFG.LAPS = GAME.event === 'time' ? 1 : SETTINGS.laps;
+  CFG.LAPS = GAME.event==='time'||GAME.event==='cup'?1:SETTINGS.laps;
   assignControls();
-  ensureTrack(); createItemBoxes(); resetKarts();
-  for (const k of karts) { k.mesh.visible = GAME.event === 'race' || isHuman(k); if (!k.mesh.visible) k.pos.set(10000,0,10000); }
-  if (GAME.event !== 'race') for (const b of itemBoxes) { b.active = false; b.respawn = 1e9; b.mesh.visible = false; }
-  prepareRaceExtras();
+  club.prepareGrid();ensureTrack(); createItemBoxes(); resetKarts();
+  for (const k of karts) { k.mesh.visible = racing() || isHuman(k); if (!k.mesh.visible) k.pos.set(10000,0,10000); }
+  if (!racing()) for (const b of itemBoxes) { b.active = false; b.respawn = 1e9; b.mesh.visible = false; }
+  prepareRaceExtras();traffic.reset(world.course,racing());
   ghost.start(GAME.event==='time'&&GAME.mode==='1p'?club.recordKey():null,club.bestTime);
   physicsAccumulator=0;
   cam1.userData.roll = cam2.userData.roll = 0; updateCamera(cam1, karts[0], 1); updateCamera(cam2, karts[1], 1);
@@ -562,8 +584,9 @@ function backToMenu() {
   state = 'menu';
   ghost.start(null);
   for(const obj of [...itemBoxes,...bananas,...shells])obj.mesh.visible=false;
-  club.previewCar();
-  refreshRecord();
+  traffic.group.visible=false;
+  club.selectCup();club.previewCar();
+  refreshTrackInfo();
   pauseEl.classList.add('hidden');
   settingsEl.classList.add('hidden');
   resultsEl.classList.add('hidden');
@@ -576,14 +599,18 @@ function backToMenu() {
 }
 
 /* ---------- 设置 ---------- */
-let settingsReturnTo = 'menu';  // 设置返回去哪里
-function openSettings(returnTo) {
-  settingsReturnTo = returnTo;
+let settingsSource;
+function openSettings(event) {
+  settingsSource=event.currentTarget;
+  menuEl.inert=pauseEl.inert=true;
   syncSettingsUI();
   settingsEl.classList.remove('hidden');
+  $('volMaster').focus();
 }
 function closeSettings() {
   settingsEl.classList.add('hidden');
+  menuEl.inert=pauseEl.inert=false;
+  settingsSource?.focus();
 }
 function syncSettingsUI() {
   $('volMaster').value = Math.round(SETTINGS.master * 100);
@@ -594,14 +621,19 @@ function syncSettingsUI() {
   $('volSfxVal').textContent = $('volSfx').value;
   $('muteToggle').classList.toggle('on', SETTINGS.muted);
   $('motionToggle').checked=SETTINGS.reduceMotion;
-  document.querySelectorAll('#lapsGroup .pill').forEach(p => p.classList.toggle('on', +p.dataset.laps === SETTINGS.laps));
-  document.querySelectorAll('#lapsGroup .pill').forEach(p => {
-    const locked = state !== 'menu';
-    p.style.opacity = locked ? '0.4' : '';
-    p.style.pointerEvents = locked ? 'none' : '';
+  const oneLap=GAME.event==='cup'||GAME.event==='time';
+  const locked=state!=='menu';
+  document.querySelectorAll('#lapsGroup .pill').forEach(p=>{
+    p.classList.toggle('on',+p.dataset.laps===(oneLap?1:SETTINGS.laps));
+    p.disabled=locked||oneLap;
   });
-  $('lapsLock').classList.toggle('hidden', state === 'menu');
-  document.querySelectorAll('#diffGroup .pill').forEach(p => p.classList.toggle('on', p.dataset.diff === SETTINGS.diff));
+  $('lapsLock').classList.toggle('hidden',!locked&&!oneLap);
+  $('lapsLock').textContent=oneLap?'(固定一圈)':'(比赛中锁定)';
+  $('diffLock').hidden=!locked;
+  document.querySelectorAll('#diffGroup .pill').forEach(p=>{
+    p.classList.toggle('on',p.dataset.diff===SETTINGS.diff);
+    p.disabled=locked;
+  });
   document.querySelectorAll('#qualGroup .pill').forEach(p => p.classList.toggle('on', p.dataset.qual === SETTINGS.qual));
 }
 function syncMuteToggle() { $('muteToggle').classList.toggle('on', SETTINGS.muted); }
@@ -614,18 +646,12 @@ $('resumeBtn').addEventListener('click', resumeGame);
 const club = createClub({ scene, karts, hudEl, $, decorGroup, N, perpAt, tangentAt, fmtTime, hex, isHuman, nearestSeg, SND, showToast, keys, togglePause, get state(){ return state; }, get raceTime(){ return raceTime; }, get clVec(){ return clVec; }, get course(){return world.course;}, reducedMotion });
 const { clearGenerated, makePalm, makeBuilding, addTrackDetails, buildLobby, refreshTrackInfo, refreshRecord, prepareRaceExtras, updateRaceExtras, updateAtmosphere, saveRaceProgress, decorateResults } = club;
 
+const traffic=createTraffic(scene,clearGenerated);
 $('restartBtn').addEventListener('click', restart);
 $('toMenuBtn').addEventListener('click', backToMenu);
-$('pauseSettingsBtn').addEventListener('click', () => openSettings('pause'));
-$('menuSettingsBtn').addEventListener('click', () => openSettings('menu'));
-$('settingsBackBtn').addEventListener('click', () => {
-  closeSettings();
-  if (settingsReturnTo === 'pause') {
-    // 仍停留在暂停界面
-  } else {
-    // 回到主菜单 (什么都不做, 因为菜单已经在底层)
-  }
-});
+$('pauseSettingsBtn').addEventListener('click',openSettings);
+$('menuSettingsBtn').addEventListener('click',openSettings);
+$('settingsBackBtn').addEventListener('click',closeSettings);
 
 $('motionToggle').addEventListener('change',e=>{SETTINGS.reduceMotion=e.target.checked;saveSettings();});
 
@@ -634,7 +660,7 @@ document.querySelectorAll('.segbtn[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     btn.parentElement.querySelectorAll('.segbtn').forEach(b => b.classList.remove('on'));
     btn.classList.add('on');
-    GAME.mode = btn.dataset.mode;refreshRecord();
+    GAME.mode = btn.dataset.mode;club.selectCup();refreshRecord();
     $('quickKeys').textContent=GAME.mode==='2p'?'P1　方向键 / 右 Shift / Enter　　P2　WASD / 左 Shift / 空格':'↑ 加速　↓ 刹车　← → 转向　Shift 漂移　空格 道具';
   });
 });
@@ -645,7 +671,7 @@ document.querySelectorAll('.trackBtn').forEach(btn => {
     document.querySelectorAll('.trackBtn').forEach(b => b.classList.remove('on'));
     btn.classList.add('on');
     GAME.track = +btn.dataset.track;
-    if (state === 'menu') { buildTrack(GAME.track); resetKarts(); }
+    if (state === 'menu') { ensureTrack(); resetKarts(); }
     club.previewCar();refreshTrackInfo();
   });
 });
@@ -684,6 +710,7 @@ document.querySelectorAll('#lapsGroup .pill').forEach(p => {
 // 难度
 document.querySelectorAll('#diffGroup .pill').forEach(p => {
   p.addEventListener('click', () => {
+    if(state!=='menu')return;
     document.querySelectorAll('#diffGroup .pill').forEach(b => b.classList.remove('on'));
     p.classList.add('on');
     SETTINGS.diff = p.dataset.diff; refreshRecord();
@@ -719,7 +746,33 @@ function renderDriver(cam,player) {
   renderer.render(scene,cam);
   for (const k of hidden) k.mesh.visible=true;
 }
+const preview=$('garagePreview');
+let draggedAngle=null,grab=null;
+function rotatePreview(angle){
+  draggedAngle=wrap(angle,TAU);
+  preview.setAttribute('aria-valuenow',String(Math.round(draggedAngle*180/Math.PI)));
+}
+function previewAngle(){
+  const sweep=reducedMotion()?0:Math.sin(performance.now()*.00053)*.17;
+  return draggedAngle??($('showroom').hidden?.9+sweep:1.06+sweep*2);
+}
+preview.addEventListener('pointerdown',e=>{
+  if(e.button||grab)return;
+  preview.setPointerCapture(e.pointerId);
+  grab={x:e.clientX,angle:previewAngle(),id:e.pointerId};
+});
+preview.addEventListener('pointermove',e=>{
+  if(grab?.id===e.pointerId)rotatePreview(grab.angle+(e.clientX-grab.x)*TAU/preview.clientWidth);
+});
+preview.addEventListener('lostpointercapture',()=>{grab=null;});
+preview.addEventListener('keydown',e=>{
+  if(e.key==='Home')draggedAngle=null;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();rotatePreview(previewAngle()+(e.key==='ArrowLeft'?-1:1)*TAU/16);
+  }
+});
 function renderScene(dt) {
+  world.updateLight(sun,hemi,state==='menu'||reducedMotion()?0:raceTime);
   if(state==='racing'||state==='countdown'||state==='paused'){
     updatePlayerHUD(karts[0],1);
     if(GAME.mode==='2p')updatePlayerHUD(karts[1],2);
@@ -729,11 +782,10 @@ function renderScene(dt) {
   if (state === 'menu') {
     const anchor=$('garagePreview').getBoundingClientRect();
     const x=anchor.left+anchor.width/2, y=anchor.top+anchor.height/2;
-    const car=karts[0].mesh, sweep=reducedMotion()?0:Math.sin(performance.now()*.00053)*.17;
-    const angle=.9+sweep;
-    const scale=Math.min(anchor.width/6.8,anchor.height/3.5);
+    const car=karts[0].mesh, angle=previewAngle();
+    const scale=Math.min(anchor.width/7.1,anchor.height/(car.userData.model===2?4.25:3.7));
     const distance=innerHeight/(2*scale*Math.tan(Math.PI*19/180));
-    const target=new THREE.Vector3(0,1.05,0).applyQuaternion(car.quaternion).add(car.position);
+    const target=new THREE.Vector3(0,car.userData.model===2?1.38:1.05,0).applyQuaternion(car.quaternion).add(car.position);
     const offset=new THREE.Vector3(-Math.sin(angle),.22,Math.cos(angle)).normalize().multiplyScalar(distance);
     sun.position.copy(target).add(new THREE.Vector3(-55,65,-30));sun.target.position.copy(target);sun.target.updateMatrixWorld();
     cam1.position.copy(offset.applyQuaternion(car.quaternion)).add(target);
@@ -766,14 +818,19 @@ function renderScene(dt) {
    主循环
 ============================================================ */
 const clock = new THREE.Clock();
+function gear(speed){return Math.min(6,1+Math.floor(Math.abs(speed)/13));}
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  updateSimulation(dt);
+  const k=karts[0];
+  const photo=state==='racing'&&GAME.mode==='1p'&&racing()&&!reducedMotion()&&
+    k.lap===CFG.LAPS-1&&k.checkpoint===4&&k.speed>30&&k.roadS>world.course.length-16;
+  updateSimulation(dt*(photo?.44:1));
   if(state==='racing'||state==='countdown'){
     const p=karts[0];
-    SND.engine(Math.min(1,Math.abs(p.speed)/CFG.maxSpeed),state==='racing' && p.stunTimer<=0);
+    const revs=(Math.abs(p.speed)-(gear(p.speed)-1)*13)/13;
+    SND.engine(Math.min(1,.55*Math.abs(p.speed)/CFG.maxSpeed+.46*revs),state==='racing' && p.stunTimer<=0);
     updateAtmosphere(dt);
   }
   renderScene(dt);
@@ -800,7 +857,15 @@ function simulateStep(dt) {
 
   if (state === 'racing' || state === 'countdown') {
     for (const k of karts) updateKart(k, dt);
-    if (state === 'racing') { kartKartCollisions(); updateItems(dt); if(GAME.event==='race')slipstream(dt); updateRanks(); raceTime += dt; updateRaceExtras(dt); ghost.step(raceTime); }
+    if (state === 'racing') {
+      kartKartCollisions(); updateItems(dt);
+      if(racing()){
+        traffic.move(world.course,raceTime);
+        traffic.interact(karts,raceTime,k=>{if(isHuman(k))SND.bump();});
+        slipstream(dt);
+      }
+      updateRanks(); raceTime += dt; updateRaceExtras(dt); ghost.step(raceTime);
+    }
     if (state === 'racing') {
       const humans = karts.filter(isHuman);
       if (humans.every(h => h.finished)) endRace();

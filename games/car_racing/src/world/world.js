@@ -4,13 +4,14 @@ import { THEMES, TRACKS } from './tracks.js';
 import { M } from './kart.js';
 import { buildCourse, sampleRoute, roadPoint, roadQuaternion, hasSurface } from './course.js';
 import {skyDome,borders,cornerSigns,coast,roadside} from './scenery.js';
+import { landmarks, daylight } from './landmarks.js';
 export const N = 500;
 export function createWorld({ scene, ground, sunDisc, makeClouds, trackGroup, decorGroup, clearGenerated, makePalm, makeBuilding, addTrackDetails }) {
 
 const CL = [], clVec = [];
 let bbMin = { x: Infinity, z: Infinity }, bbMax = { x: -Infinity, z: -Infinity };
 let builtTrack = -1;
-let course;
+let course,lightCycle;
 let currentTheme = THEMES.meadow;
 const boostPads = [], slowPads = [];
 
@@ -527,7 +528,10 @@ function buildTrack(idx) {
     if(trackDef.theme!=='city')roadside(course,decorGroup,currentTheme,makeDecor);
     placeThemeFeatures(currentTheme);
   }
-  decorGroup.add(skyDome(currentTheme));
+  const sky=skyDome(currentTheme);
+  decorGroup.add(sky);
+  lightCycle=daylight(sky,currentTheme);
+  landmarks(course,decorGroup);
 
   addTrackDetails(trackDef);
   batchStaticGeometry(trackGroup);batchStaticGeometry(decorGroup);
@@ -561,5 +565,7 @@ function batchStaticGeometry(group){
 
 function ensureTrack() { if (builtTrack !== GAME.track) buildTrack(GAME.track); }
 
-return { CL, clVec, bbMin, bbMax, boostPads, slowPads, tangentAt, perpAt, normalAt, buildTrack, ensureTrack, get course(){return course;} };
+return { CL, clVec, bbMin, bbMax, boostPads, slowPads, tangentAt, perpAt, normalAt, buildTrack, ensureTrack,
+  updateLight(sun,hemi,time){lightCycle(scene,sun,hemi,[5,6,9].includes(builtTrack)?0:time);},
+  get course(){return course;} };
 }

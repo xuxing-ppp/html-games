@@ -1,0 +1,54 @@
+/* The brass rail belongs to the controlled soldier. It never covers the battlefield. */
+#canvas:focus{outline:0}
+#btnPossess,#btnInspectPossess{background:linear-gradient(#ffdf89,#ffb446);color:#492b2d;box-shadow:inset 0 2px #ffedbe,0 3px #873921}
+body:not(.in-battle) #btnPossess,.piloting #fieldTools,.picking #fieldTools,.piloting #btnReset,.picking #btnReset,.picking #btnPause,.picking #btnSlow,.picking #btnFast{display:none}
+#btnInspectPossess{pointer-events:auto;font-size:13px;width:100%;margin-top:7px}
+.piloting #stage{grid-template-rows:68px minmax(0,1fr) 62px}
+.piloting #canvas{cursor:crosshair}
+.picking #canvas{cursor:pointer}
+#pilotHud,#pickBar{grid-row:3;display:flex;align-items:center;justify-content:center;min-width:0;gap:12px;padding:4px 12px;color:var(--paper);background:#493342;border-top:3px solid #f8c16b}
+#pickBar{font-size:15px;color:#ffe6a2}
+#pilotPortrait{width:49px;height:47px;object-fit:contain}
+.pilot-vitals{min-width:115px;max-width:210px;font-size:14px;line-height:1.2}
+#pilotHp{font-size:12px;margin-left:9px;font-weight:700}
+.pilot-vitals div{height:6px;border-radius:4px;margin-top:5px;background:#2d2431;overflow:hidden}
+#pilotLife{display:block;height:100%;background:#99de7b}
+#pilotStatus{min-width:30px;font-size:12px;color:#ffe055}
+#pilotMove{font-size:13px;line-height:1.4;color:#ffdeb8}
+#pilotHud button{font-size:14px;white-space:nowrap;height:40px;background:#655359;color:#fff3d7;touch-action:none}
+#pilotHud #btnFire{background:linear-gradient(to right,#a03b32 var(--charge,100%),#64333c 0);border:1px solid #e09470}
+#pilotHud #btnCast{min-width:134px}
+#pilotHud #btnCast.ready{background:#ffca64;box-shadow:inset 0 2px #ffedbe,0 2px #a45936;color:#4e2d2b}
+@media(max-width:910px){#pilotMove{display:none}#pilotHud{gap:6px;padding:4px}#pilotPortrait{width:39px;height:40px}}
+@media(max-height:600px) and (min-width:561px){
+  .piloting #stage{grid-template-rows:47px minmax(0,1fr) 46px}
+  .piloting .army{padding:2px 8px}.piloting .battle-clock small{display:none}
+  #pilotHud button{height:34px;font-size:13px;padding:4px 10px}#pilotPortrait{height:34px}
+}
+@media(max-width:560px){
+  .piloting #stage{grid-template-rows:66px minmax(0,1fr) 64px}
+  .in-battle #toolbar{gap:4px;padding:4px}
+  .in-battle #toolbar .tb-btn{padding:9px 5px;font-size:12px}
+  #pilotPortrait,#pilotStatus{display:none}
+  #pilotHud button{padding:6px;font-size:13px}
+  #pilotHud #btnCast{min-width:114px}
+  .pilot-vitals{min-width:100px;max-width:136px;font-size:13px}
+  #pilotHp{display:block;margin:0}
+  #pickBar{font-size:13px}
+}
+#siegeBrief b{font-size:16px}
+@media(max-width:710px){
+  .mode-card{gap:.2em;font-size:14px}
+  #siegeBrief b{font-size:14px}
+}
+@media(max-width:560px){
+  #homeSiege,#siegeBrief{grid-column:1/-1}
+  #siegeBrief{text-align:center}
+  .mode-card{padding:6px 0;font-size:clamp(12px,3.5vw,14px)}
+  .piloting #toast{left:10px;transform:none;max-width:68%;padding:6px 9px}
+}
+body:not(.piloting) #touchHint{display:none}
+#touchHint{position:absolute;bottom:78px;left:0;width:100%;padding:0 8%;display:flex;justify-content:space-between;pointer-events:none}
+#touchHint span{font-size:13px;color:#fff4c2;background:#342c39c9;border:1px solid #fee4a5a3;padding:6px 12px;border-radius:18px}
+.picking #toast{display:none}
+#pilotHud #btnCast{transition:none}

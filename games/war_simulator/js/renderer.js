@@ -109,12 +109,12 @@
   function render(dt=1/60){
     const replay=W.Review?.current,s=W.Game.state,units=replay?.units||s.units;
     const time=replay?.time??W.Lab.time;
-    follow(units,dt);
+    if(!W.Pilot?.camera(cam,cssW,cssH,dt,reduced?.matches))follow(units,dt);
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);
     ctx.translate(cssW/2,cssH/2);ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
     drawBackground();
     ctx.save();W.Terrain.trace(ctx);ctx.clip();
-    W.Lab.draw(ctx,replay);
+    W.Siege?.draw(ctx,replay,time);W.Lab.draw(ctx,replay);W.Combat.draw(ctx,replay);
     if(!replay)for(const c of s.corpses)drawCorpse(c);
     if(s.phase==='setup')drawGhost();
     // The feet stay inside the board. Plumes can rise above its far edge.
@@ -127,8 +127,9 @@
     if(!replay)W.Interaction.draw(ctx);
     for(const p of replay?.shots||W.Projectiles.list)drawProjectile(p);
     if(!replay)W.Effects.draw(ctx);
-    drawHPBars(units);
+    drawHPBars(units);if(!replay)W.Pilot.draw(ctx);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(!replay)W.Pilot.overlay(ctx,cssW,cssH);
   }
   W.Renderer={minZoom,thumbnail:W.Toys.portrait,fit,zoom,init,resize,render,s2w,track,
     get cam(){return cam;}, get autoFollow(){return !reduced?.matches;}};

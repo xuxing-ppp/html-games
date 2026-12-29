@@ -7,7 +7,7 @@ function cockpit(i) {
     </div>
     <div class="routeCue" id="cue${i}"></div>
     <div class="speedometer">
-      <div class="dial"><b id="speedP${i}">0</b> KM/H</div>
+      <div class="dial"><b id="speedP${i}">0</b> <span><i id="gear${i}"></i>KM/H</span></div>
       <div class="driver-feedback" id="feedback${i}"></div>
       <div class="gauge"><div id="boost${i}"></div></div>
     </div>
@@ -33,21 +33,33 @@ export function mountLayout() {
 
 <!-- Menu -->
 <div id="menu" class="overlay" data-page="track">
-  <header class="club-header"><span class="game-version" data-game-version="car_racing">v${globalThis.GAME_VERSION}</span><div class="menu-tools"><button id="menuHelpBtn" class="utility">驾驶手册</button><button id="menuSettingsBtn" class="utility">设置</button></div></header>
+  <header class="club-header"><span class="game-version" data-game-version="car_racing">v${globalThis.GAME_VERSION}</span><div class="menu-tools"><button id="garageOpen" class="utility" aria-expanded="false">车库</button><button id="menuHelpBtn" class="utility">驾驶手册</button><button id="menuSettingsBtn" class="utility">设置</button></div></header>
   <main class="lobby">
-    <section class="hero-copy"><h1>街机<em>赛车</em></h1><div class="preview-label"><strong id="previewName">蔚蓝海岸</strong><small id="trackInfo"></small></div><div id="garagePreview" class="garage-preview" aria-label="当前车漆的赛车预览"></div></section>
+    <section class="hero-copy"><h1>街机<em>赛车</em></h1><div class="preview-label"><strong id="previewName">蔚蓝海岸</strong><small id="trackInfo"></small></div><div id="garagePreview" class="garage-preview" role="slider" tabindex="0" aria-label="旋转赛车预览" aria-valuemin="0" aria-valuemax="360" aria-valuenow="52"><span>↔ 拖动看车</span></div></section>
     <section class="race-config" aria-label="赛前准备">
+      <section id="showroom" aria-label="我的车库" hidden>
+        <div class="shop-heading"><b id="shopWallet"></b><button id="garageClose">返回备赛 ×</button></div>
+        <div class="model-names" id="modelNames"></div>
+        <div class="model-head"><strong id="modelName"></strong><span id="modelType"></span></div>
+        <div id="modelStats"></div><p id="modelNote"></p>
+        <button id="buyModel"></button>
+        <div class="shop-heading"><b>通用改装件</b><small>选装一件</small></div>
+        <div id="partNames"></div><p id="partNote"></p>
+        <button id="buyPart"></button>
+      </section>
       <nav class="setup-tabs" aria-label="配置分类"><button data-page="track" class="on" aria-pressed="true">赛道</button><button data-page="car" aria-pressed="false">座驾</button><button data-page="rules" aria-pressed="false">规则</button></nav>
       <div class="config-pages">
-        <section class="config-page" data-config="track"><div class="section-label">选择赛道</div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
-        <section class="config-page" data-config="car" hidden><div class="section-label">选择调校</div><div id="garage" class="garage"></div><div class="setup-bottom"><div id="paintPicker"></div><span id="carInfo"></span></div></section>
+        <section class="config-page" data-config="track"><div id="cupSelection" hidden>
+          <div id="cupList"></div><div id="itinerary"></div><div id="cupProgress"></div>
+        </div><div class="section-label">选择赛道</div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
+        <section class="config-page" data-config="car" hidden><div class="section-label">选择调校<button id="tuneModel"></button></div><div id="garage" class="garage"></div><div class="setup-bottom"><div id="paintPicker"></div><span id="carInfo"></span></div></section>
         <section class="config-page" data-config="rules" hidden><div class="section-label">赛道规则</div><p class="driving-summary">跟车蓄力，借尾流超车<br>出弯松开漂移，喷射加速</p><button id="weatherBtn" class="utility">天气：晴朗 ↻</button></section>
       </div>
-      <div class="event-grid" aria-label="比赛模式"><button class="event on" data-event="race"><b>竞速大奖赛</b></button><button class="event" data-event="time"><b>计时挑战</b></button><button class="event" data-event="drift"><b>技巧挑战</b></button></div>
+      <div class="event-grid" aria-label="比赛模式"><button class="event on" data-event="race"><b>竞速</b></button><button class="event" data-event="cup"><b>巡回杯</b></button><button class="event" data-event="time"><b>计时</b></button><button class="event" data-event="drift"><b>技巧</b></button></div>
       <div class="players-row"><span>上场人数</span><div class="seg"><button class="segbtn on" data-mode="1p">单人</button><button class="segbtn" data-mode="2p">双人</button></div></div>
     </section>
   </main>
-  <footer class="launch-row"><div class="quick-keys" id="quickKeys">↑ 加速　↓ 刹车　← → 转向　Shift 漂移　空格 道具</div><div><small id="recordLabel">个人最佳</small><strong id="record">暂无纪录</strong></div><button class="btn" id="startBtn">开始比赛 <span>❯❯</span></button></footer>
+  <footer class="launch-row"><div class="quick-keys" id="quickKeys">↑ 加速　↓ 刹车　← → 转向　Shift 漂移　空格 道具</div><div><small id="recordLabel">个人最佳</small><strong id="record">暂无纪录</strong></div><button class="btn" id="startBtn"><b id="launchLabel">开始比赛</b> <span>❯❯</span></button></footer>
 </div>
 
 <!-- Pause -->
@@ -65,20 +77,20 @@ export function mountLayout() {
 </div>
 
 <!-- Settings -->
-<div id="settings" class="overlay small hidden">
+<div id="settings" role="dialog" aria-modal="true" aria-label="设置" class="overlay small hidden">
   <div class="card settingsCard">
     <h1 style="font-size:34px">⚙️ <span>设置</span></h1>
     <div class="settingRow">
       <div class="label">主音量</div>
-      <div class="ctl"><input type="range" id="volMaster" min="0" max="100" value="50"><div class="val" id="volMasterVal">50</div></div>
+      <div class="ctl"><input type="range" id="volMaster" aria-label="主音量" min="0" max="100" value="50"><div class="val" id="volMasterVal">50</div></div>
     </div>
     <div class="settingRow">
       <div class="label">音乐音量</div>
-      <div class="ctl"><input type="range" id="volMusic" min="0" max="100" value="40"><div class="val" id="volMusicVal">40</div></div>
+      <div class="ctl"><input type="range" id="volMusic" aria-label="音乐音量" min="0" max="100" value="40"><div class="val" id="volMusicVal">40</div></div>
     </div>
     <div class="settingRow">
       <div class="label">音效音量</div>
-      <div class="ctl"><input type="range" id="volSfx" min="0" max="100" value="70"><div class="val" id="volSfxVal">70</div></div>
+      <div class="ctl"><input type="range" id="volSfx" aria-label="音效音量" min="0" max="100" value="70"><div class="val" id="volSfxVal">70</div></div>
     </div>
     <div class="settingRow">
       <div class="label">静音</div>
@@ -88,23 +100,23 @@ export function mountLayout() {
       <div class="label">圈数 <span id="lapsLock" class="hidden" style="color:#ff9090;font-size:11px;">(比赛中锁定)</span></div>
       <div class="ctl">
         <div class="pillGroup" id="lapsGroup">
-          <div class="pill" data-laps="1">1</div>
-          <div class="pill" data-laps="2">2</div>
-          <div class="pill on" data-laps="3">3</div>
-          <div class="pill" data-laps="4">4</div>
-          <div class="pill" data-laps="5">5</div>
+          <button class="pill" data-laps="1">1</button>
+          <button class="pill" data-laps="2">2</button>
+          <button class="pill on" data-laps="3">3</button>
+          <button class="pill" data-laps="4">4</button>
+          <button class="pill" data-laps="5">5</button>
         </div>
       </div>
     </div>
     <div class="settingRow">
-      <div class="label">AI 难度</div>
+      <div class="label">AI 难度 <small id="diffLock" hidden>(比赛中锁定)</small></div>
       <div class="ctl">
         <div class="pillGroup" id="diffGroup">
-          <div class="pill" data-diff="novice">新手</div>
-          <div class="pill" data-diff="easy">简单</div>
-          <div class="pill on" data-diff="normal">普通</div>
-          <div class="pill" data-diff="hard">困难</div>
-          <div class="pill" data-diff="expert">极限</div>
+          <button class="pill" data-diff="novice">新手</button>
+          <button class="pill" data-diff="easy">简单</button>
+          <button class="pill on" data-diff="normal">普通</button>
+          <button class="pill" data-diff="hard">困难</button>
+          <button class="pill" data-diff="expert">极限</button>
         </div>
       </div>
     </div>
@@ -112,9 +124,9 @@ export function mountLayout() {
       <div class="label">画质</div>
       <div class="ctl">
         <div class="pillGroup" id="qualGroup">
-          <div class="pill" data-qual="low">低</div>
-          <div class="pill on" data-qual="mid">中</div>
-          <div class="pill" data-qual="high">高</div>
+          <button class="pill" data-qual="low">低</button>
+          <button class="pill on" data-qual="mid">中</button>
+          <button class="pill" data-qual="high">高</button>
         </div>
       </div>
     </div>
@@ -142,10 +154,11 @@ export function mountLayout() {
 <div id="loading">正在启动街机赛车…</div>
 
 <div id="drivingGuide" class="overlay small hidden"><div class="card"><h1>驾驶手册</h1><div class="driving-instructions">
-<p><b>超车与选线</b><br>按住 ↑ 或 W 加速，松开转向键车头会自动回正。跟在前车身后 0.7 秒就能触发尾流加速。切内弯更快，擦护栏会损失速度。金色圆环可以收集并短时加速。</p>
+<p><b>巡回杯与车库</b><br>每杯三站，每站一圈。按名次获得 15、12、10、8、6、4、2、1 分，平分时本站名次优先。总分前三解锁车漆，中途退出可按原人数续赛。完赛得金币，车库里可买车或装一件通用改装件。双人共用车型与调校。</p>
+<p><b>超车与选线</b><br>按住 ↑ 或 W 加速，松开转向键车头会自动回正。跟在前车身后 0.7 秒就能触发尾流加速。切内弯更快，擦护栏会损失速度。金色圆环可以收集并短时加速。竞速与巡回杯中注意避让慢车和移动路障，雨雪会让路面变滑。</p>
 <p><b>漂移与下坡</b><br>按住漂移键并转向蓄能，松开获得加速。下坡能积累更高速度，上坡前尽量保持速度。</p>
 <p><b>起跳与落地</b><br>黄色箭头是跳台，自动起跳。空中左右微调落点，再点按一次漂移键做特技；沿道路方向成功落地获得加速。一直按住漂移键不会自动做特技。</p>
 <p><b>选路与圆环</b><br>黄色分岔箭头指向较窄的捷径。青色路缘是自动吸附路段，可沿竖直圆环和倒挂道路正常驾驶。掉落会救援，损失时间。</p>
-<p><b>操作</b><br>单人：方向键 / WASD、Shift 漂移与空中特技、空格 / Enter 道具。<br>双人：P1 方向键、右 Shift、Enter；P2 WASD、左 Shift、空格。<br>C 切换视角，Esc 暂停，R 重开。单人计时没有道具，重跑时可以挑战同赛道、同调校的最佳圈影子车。技巧挑战 90 秒，漂移与成功落地共同计分，连段最高四倍。</p>
+<p><b>操作</b><br>单人：方向键 / WASD、Shift 漂移与空中特技、空格 / Enter 道具。<br>双人：P1 方向键、右 Shift、Enter；P2 WASD、左 Shift、空格。<br>C 切换视角，Esc 暂停，R 重开。单人计时没有道具，重跑时可以挑战同赛道、天气和车辆配置下的最佳圈影子车。技巧挑战 90 秒，漂移与成功落地共同计分，连段最高四倍。</p>
 </div><button id="drivingHelpClose" class="btn">返回准备</button></div></div>`;
 }
