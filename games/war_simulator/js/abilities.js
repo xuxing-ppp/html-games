@@ -9,7 +9,6 @@
     if(kind==='charge'&&u.abilityCd<=0&&d>65&&d<280){u.chargeTime=.9;u.chargeHits=new Set();u.abilityCd=4.5;u.skillFlash=.6;W.Physics.applyImpulse(u,dx/d*260,dy/d*260);W.Effects.pulse(u.pos.x,u.pos.y,42,'#f3ce81','冲锋');}
     if(kind==='dash'&&u.abilityCd<=0&&d<150){u.dashTime=.5;u.abilityCd=3.4;u.skillFlash=.5;const side=u.id%2?1:-1;W.Physics.applyImpulse(u,(dx/d-dy/d*side)*80,(dy/d+dx/d*side)*80);W.Effects.pulse(u.pos.x,u.pos.y,30,'#efe0b4','突进');}
     if(kind==='quake'&&u.abilityCd<=0&&d<95){u.abilityCd=5;u.skillFlash=.6;W.Effects.pulse(u.pos.x,u.pos.y,100,'#e5bd7d','震地');for(const a of W.Game.state.units){if(!a.alive||a.team===u.team)continue;const ax=a.pos.x-u.pos.x,ay=a.pos.y-u.pos.y,ad=Math.hypot(ax,ay)||1;if(ad>100)continue;if(W.Physics.applyDamage(a,20))W.Physics.kill(a);W.Physics.applyImpulse(a,ax/ad*160,ay/ad*160);a.stunTime=.55;}}
-    if(u.slowTime>0)u.moveSpeed*=.55;if(u.rally){u.moveSpeed*=1.12;u.attackMult*=1.18;}
   }
   function impact(a,b,nx,ny,speed){if(!a.alive||!b.alive||a.team===b.team||a.chargeTime<=0||a.chargeHits.has(b.id)||speed<35)return;
     a.chargeHits.add(b.id);const brace=T[b.typeId].special?.kind==='brace'&&(-nx*Math.cos(b.angle)-ny*Math.sin(b.angle))>.4;

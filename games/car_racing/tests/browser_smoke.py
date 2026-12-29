@@ -55,7 +55,7 @@ with sync_playwright() as p:
     assert result['finished'] and result['state']=='finished',result
     profile=page.evaluate("JSON.parse(localStorage.getItem('kart-club-v2'))");assert profile['races']==8 and profile['coins']>=123
     assert profile['records']['8:time:0:false:0:normal:1']==12.3
-    assert any(key.startswith('terrain-v3:') for key in profile['records'])
+    assert any(key.startswith('arcade-v4:') for key in profile['records'])
     page.evaluate('g.renderScene(1)');page.screenshot(path=str(OUTPUT/'results.png'));print('PASS full lap, finish and save compatibility',flush=True)
     page.locator('#resultsMenuBtn').click();page.locator('[data-event="drift"]').click();page.locator('[data-mode="2p"]').click();page.locator('#startBtn').click();page.evaluate('for(let n=0;n<220;n++)g.updateSimulation(1/60)')
     page.evaluate('''()=>{for(const k of g.karts.slice(0,2)){d.resetDriver(k,g.world.course,g.world.course.main.jumps[0].s-1);k.speed=45;}g.keys.ArrowUp=true;g.keys.KeyW=true;for(let n=0;n<20;n++)g.updateSimulation(1/120);}''')
@@ -63,4 +63,41 @@ with sync_playwright() as p:
     page.evaluate('g.keys.ArrowUp=false;g.keys.KeyW=false');page.evaluate('g.renderScene(1)');page.screenshot(path=str(OUTPUT/'split.png'))
     page.evaluate('for(let n=0;n<5500;n++)g.updateSimulation(1/60)');assert page.evaluate('g.state')=='finished'
     assert 'P2' in page.locator('#resultExtra').inner_text();print('PASS independent split-screen tricks and 90-second challenge',flush=True)
+    page.locator('#resultsMenuBtn').click()
+    page.locator('[data-track-jump="8"]').click()
+    page.locator('[data-mode="1p"]').click()
+    page.locator('[data-event="time"]').click()
+    page.locator('#startBtn').click()
+    page.keyboard.down('ArrowUp')
+    result=page.evaluate('''()=>{
+        for(let i=0;i<2400 && g.state!=='finished';i++)g.updateSimulation(1/60);
+        const k=g.karts[0];
+        return [k.finished,k.rescues,k.lap,!!localStorage.getItem('ghost:'+g.club.recordKey())];
+    }''')
+    page.keyboard.up('ArrowUp')
+    assert result==[True,0,1,True],result
+    page.locator('#againBtn').click()
+    page.evaluate('for(let n=0;n<265;n++)g.updateSimulation(1/60);g.renderScene(1)')
+    assert page.evaluate("g.scene.getObjectByName('个人最佳圈').visible && g.karts[0].lap===0")
+    assert '落后' in page.locator('#gold1').inner_text()
+    page.screenshot(path=str(OUTPUT/'ghost.png'))
+    print('PASS normal player finishes the coast with throttle, saved ghost runs on restart',flush=True)
+    page.evaluate('g.backToMenu()')
+    page.locator('[data-event="race"]').click()
+    page.locator('[data-mode="2p"]').click()
+    page.locator('#startBtn').click()
+    draft=page.evaluate('''()=>{
+        for(let n=0;n<210;n++)g.updateSimulation(1/60);
+        const [a,b]=g.karts;
+        for(const k of g.karts.slice(2))k.mesh.visible=false;
+        for(const [k,s] of [[a,50],[b,69]]){
+            d.resetDriver(k,g.world.course,s,0);
+            k.speed=45;k.boostTimer=0;k.draft=0;k.draftCooldown=0;
+        }
+        g.keys.KeyW=g.keys.ArrowUp=true;
+        for(let n=0;n<96;n++)g.updateSimulation(1/120);
+        return [a.draftCooldown>0,a.boostTimer>0];
+    }''')
+    assert all(draft),draft
+    print('PASS slipstream rewards following a rival',flush=True)
     assert not errors,errors;browser.close()

@@ -1,20 +1,19 @@
 const CFG = {
-  LAPS: 3, KART_COUNT: 8, ROAD_HALF: 8.5, GRASS_SLOW: 0.6,
+  LAPS: 3, KART_COUNT: 8, ROAD_HALF: 8.5,
   maxSpeed: 58, boostMaxSpeed: 82, accel: 24, brake: 42, reverseMax: 14, drag: 0.55,
-  turnRate: 1.45, driftTurnRate: 2.35, driftMinSpeed: 12,
-  steerLerp: 14,    // 转向平滑系数 (越大响应越快, 便于过急弯)
-  boostTime: { 1: 0.7, 2: 1.0, 3: 1.4 },
+  turnRate: 1.45, driftMinSpeed: 12,
+  steerLerp: 18,    // 转向平滑系数 (越大响应越快, 便于过急弯)
+  boostTime: { 1: 0.6, 2: 1.05, 3: 1.6 },
   gravitySlope: 24,   // 坡度对速度的影响系数 (上坡减速、下坡加速)
 };
 
-// 难度配置 5 档 (rb=橡皮筋强度, maxMul=AI 速度倍率, agg=道具使用频率, lookAhead=前瞻段数,
-//                 throttle=弯道保持油门角度, drift=漂移倾向)
+// Opponent pace, weapons cooldown and launch acceleration.
 const DIFF = {
-  novice: { rb: 0.22, maxMul: 0.96, agg: 1.0, lookAhead: 6,  accelMul: 1.15 }, // 新手
-  easy:   { rb: 0.14, maxMul: 0.98, agg: 1.3, lookAhead: 8,  accelMul: 1.22 }, // 简单
-  normal: { rb: 0.08, maxMul: 1.00, agg: 1.6, lookAhead: 10, accelMul: 1.30 }, // 普通 (直道=玩家)
-  hard:   { rb: 0.05, maxMul: 1.03, agg: 2.0, lookAhead: 12, accelMul: 1.38 }, // 困难
-  expert: { rb: 0.03, maxMul: 1.06, agg: 2.6, lookAhead: 14, accelMul: 1.46 }, // 极限
+  novice: { maxMul: .76, agg: .55, accelMul: .77 },
+  easy:   { maxMul: .89, agg: .75, accelMul: .88 },
+  normal: { maxMul: .99, agg: 1, accelMul: .97 },
+  hard:   { maxMul: 1.05, agg: 1.35, accelMul: 1.05 },
+  expert: { maxMul: 1.12, agg: 1.7, accelMul: 1.16 },
 };
 
 const GAME = { mode: '1p', track: 8, event: 'race', car: 0, paint: 0, weather: 0, camera: 0 };

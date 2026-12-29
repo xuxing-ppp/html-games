@@ -89,3 +89,29 @@ test('Overpass crossings have physical clearance',()=>{
   assert.ok(count>0,`course ${i} needs a real overpass`);
  }
 });
+
+for(const [i,c] of courses.entries()){
+  test(TRACKS[i].name+': holding the accelerator is sufficient to stay on track',()=>{
+    const k=make(c,-29,-3.45);
+    const gas={steer:0,throttle:1,drift:false};
+    for(let n=0;n<120*150 && !k.lap;n++)drive(k,c,gas);
+    assert.equal(k.lap,1);assert.equal(k.rescues,0);
+  });
+}
+test('A wall hit costs speed without sending the player into repeated rescues',()=>{
+  const c=courses[8],k=make(c,80,6.9);
+  k.speed=58;
+  drive(k,c,{steer:-1,throttle:1},25);
+  assert.ok(k.speed<55 && k.railTimer>0);
+  drive(k,c,{steer:0,throttle:1},60);
+  assert.equal(k.rescues,0);assert.ok(k.roadS>100);
+});
+test('Controlled drift charges and releases a burst with no residual spin',()=>{
+  const c=courses[0],k=make(c,c.main.jumps[0].s-90,-5);
+  k.speed=32;
+  drive(k,c,{steer:-1,throttle:1,drift:true},57);
+  assert.ok(k.drifting && k.driftCharge>.38);
+  drive(k,c,{steer:0,throttle:1,drift:false},50);
+  assert.equal(k.driftCharge,0);assert.ok(k.boostTimer>0 && k.speed>58);
+  assert.ok(Math.abs(k.yaw)<.06);
+});

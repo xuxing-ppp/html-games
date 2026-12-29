@@ -31,4 +31,4 @@ with sync_playwright() as p:
     page.locator('[data-mode="1p"]').click();page.locator('#startBtn').click();page.evaluate('for(let n=0;n<240;n++)g.updateSimulation(1/60)')
     page.evaluate('d.resetDriver(g.karts[0],g.world.course,g.world.course.main.jumps[0].s-45);g.karts[0].speed=35')
     page.keyboard.down('ArrowLeft');page.evaluate('for(let n=0;n<36;n++)g.updateSimulation(1/120)');page.keyboard.up('ArrowLeft');page.evaluate('g.updateCamera(g.cam1,g.karts[0],1);g.renderScene(.016)')
-    out=Path('/tmp/kart-steering');out.mkdir(exist_ok=True);page.screenshot(path=str(out/'left-turn.png'));browser.close()
+    out=Path(os.environ.get('KART_TEST_OUTPUT','/tmp/kart-steering'));out.mkdir(exist_ok=True);page.screenshot(path=str(out/'left-turn.png'));browser.close()

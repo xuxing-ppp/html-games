@@ -17,6 +17,7 @@ with sync_playwright() as p:
     requests=[];page.on('request',lambda r:requests.append(r.url) if r.url.startswith('http') else None)
     for name in ['function_missel','game_of_life']:
         page.goto((ROOT/name/'index.html').as_uri(),wait_until='networkidle')
+        if name=='game_of_life':page.locator('#lab-open').click()
         for w,h in SIZES:
             page.set_viewport_size({'width':w,'height':h});fit(page)
             if name=='game_of_life':

@@ -1,10 +1,110 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>函数导弹</title><link rel="stylesheet" href="web/style.css"><script src="./version.js"></script>
-</head><body>
-<main id="app"><header><h1>函数导弹</h1><span id="status">弹道测绘台</span><nav><button id="pause" hidden>暂停</button><button id="menu" hidden>主界面</button><button id="settings">设置</button><button id="help">帮助</button></nav></header>
-<section id="field"><canvas id="board" aria-label="函数导弹坐标战场"></canvas><div id="roster" hidden></div><div id="banner" hidden></div>
-<section id="home"><div class="home-title"><span class="target-icon">⌖</span><h2>函数导弹</h2><span class="game-version" data-game-version="function_missel"></span></div><form id="setup"><label>真人 <input id="humans" type="number" min="0" max="8" value="1"></label><label>AI <input id="ais" type="number" min="0" max="8" value="3"></label><label>AI 难度 <select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label><p id="setup-error" role="alert"></p><div class="actions"><button type="submit" class="primary">开始对战 <span>↗</span></button><button id="continue" type="button" hidden>继续对局</button></div></form></section>
-<div id="overlay" hidden><h2 id="overlay-title"></h2><p id="overlay-text"></p><button id="resume" class="primary">继续对局</button><button id="restart">再来一局</button></div></section>
-<footer id="controls" hidden><div class="turn"><strong id="turn"></strong><span id="timer"></span></div><div class="input-row"><button id="mode">移动</button><label class="formula">f(x) = <input id="formula" autocomplete="off" spellcheck="false" placeholder="例如 sin(x)" aria-label="函数表达式"></label><button id="fire" class="primary">发射 ↗</button></div><div class="details"><span id="message" role="status"></span><label>示例 <select id="examples"><option value="">选择函数</option><option>0.5*x</option><option>sin(x)</option><option>0.1*x**2</option><option>exp(x/4)</option><option>abs(x)</option></select></label></div></footer>
-</main><dialog id="settings-dialog"><h2>设置</h2><label class="setting"><input id="coords" type="checkbox"> 显示玩家坐标</label><label class="setting">音量 <input id="volume" type="range" min="0" max="100" value="65"></label><button data-close>完成</button></dialog>
-<dialog id="help-dialog"><h2>对战规则</h2><div class="reading"><p>输入 y = f(x)，系统自动添加常数 C，让弹道经过你的坐标。发射后，导弹沿曲线向左右两侧前进。</p><p>每人 3 点生命，每次命中损失 1 点。导弹可以贯穿多个对手；撞到掩体则停止，并挖出半径 0.6 的缺口。最后存活者获胜。</p><p>每回合可射击，或切换移动后点击合法位置。移动会结束回合，不能连续两回合移动。距离其他玩家至少 3 单位，且不能站入掩体。</p><p>真人每回合 60 秒。到时自动发射当前有效函数，无效则跳过。主界面、帮助、设置和暂停期间均冻结对局。</p><p>支持 x、+ − * / **、括号、pi、E，以及 sin cos tan asin acos atan sinh cosh tanh exp log ln sqrt abs。乘法须写 *；幂写 **。</p><p>Enter 发射；在公式框外按 Tab 切换移动、P 暂停；Esc 返回主界面，结算时 R 重开。所有操作也可点按钮。</p></div><button data-close>返回</button></dialog>
-<script src="web/core.js"></script><script src="web/render.js"></script><script src="web/app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>函数导弹</title>
+  <link rel="stylesheet" href="web/style.css">
+  <script src="./version.js"></script>
+</head>
+<body>
+<main id="app" class="home">
+  <header>
+    <h1>函数导弹</h1><span id="status"></span>
+    <nav>
+      <button id="pause" hidden>暂停</button><button id="menu" hidden>主界面</button>
+      <button id="settings">设置</button><button id="help">帮助</button>
+    </nav>
+  </header>
+  <div id="roster" hidden></div>
+  <section id="field">
+    <canvas id="board" aria-label="函数导弹坐标战场"></canvas>
+    <section id="home">
+      <div class="home-title">
+        <div class="game-version" data-game-version="function_missel"></div>
+        <h2>函数<span>导弹</span></h2>
+        <div class="adventure">
+          <button id="campaign" class="primary">单人闯关 <span>➜</span></button>
+          <button id="levels">选关 <b id="stars"></b></button>
+        </div>
+        <button id="continue" hidden>继续对局</button>
+      </div>
+      <form id="setup">
+        <strong>本地对战</strong>
+        <label>真人 <input id="humans" type="number" min="0" max="8" value="1"></label>
+        <label>AI <input id="ais" type="number" min="0" max="8" value="3"></label>
+        <label>AI 难度 <select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label>
+        <button type="submit">开始对战 ↗</button>
+        <p id="setup-error" role="alert"></p>
+      </form>
+    </section>
+    <div id="mission" hidden>
+      <span id="mission-no"></span><strong id="mission-name"></strong>
+      <span id="objective"></span><b id="mission-stars"></b>
+    </div>
+    <div id="banner" hidden></div>
+    <div id="overlay" hidden>
+      <div id="medals" hidden></div>
+      <h2 id="overlay-title"></h2>
+      <p id="overlay-text"></p>
+      <div class="actions">
+        <button id="resume" class="primary">继续对局</button>
+        <button id="next" class="primary" hidden>下一关</button>
+        <button id="retry" hidden>再挑战</button>
+        <button id="restart">再来一局</button>
+      </div>
+    </div>
+  </section>
+  <footer id="flight" hidden>
+    <div class="guidance">
+      <b id="flight-hint" role="status"></b>
+      <div id="handles"></div>
+    </div>
+    <button id="reset">重置</button>
+    <button id="launch" class="primary">发射 ↗</button>
+  </footer>
+  <footer id="controls" hidden>
+    <div class="turn"><strong id="turn"></strong><span id="timer"></span></div>
+    <div class="input-row">
+      <button id="mode">移动</button>
+      <label class="formula">f(x) = <input id="formula" autocomplete="off" spellcheck="false" placeholder="点击战场瞄准，或输入函数" aria-label="函数表达式"></label>
+      <button id="fire" class="primary">发射 ↗</button>
+    </div>
+    <div class="details">
+      <span id="message" role="status"></span>
+      <label id="bend-label" hidden>弧度 <input id="bend" type="range" min="-12" max="12" step="0.1" value="0"></label>
+      <label id="samples">示例 <select id="examples"><option value="">选择函数</option><option>0.5*x</option><option>sin(x)</option><option>0.1*x**2</option><option>exp(x/4)</option><option>abs(x)</option></select></label>
+    </div>
+  </footer>
+</main>
+<dialog id="map-dialog"><h2>星环突围</h2><div id="map"></div><button data-close>返回</button></dialog>
+<dialog id="settings-dialog">
+  <h2>设置</h2>
+  <label class="setting"><input id="coords" type="checkbox"> 对战时显示玩家坐标</label>
+  <label class="setting">音量 <input id="volume" type="range" min="0" max="100" value="65"></label>
+  <button data-close>完成</button>
+</dialog>
+<dialog id="help-dialog">
+  <h2>玩法</h2>
+  <div class="reading">
+    <h3>单人 · 星环突围</h3>
+    <p>上下拖动青色圆点，让橙色弹道穿过星星，再按发射。也可用下方滑杆微调，左右键选点、上下键升降、空格发射。</p>
+    <p>每发都从零开始集星。一次集够本关要求的星数，才能击穿终点的护盾。陨石会截停导弹，被炸碎后本关内不会复原，重置可恢复。上下虚线外是航道禁区。</p>
+    <p>每关最多 3 星，通关后可在主界面选关重玩。弹道是经过起点、青色圆点和终点的函数曲线，一个圆点可以弯出抛物线，三个圆点就可以连续转弯。</p>
+    <h3>本地对战</h3>
+    <p>点击战场瞄准，再拖动弧度绕过掩体。也可直接输入函数，系统自动添加常数 C，让弹道经过你的坐标。发射后，导弹沿曲线向左右两侧前进。</p>
+    <p>每人 3 点生命，每次命中损失 1 点。导弹可以贯穿多个对手，撞到掩体则停止，并挖出半径 0.6 的缺口。最后存活者获胜。</p>
+    <p>每回合可射击，或切换移动后点击合法位置。移动会结束回合，不能连续两回合移动。距离其他玩家至少 3 单位，且不能站入掩体。</p>
+    <p>真人每回合 60 秒。到时自动发射当前有效函数，无效则跳过。主界面、帮助、设置和暂停期间均冻结对局。</p>
+    <p>支持 x、+ − * / **、括号、pi、E，以及 sin cos tan asin acos atan sinh cosh tanh exp log ln sqrt abs。乘法须写 *，幂写 **。</p>
+    <p>Enter 发射。公式框外按 P 暂停，Esc 返回主界面，结算时 R 重开。所有操作也可点按钮。</p>
+  </div>
+  <button data-close>返回</button>
+</dialog>
+<script src="web/core.js"></script>
+<script src="web/orbit.js"></script>
+<script src="web/render.js"></script>
+<script src="web/space.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>

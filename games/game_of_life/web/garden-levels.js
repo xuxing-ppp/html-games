@@ -1,0 +1,53 @@
+// A bud records its first visit. It never alters the underlying Life simulation.
+// Positions count from the top-left in reading order, starting at zero.
+(function (root) {
+  'use strict';
+  const core = typeof module === 'undefined' ? root.LifeCore : require('./core.js');
+  const rules = core.validate({mode:'classic', cols:11, rows:7, pbc:false, rule:'B3/S23'});
+  const levels = [
+    { name:'初醒', turns:3, plants:[37,39], seeds:[38], buds:[27,49],
+      tip:'点光圈播种，让叶子唤醒两个花苞。' },
+    { name:'两岸', turns:4, plants:[34,36,40,42], seeds:[35,41], buds:[24,46,30,52],
+      tip:'每个花苞周围凑齐三片叶子，就会开花。' },
+    { name:'涟漪', turns:7, plants:[36,37,39,40], seeds:[38], buds:[16,60,35,41],
+      tip:'让五片叶子排成直线，看看涟漪能传多远。' },
+    { name:'漂流', turns:13, plants:[13,34,35,36], seeds:[25], buds:[37,48,59,72],
+      tip:'补上叶舟缺的一角，让它往右下游去。' },
+    { name:'相逢', turns:9, plants:[13,34,35,36,19,40,41,42], seeds:[25,29], buds:[37,39,59,61],
+      tip:'让两只叶舟朝着彼此出发。' },
+    { name:'星潮', turns:10, plants:[36,37,38,39,40], seeds:[35,41], buds:[3,7,22,32,47,51,71],
+      tip:'延长叶子排成的直线，让浪花越过两岸。' },
+    { name:'逆流', turns:16, plants:[38,39,48], seeds:[40,59], buds:[29,42,8,21,53],
+      tip:'试试向右、向下各延长一片叶子。' },
+    { name:'雾谷', turns:12, plants:[25,35,47], seeds:[26,36], buds:[14,37,1,34,69],
+      tip:'再种两片，让原本斜着的三片叶子连成一簇。' },
+    { name:'荆棘', turns:5, plants:[26,27,38,49,50], seeds:[37,39], buds:[28,48], thorns:[16,36,40,60],
+      tip:'红刺碰不得。试试把中间一排补成三片叶子。' },
+    { name:'环岛', turns:14, plants:[25,26,28,29,36,40,47,48,50,51], seeds:[27,49], buds:[5,23,31,57,63,71], thorns:[11,38,65],
+      tip:'中间留白，用叶子围出一个长方形。' },
+    { name:'弦月', turns:16, plants:[14,24,28,36,37,39,40], seeds:[16,38], buds:[5,20,32,48,50], thorns:[12,34,58,64],
+      tip:'补齐断开的一排，对面还缺一片叶子。' },
+    { name:'繁花', turns:16, plants:[14,18,24,26,28,30,36,37,39,40,48,50,59,61], seeds:[16,38,60],
+      buds:[3,7,34,42,46,52,70,72], thorns:[13,19,57,63],
+      tip:'最后三颗都落在中线上，留出一点呼吸的空间。' }
+  ];
+
+  function simulate(level, seeds) {
+    const first = new Uint8Array(rules.rows * rules.cols);
+    for (const pos of [...level.plants, ...seeds]) first[pos] = 1;
+    const frames = [{cells:first, flowers:[], thorn:null}];
+    for (let turn=1; turn<=level.turns; turn++) {
+      const last = frames[turn-1];
+      const cells = core.step(last.cells,rules);
+      const flowers = level.buds.filter(i => cells[i] || last.flowers.includes(i));
+      const thorn = level.thorns?.find(i => cells[i]) ?? null;
+      frames.push({cells, flowers, thorn});
+      if (thorn !== null || flowers.length === level.buds.length || !cells.some(Boolean)) break;
+      if (cells.every((v,i) => v === last.cells[i])) break;
+    }
+    return frames;
+  }
+
+  root.GardenLevels = {rules, levels, simulate};
+  if (typeof module !== 'undefined') module.exports = root.GardenLevels;
+})(globalThis);

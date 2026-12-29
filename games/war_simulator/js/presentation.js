@@ -7,7 +7,8 @@
   function paginate(){
     const list=$('unitList'),items=cards(),filtered=items.filter(matches);
     const box=list.getBoundingClientRect();
-    const cols=box.width>=230?2:1, rows=Math.max(1,Math.floor(box.height/70));
+    const compact=window.innerHeight<=600&&window.innerWidth>560;
+    const cols=box.width>=(compact?190:230)?2:1,rows=Math.max(1,Math.floor(box.height/(compact?54:70)));
     capacity=cols*rows;
     list.style.setProperty('--columns',String(cols));
     const pages=Math.max(1,Math.ceil(filtered.length/capacity));page=Math.min(page,pages-1);
@@ -33,7 +34,7 @@
   function selection(){const id=W.Game.state.input.selectedTypeId;if(id)$('selectedUnitName').textContent=W.Config.UNIT_TYPES[id].name;}
   function init(){
     cards().forEach(c=>{const icon=c.querySelector('.uc-swatch');if(icon){icon.innerHTML='';const img=document.createElement('img');img.src=W.Renderer.thumbnail(c.dataset.id);img.alt='';icon.appendChild(img);}c.addEventListener('click',()=>{selection();if(window.innerWidth<=560)panel(false);});c.addEventListener('keydown',selection);});
-    document.querySelectorAll('[data-unit-art]').forEach(img=>img.src=W.Renderer.thumbnail(img.dataset.unitArt,img.dataset.team));
+    document.querySelectorAll('[data-unit-art]').forEach(img=>img.src=W.Renderer.thumbnail(img.dataset.unitArt,img.dataset.team,12));
     $('unitPrev').onclick=()=>{page--;paginate();};$('unitNext').onclick=()=>{page++;paginate();};
     document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;page=0;paginate();}));
     $('unitSearch').addEventListener('input',()=>{page=0;paginate();});

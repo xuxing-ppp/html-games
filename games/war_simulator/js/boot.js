@@ -1,3 +1,4 @@
+W.Orders.init();
 W.Game.init();
 W.Lab.init();
 W.Campaign.init();

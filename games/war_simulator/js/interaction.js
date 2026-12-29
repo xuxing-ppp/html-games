@@ -17,7 +17,7 @@
     for(const id of ['btnErase','btnPan'])$(id).addEventListener('click',()=>{const i=W.Game.state.input;i.inspect=false;$('btnInspect').classList.remove('active');if(id==='btnErase'){i.panMode=false;$('btnPan').classList.remove('active');}else{i.erase=false;$('btnErase').classList.remove('active');}});
     $('unitSearch').addEventListener('input',search);document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(a=>a.classList.toggle('active',a===b));search();});
     $('canvas').addEventListener('pointercancel',cancel);window.addEventListener('blur',cancel);
-    window.addEventListener('keydown',e=>{if(W.Menu?.isHome)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('helpDialog').open)return;if(e.key==='Escape'){cancel();selected=null;W.Game.state.input.inspect=false;$('btnInspect').classList.remove('active');hud();}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('btnUndo').click();}});
+    window.addEventListener('keydown',e=>{if(W.Menu?.isHome)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('helpDialog').open||$('ordersDialog').open)return;if(e.key==='Escape'){cancel();selected=null;W.Game.state.input.inspect=false;$('btnInspect').classList.remove('active');hud();}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('btnUndo').click();}});
   }
   W.Interaction={init,down,move,up,hud,draw};
 })();

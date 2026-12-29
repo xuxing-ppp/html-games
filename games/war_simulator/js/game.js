@@ -70,6 +70,7 @@
     state.setupSnapshot = snapshot();
     for (const u of state.units){
       const cfg=TYPES[u.typeId];
+      W.Orders?.assign(u);
       u.hp=cfg.hp; u.maxHp=cfg.hp; u.alive=true; u.state='standing';
       u.vel.vx=0; u.vel.vy=0; u.angularVel=0;              // 从静止开始，由主动旋转加速到恒定角速度
       u.attackCooldown=0; u.flashTimer=0; u.settleTimer=0; u.timeSinceLastShot=0; u._remove=false;
@@ -82,9 +83,10 @@
     }
     W.Projectiles.reset(); W.Effects.clear(); state.corpses.length=0;
     state.winner=null; state.phase='battle'; W.UI.hideBanner();
+    W.Renderer.track?.(W.Renderer.autoFollow);W.Review?.begin();W.Sound?.start();
   }
-  function resetBattle(){ state.paused=false; state.input.mouseDown=false; state.phase='setup'; state.winner=null; W.Projectiles.reset(); W.Effects.clear(); state.corpses.length=0; if(state.setupSnapshot) restoreSnapshot(state.setupSnapshot); recomputeCosts(); W.UI.hideBanner(); }
-  function clearAll(force=false){ if(W.Campaign?.active&&!force){state.units=state.units.filter(u=>u.team==='blue');state.setupSnapshot=null;state.phase='setup';state.winner=null;state.paused=false;W.Projectiles.reset();W.Effects.clear();state.corpses.length=0;recomputeCosts();W.UI.hideBanner();W.Campaign.restoreEnemy();return;} state.paused=false; state.input.mouseDown=false; state.units.length=0; state.corpses.length=0; W.Effects.clear(); W.Projectiles.reset(); state.setupSnapshot=null; state.phase='setup'; state.winner=null; state.redCost=0; state.blueCost=0; W.UI.hideBanner(); }
+  function resetBattle(){ W.Review?.clear(); W.Renderer.fit(); state.paused=false; state.input.mouseDown=false; state.phase='setup'; state.winner=null; W.Projectiles.reset(); W.Effects.clear(); state.corpses.length=0; if(state.setupSnapshot) restoreSnapshot(state.setupSnapshot); recomputeCosts(); W.UI.hideBanner(); }
+  function clearAll(force=false){ W.Review?.clear(); W.Renderer.fit(); if(W.Campaign?.active&&!force){state.units=state.units.filter(u=>u.team==='blue');state.setupSnapshot=null;state.phase='setup';state.winner=null;state.paused=false;W.Projectiles.reset();W.Effects.clear();state.corpses.length=0;recomputeCosts();W.UI.hideBanner();W.Campaign.restoreEnemy();return;} state.paused=false; state.input.mouseDown=false; state.units.length=0; state.corpses.length=0; W.Effects.clear(); W.Projectiles.reset(); state.setupSnapshot=null; state.phase='setup'; state.winner=null; state.redCost=0; state.blueCost=0; W.UI.hideBanner(); }
   function rematch(){ resetBattle(); startBattle(); }
 
   function checkWin(){
@@ -115,6 +117,7 @@
     let ft=(now-_last)/1000; _last=now;
     if(ft>C.MAX_FRAME) ft=C.MAX_FRAME;
     const k=state.input.keys, ps=C.PAN_SPEED/state.camera.zoom*ft;
+    if(k.left||k.right||k.up||k.down)W.Renderer.track(false);
     if(k.left) state.camera.x-=ps; if(k.right) state.camera.x+=ps;
     if(k.up) state.camera.y-=ps; if(k.down) state.camera.y+=ps;
     const cvEl=document.getElementById('canvas'), cz=state.camera.zoom, vw=(cvEl.clientWidth/cz)/2, vh=(cvEl.clientHeight/cz)/2, mg=30;
@@ -124,17 +127,15 @@
     let steps=0;
     while(_acc>=C.FIXED_DT && steps<C.MAX_STEPS){ step(C.FIXED_DT); _acc-=C.FIXED_DT; steps++; }
     if(steps===C.MAX_STEPS) _acc=0;
-    W.Renderer.render(); if(W.Lab)W.Lab.hud();
+    W.Review?.advance(ft);W.Renderer.render(ft); if(W.Lab)W.Lab.hud();
     requestAnimationFrame(frame);
   }
 
   function init(){
     const cv=document.getElementById('canvas'), ctx=cv.getContext('2d');
     W.Renderer.init(cv, ctx, state.camera);
-    W.Renderer.resize(); W.Renderer.prerender();
+    W.Renderer.resize();
     W.UI.buildSidebar(); W.UI.wire();
-    for(let i=0;i<6;i++) createUnit('tribesman','red', -150, W.Util.rand(-90,90));
-    for(let i=0;i<5;i++) createUnit('roman_swordsman','blue', 150, W.Util.rand(-90,90));
     W.UI.selectUnit('tribesman');
     recomputeCosts(); W.UI.updatePhaseUI();
     window.addEventListener('resize', ()=>W.Renderer.resize());

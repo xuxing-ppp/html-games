@@ -40,8 +40,8 @@ function spawn(humans,ais,rng=Math.random){const rnd=(a,b)=>a+(b-a)*rng(),pt=()=
  return w;
 }
 function bullet(curve,shooter,dir){return{curve,shooter,dir,x:shooter.x,y:shooter.y,alive:true,hits:new Set(),trail:[{x:shooter.x,y:shooter.y}],steps:0};}
-function advance(b,w,onHit=()=>{}){if(!b.alive)return;const m=b.curve.slope(b.x)||0;let dx=b.dir*C.ds/Math.sqrt(1+m*m);if(Math.abs(dx)<1e-6)dx=b.dir*C.ds;const p={x:b.x+dx,y:b.curve.value(b.x+dx)};if(p.y===null||Math.abs(p.x)>24||Math.abs(p.y)>15||Math.abs(p.y)>1e6){b.alive=false;return;}
- const ob=w.obstacles.find(o=>solid(o,p));if(ob){carve(ob,p);b.alive=false;}else for(const q of w.players){if(q===b.shooter||q.hp<=0||b.hits.has(q.id))continue;const centers=[q,...[0,1,2,3].map(i=>({x:q.x+.2*Math.cos(i*Math.PI/2),y:q.y+.2*Math.sin(i*Math.PI/2)}))];if(centers.some(c=>segCircle(b,p,c,.28))){b.hits.add(q.id);q.hp=Math.max(0,q.hp-1);onHit(q);}}
+function advance(b,w,onHit=()=>{},onRock=()=>{}){if(!b.alive)return;const m=b.curve.slope(b.x)||0;let dx=b.dir*C.ds/Math.sqrt(1+m*m);if(Math.abs(dx)<1e-6)dx=b.dir*C.ds;const p={x:b.x+dx,y:b.curve.value(b.x+dx)};if(p.y===null||Math.abs(p.x)>24||Math.abs(p.y)>15||Math.abs(p.y)>1e6){b.alive=false;return;}
+ const ob=w.obstacles.find(o=>solid(o,p));if(ob){carve(ob,p);onRock(p);b.alive=false;}else for(const q of w.players){if(q===b.shooter||q.hp<=0||b.hits.has(q.id))continue;const centers=[q,...[0,1,2,3].map(i=>({x:q.x+.2*Math.cos(i*Math.PI/2),y:q.y+.2*Math.sin(i*Math.PI/2)}))];if(centers.some(c=>segCircle(b,p,c,.28))){b.hits.add(q.id);q.hp=Math.max(0,q.hp-1);onHit(q);}}
  b.x=p.x;b.y=p.y;b.trail.push(p);if(++b.steps>=1e6)b.alive=false;
 }
 const difficulty={easy:{targets:1,shapes:1,miss:.4,simulate:false},normal:{targets:2,shapes:2,miss:.4,simulate:true},hard:{targets:3,shapes:4,miss:.2,simulate:true}};

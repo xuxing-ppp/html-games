@@ -95,10 +95,6 @@
     let sx=0,sy=0;for(const v of W.Game.state.units){if(v===u||!v.alive)continue;const x=u.pos.x-v.pos.x,y=u.pos.y-v.pos.y,l=Math.hypot(x,y),rr=u.radius+v.radius+12;if(l>0&&l<rr){sx+=x/l*(1-l/rr);sy+=y/l*(1-l/rr);}}
     dx=dx/d+sx*.25;dy=dy/d+sy*.25;d=Math.hypot(dx,dy)||1;u.thrustX=dx/d*force;u.thrustY=dy/d*force;
   }
-  function draw(ctx){ctx.save();trace(ctx);ctx.clip();for(const s of shapes){ctx.save();
-    if(s.type==='water'){ctx.fillStyle='#74b7bb';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.strokeStyle='#c0e0cb';ctx.lineWidth=3;for(let y=s.y+20;y<s.y+s.h;y+=32){ctx.beginPath();ctx.moveTo(s.x+12,y);ctx.quadraticCurveTo(s.x+s.w/2,y+12,s.x+s.w-12,y);ctx.stroke();}}
-    if(s.type==='forest'){ctx.fillStyle='#6d92558c';ctx.fillRect(s.x,s.y,s.w,s.h);for(let y=s.y+20;y<s.y+s.h;y+=48)for(let x=s.x+20;x<s.x+s.w;x+=48){ctx.fillStyle='#698c4d';ctx.beginPath();ctx.arc(x+3,y+4,17,0,Math.PI*2);ctx.fill();ctx.fillStyle='#aec17a';ctx.beginPath();ctx.arc(x-2,y-3,13,0,Math.PI*2);ctx.fill();}}
-    if(s.type==='rock'){ctx.fillStyle='#56634c55';ctx.fillRect(s.x+7,s.y+9,s.w,s.h);ctx.fillStyle='#8d927d';ctx.fillRect(s.x,s.y,s.w,s.h);ctx.fillStyle='#c0bca0';ctx.fillRect(s.x,s.y,s.w,10);ctx.strokeStyle='#6a735e';ctx.lineWidth=3;ctx.strokeRect(s.x,s.y,s.w,s.h);ctx.beginPath();ctx.moveTo(s.x+12,s.y+25);ctx.lineTo(s.x+s.w*.55,s.y+s.h*.45);ctx.lineTo(s.x+s.w-15,s.y+s.h-15);ctx.stroke();}ctx.restore();}ctx.restore();}
-  W.Terrain={maps,shapes,hasMap,bounds,contains,trace,collideBoundary,setMap,blocked,passable,speedAt,lineClear,freeSpot,path,steer,collideTerrain,draw,clear(){setMap('meadow');},get current(){return current;}};
+  W.Terrain={maps,shapes,hasMap,bounds,contains,trace,collideBoundary,setMap,blocked,passable,speedAt,lineClear,freeSpot,path,steer,collideTerrain,clear(){setMap('meadow');},get current(){return current;}};
   setMap('meadow');
 })();

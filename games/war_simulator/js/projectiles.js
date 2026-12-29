@@ -11,7 +11,7 @@
     pr.hitIds=new Set();pr.pierce=p.pierce||1;pr.slow=p.slow||0;
     if(p.recoil)W.Physics.applyImpulse(owner,-Math.cos(angle)*p.recoil,-Math.sin(angle)*p.recoil);
     pr.damage = p.damage*(owner.attackMult||1); pr.knockback = p.knockback; pr.team = owner.team; pr.kind = p.kind; pr.life = p.lifetime; pr.aoe = p.aoe || null;
-    list.push(pr);
+    list.push(pr);W.Sound?.cue('shot');
   }
 
   function checkHit(p){

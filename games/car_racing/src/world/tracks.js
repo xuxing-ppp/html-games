@@ -47,7 +47,7 @@ const TRACKS = [
   { name: '极限迷宫', theme: 'meadow', R: 15, verts: [[-580,-662],[-359,-662],[-359,-497],[-83,-580],[-83,-414],[221,-524],[524,-386],[718,-110],[524,110],[718,414],[359,580],[55,442],[-276,635],[-607,469],[-745,166],[-497,55],[-745,-221],[-414,-359]] },
 ];
 
-THEMES.coast = { ...THEMES.meadow, sky: 0xa8dce5, fog: 0xa8dce5, ground: 0xd2c59c, road: 0x37464b, curbA: 0xf57b51, curbB: 0xfff4dc, decor: 'palm' };
+THEMES.coast = { ...THEMES.meadow, sky: 0x4ec8ff, fog: 0xfff2d3, ground: 0x0bb7ce, road: 0x424963, curbA: 0xf5412f, curbB: 0xfff4dc, decor: 'palm' };
 THEMES.city = { ...THEMES.space, sky: 0x131e35, fog: 0x24324c, ground: 0x202a3a, road: 0x36445b, curbA: 0x71f9d3, curbB: 0xf098ac, decor: 'city', stars: false, hemiSky: 0xb6cee6, hemiGround: 0x596781 };
 TRACKS.push(
  { name: '蔚蓝海岸', theme: 'coast', R: 35, verts: [[-180,-100],[-60,-180],[110,-155],[210,-40],[170,95],[50,160],[-100,150],[-210,45]] },

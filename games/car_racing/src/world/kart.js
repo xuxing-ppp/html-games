@@ -1,73 +1,124 @@
 import * as THREE from 'three';
-function M(geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; }
 
-function makeKartMesh(color) {
-  const g = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color, metalness: .3, roughness: .32 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1b1d22 });
-  const white = new THREE.MeshLambertMaterial({ color: 0xf5f5f5 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x264b59, metalness: .55, roughness: .18 });
-  const metal = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 });
-  const lightM = new THREE.MeshLambertMaterial({ color: 0xffe89a });
-
-  g.add(M(new THREE.BoxGeometry(3.0, 0.45, 4.6), dark, 0, 0.45, 0));        // 底盘
-  g.add(M(roundedBody(2.2, 0.7, 3.8), body, 0, 0.98, 0));          // 车身
-  g.add(M(roundedBody(2.0, 0.45, 1.4), body, 0, 0.82, 2.0));       // 引擎盖
-  g.add(M(new THREE.BoxGeometry(0.55, 0.08, 3.7), white, 0, 1.34, 0));       // 白色条纹
-  g.add(M(new THREE.BoxGeometry(1.7, 0.8, 1.6), body, 0, 1.6, -0.3));        // 座舱
-  g.add(M(new THREE.BoxGeometry(1.4, 0.5, 0.08), glass, 0, 1.62, 0.55));     // 前挡风
-  g.add(M(new THREE.SphereGeometry(0.4, 12, 10), new THREE.MeshLambertMaterial({ color: 0xffe0b2 }), 0, 2.05, -0.3)); // 头
-  // 尾翼
-  g.add(M(new THREE.BoxGeometry(2.5, 0.12, 0.7), white, 0, 1.5, -2.05));
-  g.add(M(new THREE.BoxGeometry(0.14, 0.45, 0.3), dark, 0.95, 1.28, -2.05));
-  g.add(M(new THREE.BoxGeometry(0.14, 0.45, 0.3), dark, -0.95, 1.28, -2.05));
-  // 前保险杠 + 大灯
-  g.add(M(new THREE.BoxGeometry(2.6, 0.4, 0.5), dark, 0, 0.72, 2.25));
-  g.add(M(new THREE.SphereGeometry(0.2, 10, 8), lightM, 0.75, 0.9, 2.32));
-  g.add(M(new THREE.SphereGeometry(0.2, 10, 8), lightM, -0.75, 0.9, 2.32));
-  // 排气管
-  g.add(M(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 8), metal, 0.6, 0.55, -2.35));
-  g.add(M(new THREE.CylinderGeometry(0.16, 0.16, 0.5, 8), metal, -0.6, 0.55, -2.35));
-
-  // 车轮 (group, 绕 X 轴滚动)
-  const wheels = [];
-  for (const [wx, wz] of [[-1.55, 1.5], [1.55, 1.5], [-1.55, -1.45], [1.55, -1.45]]) {
-    const wg = new THREE.Group(); wg.position.set(wx, 0.6, wz);
-    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.7, 14), dark); tire.rotation.z = Math.PI / 2; wg.add(tire);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.72, 10), white); hub.rotation.z = Math.PI / 2; wg.add(hub);
-    g.add(wg); wheels.push(wg);
-  }
-  // 阴影
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.06; g.add(shadow);
-  // 双火焰
-  const flames = [];
-  for (const fx of [0.6, -0.6]) {
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.5, 8), new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.9 }));
-    fl.rotation.x = Math.PI; fl.position.set(fx, 0.6, -2.7); fl.visible = false; g.add(fl); flames.push(fl);
-  }
-
-  // Helmet, visor, tail lights and metallic wheel hubs give the small silhouette readable detail.
-  g.add(M(new THREE.SphereGeometry(.49,16,12),body,0,2.16,-.3));
-  g.add(M(new THREE.BoxGeometry(.72,.20,.12),glass,0,2.20,.12));
-  const redLight=new THREE.MeshBasicMaterial({color:0xff443e});
-  for(const x of [-.75,.75]) g.add(M(new THREE.BoxGeometry(.45,.16,.12),redLight,x,.95,-1.94));
-  for(const x of [-1.18,1.18])g.add(M(roundedBody(.25,.25,3.4),body,x,.75,0));
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  shadow.castShadow=false;
-  g.userData = { wheels, flames, color };
-  return g;
+export function M(geo, mat, x, y, z) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x,y,z);
+  return m;
 }
 
+// Octagonal sections lofted from the floor up. Each row gives the height,
+// half width, rear, nose and corner cut. A short bonnet leaves room for the
+// headlights to wrap around under its lip.
+function shell(rows) {
+  const vertices=[], indices=[];
+  for(const [y,w,back,front,cut] of rows) {
+    for (const [x,z] of [[w-cut,back],[w,back+cut],[w,front-cut],[w-cut,front],
+                         [-w+cut,front],[-w,front-cut],[-w,back+cut],[-w+cut,back]])
+      vertices.push(x,y,z);
+  }
+  for(let i=0;i<rows.length-1;i++)for(let n=0;n<8;n++){
+    const a=i*8+n, b=i*8+(n+1)%8;
+    indices.push(a,a+8,b,b,a+8,b+8);
+  }
+  const end=vertices.length/3-8;
+  for(let n=1;n<7;n++)indices.push(0,n,n+1,end,end+n+1,end+n);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setIndex(indices);
+  return geo;
+}
 
-export { M, makeKartMesh };
+// One draw call for all fixed trim, another for the repaintable panels.
+function parts() {
+  const vertices=[], colors=[];
+  function add(color,geo,x=0,y=0,z=0,rx=0,ry=0,rz=0) {
+    const c=new THREE.Color(color);
+    geo.rotateX(rx);geo.rotateY(ry);geo.rotateZ(rz);geo.translate(x,y,z);
+    const pos=geo.attributes.position;
+    const count=geo.index?.count??pos.count;
+    for(let i=0;i<count;i++){
+      const j=geo.index?geo.index.getX(i):i;
+      vertices.push(pos.getX(j),pos.getY(j),pos.getZ(j));colors.push(c.r,c.g,c.b);
+    }
+    geo.dispose();
+  }
+  function box(c,w,h,d,...position){add(c,new THREE.BoxGeometry(w,h,d),...position);}
+  function finish(material){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,material??new THREE.MeshLambertMaterial({vertexColors:true}));
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    return mesh;
+  }
+  return {add,box,finish};
+}
 
-function roundedBody(w,h,d) {
-  const s=new THREE.Shape(), r=Math.min(h*.25,.14), x=-w/2, y=-h/2;
-  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
-  s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-  s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
-  s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
-  const g=new THREE.ExtrudeGeometry(s,{depth:d-.16,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.06,bevelThickness:.08,curveSegments:3});
-  g.center();return g;
+export function makeKartMesh(color,number=1) {
+  const g=new THREE.Group(), trim=parts(), panels=parts(), lights=parts();
+  const ink=0x11192c, dark=0x242d40, white=0xfff6e1, gold=0xffba38;
+  const paint=new THREE.MeshStandardMaterial({color,roughness:.37,metalness:.08,vertexColors:true});
+  trim.add(ink,shell([[.23,1.46,-2.46,2.46,.23],[.39,1.53,-2.53,2.55,.29]]));
+  panels.add(0xffffff,shell([[.36,1.43,-2.39,2.41,.22],[.87,1.53,-2.44,2.47,.29],
+    [1.2,1.47,-2.39,2.39,.25],[1.31,1.29,-2.22,2.18,.24]]));
+  trim.add(0x16304b,shell([[1.30,1.27,-1.89,1.4,.25],[1.80,1.07,-1.20,.65,.18],[1.90,1.01,-1.07,.51,.16]]));
+  trim.add(0x365876,shell([[1.7,1.12,-1.37,.82,.18],[1.85,1.06,-1.17,.61,.17]]));
+  panels.add(0xffffff,shell([[1.84,1.09,-1.2,.59,.17],[1.98,.98,-1.10,.50,.15]]));
+  // Split livery, air intake and recessed rear diffuser.
+  for(const x of [-.22,.22]){
+    trim.box(white,.32,.016,1.08,x,1.315,1.64);
+    trim.box(white,.32,.016,1.57,x,1.985,-.3);
+    trim.box(white,.32,.018,.33,x,1.315,-2.05);
+  }
+  for(const side of [-1,1]){
+    panels.box(0xffffff,.15,.68,.15,side*1.11,1.57,-.69,.08,0,side*.32);
+    panels.box(0xffffff,.34,.16,.28,side*1.52,1.4,.83);
+    trim.box(ink,.14,.18,2.09,side*1.47,.45,0);
+    trim.box(white,.055,.12,2.06,side*1.51,.81,0);
+    trim.box(dark,.13,.51,.18,side*1.05,1.5,-2.14,.25);
+    trim.box(ink,.11,.36,.55,side*1.42,1.77,-2.18);
+    trim.box(ink,.88,.34,.14,side*.92,.99,2.38);
+    lights.box(0xfffadc,.73,.13,.1,side*.90,1.02,2.46);
+    lights.box(0xffb52a,.14,.15,.11,side*1.24,.96,2.45);
+    lights.box(0xff263d,.91,.13,.09,side*.9,1.095,-2.46);
+    lights.box(0xff4628,.55,.052,.09,side*1.04,.96,-2.46);
+    trim.add(dark,new THREE.CylinderGeometry(.19,.19,.32,12),side*.97,.48,-2.48,Math.PI/2);
+    trim.add(ink,new THREE.CylinderGeometry(.14,.14,.33,12),side*.97,.48,-2.5,Math.PI/2);
+  }
+  trim.box(ink,2.78,.32,.14,0,1.02,-2.38);
+  trim.box(ink,2.67,.32,.16,0,.59,-2.41);
+  trim.box(ink,1.67,.31,.11,0,.62,2.5);
+  trim.box(dark,2.86,.115,.46,0,1.76,-2.15,.15);
+  panels.box(0xffffff,2.85,.07,.1,0,1.84,-2.34);
+  for(let i=-2;i<=2;i++)trim.box(ink,.052,.16,.45,i*.27,.31,-2.38);
+  g.add(panels.finish(paint),trim.finish(),lights.finish(new THREE.MeshBasicMaterial({vertexColors:true})));
+  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=48;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffcf44';ctx.fillRect(0,0,128,48);ctx.font='italic 900 42px sans-serif';
+  ctx.fillStyle='#142036';ctx.textAlign='center';ctx.fillText(String(number).padStart(2,'0'),64,39);
+  const plate=M(new THREE.PlaneGeometry(.71,.27),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}),0,.65,-2.50);
+  plate.rotation.y=Math.PI;g.add(plate);
+
+  const wheels=[],flames=[];
+  const wheel=parts();
+  for(const [r,d,c] of [[.60,.48,ink],[.415,.5,gold],[.36,.51,dark],[.13,.56,white]])
+    wheel.add(c,new THREE.CylinderGeometry(r,r,d,18),0,0,0,0,0,Math.PI/2);
+  for(let j=0;j<4;j++)wheel.box(white,.54,.077,.71,0,0,0,j*Math.PI/4);
+  const rim=wheel.finish();
+  for(const side of [-1,1]){
+    for(const z of [-1.53,1.53]){
+      const mesh=rim.clone();mesh.position.set(side*1.395,.61,z);g.add(mesh);wheels.push(mesh);
+    }
+    const flame=new THREE.Group();
+    for(const [radius,length,col] of [[.23,2.3,0x2ecfff],[.16,1.55,0xfff6b4]]) {
+      const jet=M(new THREE.ConeGeometry(radius,length,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.82,depthWrite:false}),0,0,-length/2);
+      jet.rotation.x=-Math.PI/2;flame.add(jet);
+    }
+    flame.visible=false;flame.position.set(side*.97,.48,-2.58);g.add(flame);flames.push(flame);
+  }
+  const shadow=M(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0x101625,transparent:true,opacity:.51,depthWrite:false}),0,.085,0);
+  shadow.scale.set(1.95,3,1);shadow.rotation.x=-Math.PI/2;g.add(shadow);
+  g.userData={wheels,flames,shadow,paint};
+  return g;
 }

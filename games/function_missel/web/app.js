@@ -1,30 +1,426 @@
-(function(){'use strict';const $=id=>document.getElementById(id),M=Missile,V=MissileView;let world=null,home=true,paused=false,index=0,state='input',remaining=60000,aiWait=650,bullets=[],preview=null,mode='shoot',pointer=null,fx=[],acc=0,stored={},level='normal',volume=.65,showCoords=false;
-document.querySelector('[data-game-version]').textContent = 'v' + globalThis.GAME_VERSION;
-try{stored=JSON.parse(localStorage.getItem('function-missile-settings')||'{}');}catch{}
-for(const id of ['humans','ais','difficulty'])if(stored[id]!==undefined)$(id).value=stored[id];$('coords').checked=!!stored.coords;$('volume').value=stored.volume??65;
-function save(){const s={};for(const id of ['humans','ais','difficulty'])s[id]=$(id).value;s.coords=$('coords').checked;s.volume=$('volume').value;volume=s.volume/100;showCoords=s.coords;try{localStorage.setItem('function-missile-settings',JSON.stringify(s));}catch{}}save();
-const sounds=[new Audio('sound/minor_explosion.mp3'),new Audio('sound/explosion.mp3')];function hit(p){fx.push({x:p.x,y:p.y,age:0,fatal:p.hp===0});const a=sounds[p.hp===0?1:0];a.volume=volume;a.currentTime=0;a.play().catch(()=>{});}
-let seed=2391;const demo=M.spawn(1,3,()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;});
-const demoCurve=M.parse('0.04*x**2-0.5*x',demo.players[0]);
-function message(text,error=false){$('message').textContent=text;$('message').classList.toggle('error',error);}
-function current(){return world?.players[index];}function frozen(){return home||paused||!!document.querySelector('dialog[open]');}
-function updatePreview(){preview=null;if(!world||state!=='input'||current().ai)return;try{preview=M.parse($('formula').value,current());message(preview.display());}catch(e){message(e.message,true);}}
-function roster(){if(!world)return;$('roster').replaceChildren(...world.players.map((p,i)=>{const el=document.createElement('span');el.className='player'+(i===index?' active':'')+(p.hp<=0?' dead':'');el.style.setProperty('--player',p.color);el.textContent=`${p.name} ${'●'.repeat(p.hp)}${'○'.repeat(3-p.hp)}`;return el;}));}
-function begin(){state='input';mode='shoot';remaining=60000;aiWait=650;preview=null;bullets=[];pointer=null;acc=0;$('formula').value='';$('mode').textContent='移动';const p=current();$('turn').textContent=p.name+' 的回合';$('formula').disabled=p.ai;$('fire').disabled=p.ai;$('mode').disabled=p.ai||p.moved;$('examples').disabled=p.ai;message(p.ai?'AI 正在选择弹道…':p.moved?'本回合必须射击':'输入函数，或选择移动');roster();if(!p.ai&&!home)$('formula').focus();}
-function next(){const alive=world.players.filter(p=>p.hp>0);if(alive.length<=1){state='over';preview=null;$('overlay-title').textContent=alive.length?alive[0].name+' 获胜':'对局结束';$('overlay-text').textContent='';$('resume').hidden=true;$('restart').hidden=false;$('overlay').hidden=false;roster();return;}do{index=(index+1)%world.players.length;}while(current().hp<=0);begin();}
-function shoot(raw){try{const curve=M.parse(raw,current());current().moved=false;preview=curve;bullets=[M.bullet(curve,current(),1),M.bullet(curve,current(),-1)];state='firing';$('banner').textContent=current().name+'　'+curve.display();$('formula').disabled=$('fire').disabled=$('mode').disabled=$('examples').disabled=true;message('导弹飞行中');}catch(e){message(e.message,true);}}
-function move(p){if(!M.valid(world,p,current())||current().moved)return;Object.assign(current(),p,{moved:true});$('banner').textContent=current().name+' 已移动';next();}
-function start(){const h=Number($('humans').value),a=Number($('ais').value);if(!Number.isInteger(h)||!Number.isInteger(a)||h<0||a<0||h+a<2||h+a>8){$('setup-error').textContent='真人与 AI 总数须为 2–8 人';return;}save();level=$('difficulty').value;world=M.spawn(h,a);index=0;home=false;paused=false;fx=[];$('setup-error').textContent='';$('overlay').hidden=true;$('pause').textContent='暂停';showGame();begin();}
-function showGame(){for(const id of ['home'])$(id).hidden=!home;for(const id of ['controls','roster','banner','pause','menu'])$(id).hidden=home;$('continue').hidden=!world;$('status').textContent=home?'弹道测绘台':'回合对战';}
-function toMenu(){home=true;$('overlay').hidden=true;showGame();}
-function pause(){if(home||state==='over')return;paused=!paused;$('pause').textContent=paused?'继续':'暂停';$('overlay-title').textContent='已暂停';$('overlay-text').textContent='';$('resume').hidden=false;$('restart').hidden=true;$('overlay').hidden=!paused;}
-function toggleMode(){if(frozen()||state!=='input'||current().ai||current().moved)return;mode=mode==='shoot'?'move':'shoot';$('mode').textContent=mode==='move'?'取消移动':'移动';$('formula').disabled=$('fire').disabled=mode==='move';message(mode==='move'?'点击战场中的合法位置，移动后结束回合':'输入函数后发射');if(mode==='shoot')updatePreview();}
-$('setup').onsubmit=e=>{e.preventDefault();start();};$('restart').onclick=start;$('continue').onclick=()=>{home=false;showGame();if(paused){paused=false;$('pause').textContent='暂停';}if(state==='over'){const alive=world.players.find(p=>p.hp>0);$('overlay-title').textContent=alive?alive.name+' 获胜':'对局结束';$('resume').hidden=true;$('restart').hidden=false;$('overlay').hidden=false;}};
-$('menu').onclick=toMenu;$('pause').onclick=pause;$('resume').onclick=pause;$('formula').oninput=updatePreview;$('fire').onclick=()=>{if(!frozen()&&state==='input')shoot($('formula').value);};$('mode').onclick=toggleMode;$('examples').onchange=()=>{if($('examples').value){$('formula').value=$('examples').value;updatePreview();$('formula').focus();$('examples').value='';}};
-for(const id of ['settings','help'])$(id).onclick=()=>$(id+'-dialog').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());for(const id of ['humans','ais','difficulty','coords','volume'])$(id).addEventListener('change',save);
-$('board').onpointermove=e=>{if(home||mode!=='move')return;const r=$('board').getBoundingClientRect();pointer=V.from(e.clientX-r.left,e.clientY-r.top);pointer.valid=M.valid(world,pointer,current());};$('board').onpointerdown=e=>{if(frozen()||mode!=='move'||state!=='input'||current().ai)return;const r=$('board').getBoundingClientRect(),p=V.from(e.clientX-r.left,e.clientY-r.top);if(M.valid(world,p,current()))move(p);else message('此处不能移动：须在边界内、避开掩体并远离玩家',true);};
-document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);if(e.key==='Escape'){e.preventDefault();if(!home)toMenu();return;}if(typing){if(e.key==='Enter'&&e.target===$('formula')){e.preventDefault();$('fire').click();}return;}if(e.key.toLowerCase()==='p'){e.preventDefault();pause();}if(e.key==='Tab'&&!home&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();toggleMode();}if(e.key.toLowerCase()==='r'&&state==='over')start();});
-let last=performance.now();function frame(now){const dt=Math.min(100,now-last);last=now;if(!frozen()&&world){fx=fx.filter(f=>(f.age+=dt)<650);if(state==='input'){const p=current();if(p.ai){aiWait-=dt;if(aiWait<=0){const action=M.choose(world,p,level);action.type==='move'?move(action.point):shoot(action.raw);}}else{remaining-=dt;if(remaining<=0){try{M.parse($('formula').value,p);shoot($('formula').value);}catch{next();}}}}else if(state==='firing'){acc+=dt;while(acc>=1000/60&&state==='firing'){acc-=1000/60;for(let i=0;i<2;i++)for(const b of bullets)M.advance(b,world,hit);roster();if(bullets.every(b=>!b.alive))next();}}$('timer').textContent=state==='input'&&!current().ai?Math.ceil(remaining/1000)+' 秒':'';}
- V.draw(home?demo:world,home?demoCurve:preview,home?[]:bullets,showCoords,mode==='move'?pointer:null,fx);requestAnimationFrame(frame);}showGame();requestAnimationFrame(frame);
-window.MissileApp={get world(){return world},get state(){return state},get remaining(){return remaining},get home(){return home},get paused(){return paused},start,shoot,next,toMenu,pause,get current(){return current()},move};
-})();// deterministic menu artwork
+(function() {
+  'use strict';
+  const $=id=>document.getElementById(id), M=Missile, V=MissileView;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const levels=Orbit.levels;
+  let world=null, game=null, home=true, paused=false, index=0, state='input', remaining=60000;
+  let aiWait=650, bullets=[], preview=null, mode='shoot', pointer=null, fx=[], acc=0;
+  let level='normal', volume=.65, showCoords=false, target=null, dragging=null, clock=0;
+  const settingsKey='function-missile-settings', progressKey='function-missile-orbit';
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key))||{}; } catch { return {}; }
+  }
+  function store(key,value) {
+    try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
+  }
+  const stored=load(settingsKey), progress=load(progressKey);
+  const scores=levels.map((_,i)=>[1,2,3].includes(progress[i])?progress[i]:0);
+  const setup=['humans','ais','difficulty'];
+  document.querySelector('[data-game-version]').textContent='v'+globalThis.GAME_VERSION;
+  for(const id of setup) if(stored[id]!==undefined) $(id).value=stored[id];
+  $('coords').checked=!!stored.coords;
+  $('volume').value=stored.volume??65;
+  function save() {
+    const s={};
+    for(const id of setup) s[id]=$(id).value;
+    s.coords=$('coords').checked;
+    s.volume=$('volume').value;
+    volume=s.volume/100;
+    showCoords=s.coords;
+    store(settingsKey,s);
+  }
+  save();
+
+  const sounds=[new Audio('sound/minor_explosion.mp3'),new Audio('sound/explosion.mp3')];
+  let audio;
+  function tone(hz,end,duration,delay=0) {
+    if(!volume||!window.AudioContext) return;
+    audio??=new AudioContext();
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+    const osc=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime+delay;
+    osc.type='triangle';
+    osc.frequency.setValueAtTime(hz,t);
+    osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+    gain.gain.setValueAtTime(.001,t);
+    gain.gain.exponentialRampToValueAtTime(.17*volume,t+.018);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+duration);
+  }
+  function effect(type,p,count=0) {
+    const fatal=type==='win'||p.hp===0;
+    fx.push({x:p.x,y:p.y,age:0,type,fatal});
+    if(type==='star') {
+      const hz=[0,660,830,990][count];
+      tone(hz,hz*1.06,.22);
+    } else {
+      const a=sounds[fatal?1:0];
+      a.volume=volume*(type==='win'?.45:.75);
+      if(volume) { a.currentTime=0; a.play().catch(()=>{}); }
+      if(type==='win') [523,659,784,1047].forEach((hz,i)=>tone(hz,hz,.47,.14*i+.1));
+    }
+  }
+  function frozen() { return home||paused||!!document.querySelector('dialog[open]'); }
+  function showGame() {
+    $('app').className=home?'home':game?'orbit':'duel';
+    $('home').hidden=!home;
+    for(const id of ['controls','roster','banner']) $(id).hidden=home||!!game;
+    for(const id of ['mission','flight']) $(id).hidden=home||!game;
+    $('pause').hidden=$('menu').hidden=home;
+    $('pause').textContent=paused?'继续':'暂停';
+    $('continue').hidden=!world&&!game;
+    $('continue').textContent=game?'继续闯关':'继续对局';
+    $('status').textContent=game?'星环突围':'回合对战';
+    $('stars').textContent='★ '+scores.reduce((a,b)=>a+b,0)+'/'+levels.length*3;
+    $('board').setAttribute('aria-label',game?'星环突围，拖动青色圆点调整弹道':'函数导弹坐标战场');
+    $('overlay').hidden=home||(!paused&&state!=='over');
+    if(!$('overlay').hidden) {
+      const winner=world?.players.find(p=>p.hp>0);
+      const last=game?.index===levels.length-1;
+      $('overlay-title').textContent=paused?'已暂停':game?(last?'星环突围成功':'护盾击破！'):winner?winner.name+' 获胜':'对局结束';
+      $('medals').hidden=paused||!game;
+      if(!$('medals').hidden) {
+        $('medals').replaceChildren(...[1,2,3].map(i=>{
+          const star=document.createElement('span');
+          star.className=game.score>=i?'won':'';
+          star.textContent='★';
+          return star;
+        }));
+        $('medals').setAttribute('aria-label','获得 '+game.score+' 颗星');
+      }
+      $('overlay-text').textContent=!paused&&game?
+        '第 '+game.attempts+' 发命中 · 最佳 '+scores[game.index]+' 星':'';
+      $('resume').hidden=!paused;
+      $('restart').hidden=paused||!!game;
+      $('retry').hidden=$('next').hidden=paused||!game;
+      $('next').textContent=last?'返回选关':'下一关 ➜';
+    }
+    if(game) flightUI();
+  }
+  function toMenu() {
+    home=true;dragging=null;showGame();
+  }
+  function pause() {
+    if(home||state==='over') return;
+    paused=!paused;dragging=null;showGame();
+  }
+  function enter() {
+    home=paused=false;state='input';dragging=pointer=target=null;
+    fx=[];mode='shoot';acc=0;showGame();
+  }
+
+  // Local battle
+  function message(text,error=false) {
+    $('message').textContent=text;
+    $('message').classList.toggle('error',error);
+  }
+  function current() { return world?.players[index]; }
+  function updatePreview() {
+    preview=null;
+    if(!world||state!=='input'||current().ai) return;
+    try {
+      preview=M.parse($('formula').value,current());
+      message(target?'拖动弧度绕开掩体，点击战场可换目标':preview.display());
+    } catch(e) {message(e.message,true);}
+  }
+  function clearAim() {
+    target=null;
+    $('bend-label').hidden=true;$('bend').disabled=false;
+    $('bend').value=0;
+    $('samples').hidden=false;
+  }
+  function aim() {
+    if(!target||frozen()||state!=='input') return;
+    const p=current();
+    // The additional term vanishes at both ends and raises the midpoint by bend.
+    const n=v=>Number(v.toFixed(8));
+    const slope=n((target.y-p.y)/(target.x-p.x));
+    const k=n(-4*Number($('bend').value)/(target.x-p.x)**2);
+    $('formula').value=slope+'*x'+(k===0?'':' + ('+k+')*(x-('+n(p.x)+'))*(x-('+n(target.x)+'))');
+    $('bend-label').hidden=false;$('samples').hidden=true;
+    updatePreview();
+  }
+  function roster() {
+    $('roster').replaceChildren(...world.players.map((p,i)=>{
+      const el=document.createElement('span');
+      el.className='player'+(i===index?' active':'')+(p.hp<=0?' dead':'');
+      el.style.setProperty('--player',p.color);
+      el.textContent=p.name+' '+'●'.repeat(p.hp)+'○'.repeat(3-p.hp);
+      return el;
+    }));
+  }
+  function begin() {
+    state='input';mode='shoot';remaining=60000;aiWait=650;preview=null;
+    bullets=[];pointer=null;acc=0;clearAim();
+    $('formula').value='';$('mode').textContent='移动';
+    const p=current();
+    $('turn').textContent=p.name+' 的回合';
+    $('formula').disabled=$('fire').disabled=$('examples').disabled=p.ai;
+    $('mode').disabled=p.ai||p.moved;
+    message(p.ai?'AI 正在选择弹道…':p.moved?'本回合必须射击':'点击战场瞄准，或输入函数');
+    roster();
+    if(!p.ai&&!home&&!matchMedia('(pointer:coarse)').matches) $('formula').focus();
+  }
+  function next() {
+    if(!world) return;
+    if(world.players.filter(p=>p.hp>0).length<=1) {
+      state='over';preview=null;roster();showGame();return;
+    }
+    do {index=(index+1)%world.players.length;} while(current().hp<=0);
+    begin();
+  }
+  function shoot(raw) {
+    if(!world||frozen()||state!=='input') return;
+    try {
+      const curve=M.parse(raw,current());
+      current().moved=false;preview=curve;clearAim();
+      bullets=[M.bullet(curve,current(),1),M.bullet(curve,current(),-1)];
+      state='firing';
+      $('banner').textContent=current().name+'　'+curve.display();
+      $('formula').disabled=$('fire').disabled=$('mode').disabled=$('examples').disabled=true;
+      message('导弹飞行中');
+      if(!current().ai) tone(180,780,.3);
+    } catch(e) { message(e.message,true); }
+  }
+  function move(p) {
+    if(!M.valid(world,p,current())||current().moved) return;
+    Object.assign(current(),p,{moved:true});
+    $('banner').textContent=current().name+' 已移动';
+    next();
+  }
+  function start() {
+    const h=Number($('humans').value),a=Number($('ais').value);
+    if(!Number.isInteger(h)||!Number.isInteger(a)||h<0||a<0||h+a<2||h+a>8) {
+      $('setup-error').textContent='真人与 AI 总数须为 2–8 人';return;
+    }
+    save();level=$('difficulty').value;
+    world=M.spawn(h,a);game=null;index=0;
+    $('setup-error').textContent=$('banner').textContent='';
+    enter();begin();
+  }
+  function toggleMode() {
+    if(frozen()||!world||state!=='input'||current().ai||current().moved) return;
+    mode=mode==='shoot'?'move':'shoot';
+    $('mode').textContent=mode==='move'?'取消移动':'移动';
+    $('formula').disabled=$('fire').disabled=$('examples').disabled=$('bend').disabled=mode==='move';
+    message(mode==='move'?'点击战场中的合法位置，移动后结束回合':'输入函数后发射');
+    if(mode==='shoot'&&$('formula').value) updatePreview();
+  }
+  function battleFrame(dt) {
+    if(state==='input') {
+      const p=current();
+      if(p.ai) {
+        aiWait-=dt;
+        if(aiWait<=0) {
+          const action=M.choose(world,p,level);
+          action.type==='move'?move(action.point):shoot(action.raw);
+        }
+      } else {
+        remaining-=dt;
+        if(remaining<=0) {
+          try {M.parse($('formula').value,p);shoot($('formula').value);}
+          catch {next();}
+        }
+      }
+    } else if(state==='firing') {
+      acc+=dt;
+      while(acc>=1000/60&&state==='firing') {
+        acc-=1000/60;
+        for(let i=0;i<2;i++) for(const b of bullets) M.advance(b,world,p=>{effect('hit',p);roster();},p=>effect('rock',p));
+        if(bullets.every(b=>!b.alive)) next();
+      }
+    }
+    const time=state==='input'&&!current().ai?Math.ceil(remaining/1000)+' 秒':'';
+    if($('timer').textContent!==time) $('timer').textContent=time;
+  }
+
+  // Single-player orbit
+  function stars(n) {return '★'.repeat(n)+'☆'.repeat(3-n);}
+  function openMap() {
+    $('map').replaceChildren(...levels.map((l,i)=>{
+      const b=document.createElement('button'),rating=document.createElement('b');
+      b.disabled=i>0&&!scores[i-1];
+      b.textContent=(i+1)+' '+l.name;
+      rating.textContent=b.disabled?'未解锁':stars(scores[i]);
+      b.append(rating);
+      b.onclick=()=>{$('map-dialog').close();startLevel(i);};
+      return b;
+    }));
+    $('map-dialog').showModal();
+  }
+  function startLevel(i) {
+    world=null;game=Orbit.create(i);
+    Orbit.plan(game);
+    $('mission-no').textContent=(i+1)+' / '+levels.length;
+    $('mission-name').textContent=game.level.name;
+    $('objective').textContent='一发收集 '+game.level.required+' 颗星，击穿护盾';
+    $('handles').replaceChildren(...game.handles.map((y,i)=>{
+      const label=document.createElement('label'), slider=document.createElement('input');
+      label.textContent=game.handles.length===1?'高度':(i+1)+' 号';
+      slider.type='range';slider.min=-10;slider.max=10;slider.step=.1;slider.value=y;
+      slider.oninput=()=>adjust(i,Number(slider.value));
+      slider.onfocus=()=>{game.selected=i;};
+      label.append(slider);
+      return label;
+    }));
+    enter();
+  }
+  function flightUI() {
+    const {plan,level,result,shot}=game;
+    const ready=state==='input'&&!frozen();
+    $('launch').disabled=!ready;
+    $('reset').disabled=state!=='input'||frozen();
+    $('handles').querySelectorAll('input').forEach((slider,i)=>{
+      slider.value=game.handles[i];slider.disabled=!ready;
+    });
+    const n=shot?shot.stars:plan.pickups.length;
+    $('mission-stars').textContent=stars(n);
+    let hint;
+    if(shot) hint='导弹飞行中…';
+    else if(result==='win') hint='命中！';
+    else if(result) hint=result;
+    else if(plan.blocked==='edge') hint='弹道越界，调低弯曲幅度';
+    else if(plan.blocked) hint='前方有陨石，炸碎它或绕过去';
+    else if(n>=level.required) hint=n===3?'三星就绪，发射！':'能击穿护盾了，还可以再多拿星星';
+    else hint=game.index===0?'向上拖动青色圆点，让弹道穿过星星':'调整青色圆点，弹道还差 '+(level.required-n)+' 颗星';
+    $('flight-hint').textContent=hint;
+  }
+  function adjust(i,y) {
+    if(!game||frozen()||state!=='input'||!Number.isFinite(y)) return;
+    game.selected=i;game.adjusted=true;game.result=null;
+    game.handles[i]=Math.round(Math.min(10,Math.max(-10,y))*10)/10;
+    Orbit.plan(game);
+    flightUI();
+  }
+  function launch() {
+    if(!game||frozen()||state!=='input') return;
+    dragging=null;state='firing';Orbit.launch(game);
+    tone(120,910,.42);
+    flightUI();
+  }
+  function flightFrame(dt) {
+    if(state==='firing') {
+      const before=game.shot.stars;
+      Orbit.tick(game,dt/1000,effect);
+      if(!game.shot) {
+        const win=game.result==='win';
+        state=win?'celebrate':'input';
+        if(win) {
+          scores[game.index]=Math.max(scores[game.index],game.score);
+          store(progressKey,scores);acc=0;
+        } else Orbit.plan(game);
+        flightUI();
+      } else if(game.shot.stars!==before) flightUI();
+    } else if(state==='celebrate'&&(acc+=dt)>700) {
+      state='over';showGame();
+    }
+  }
+
+  $('setup').onsubmit=e=>{e.preventDefault();start();};
+  $('restart').onclick=start;
+  $('continue').onclick=()=>{home=paused=false;showGame();};
+  $('menu').onclick=toMenu;
+  $('pause').onclick=$('resume').onclick=pause;
+  $('formula').oninput=()=>{clearAim();updatePreview();};
+  $('fire').onclick=()=>shoot($('formula').value);
+  $('mode').onclick=toggleMode;
+  $('bend').oninput=aim;
+  $('examples').onchange=()=>{
+    if($('examples').value) {
+      clearAim();$('formula').value=$('examples').value;
+      updatePreview();$('formula').focus();$('examples').value='';
+    }
+  };
+  for(const id of ['settings','help']) $(id).onclick=()=>{dragging=null;$(id+'-dialog').showModal();};
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  for(const id of [...setup,'coords','volume']) $(id).addEventListener('change',save);
+  $('campaign').onclick=()=>{
+    const i=scores.indexOf(0);
+    if(i===-1) openMap();else startLevel(i);
+  };
+  $('levels').onclick=openMap;
+  $('launch').onclick=launch;
+  $('reset').onclick=$('retry').onclick=()=>startLevel(game.index);
+  $('next').onclick=()=>{
+    if(game.index===levels.length-1) {toMenu();openMap();}
+    else startLevel(game.index+1);
+  };
+
+  function position(e) {
+    const r=$('board').getBoundingClientRect();
+    return (game?Space:V).from(e.clientX-r.left,e.clientY-r.top);
+  }
+  $('board').onpointermove=e=>{
+    if(frozen()||state!=='input') return;
+    if(game) {
+      if(dragging===e.pointerId) adjust(game.selected,position(e).y);
+    } else if(mode==='move') {
+      pointer=position(e);
+      pointer.valid=M.valid(world,pointer,current());
+    }
+  };
+  $('board').onpointerdown=e=>{
+    if(frozen()||state!=='input'||!e.isPrimary||e.button!==0) return;
+    const p=position(e);
+    if(game) {
+      const anchors=game.plan.anchors;
+      const nearest=anchors.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b);
+      dragging=e.pointerId;
+      $('board').setPointerCapture(dragging);
+      adjust(anchors.indexOf(nearest),p.y);
+    } else if(!current().ai) {
+      if(mode==='move') {
+        if(M.valid(world,p,current())) move(p);
+        else message('此处不能移动，须在边界内、避开掩体并远离玩家',true);
+      } else if(Math.abs(p.x)<=24&&Math.abs(p.y)<=15) {
+        const enemy=world.players.find(q=>q!==current()&&q.hp>0&&Math.hypot(q.x-p.x,q.y-p.y)<.85);
+        const aimPoint=enemy||p;
+        if(Math.abs(aimPoint.x-current().x)<.001) {
+          message('请在发射点左侧或右侧选择目标',true);return;
+        }
+        target=aimPoint;aim();
+      }
+    }
+  };
+  $('board').onlostpointercapture=()=>{dragging=null;};
+  document.addEventListener('keydown',e=>{
+    if(document.querySelector('dialog[open]')||home) return;
+    const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if(e.key==='Escape') {e.preventDefault();toMenu();return;}
+    if(typing&&e.target===$('formula')) {
+      if(e.key==='Enter') {e.preventDefault();$('fire').click();}
+      return;
+    }
+    const key=e.key.toLowerCase();
+    if(key==='p') {e.preventDefault();pause();return;}
+    if(paused) return;
+    if(key==='r'&&state==='over') {game?startLevel(game.index):start();return;}
+    if(game&&state==='input') {
+      if(key===' '&&!e.target.closest('button')) {e.preventDefault();launch();}
+      if(typing||!key.startsWith('arrow')) return;
+      e.preventDefault();
+      const n=game.handles.length;
+      if(key==='arrowleft'||key==='arrowright') game.selected=(game.selected+(key==='arrowleft'?-1:1)+n)%n;
+      else adjust(game.selected,game.handles[game.selected]+(key==='arrowup'?.3:-.3));
+    }
+  });
+
+  let last=performance.now();
+  function frame(now) {
+    const dt=Math.min(100,now-last);last=now;
+    if(!frozen()) {
+      clock+=dt;
+      fx=fx.filter(f=>(f.age+=dt)<650);
+      if(game) flightFrame(dt); else battleFrame(dt);
+    }
+    if(home) Space.menu(reduce.matches?0:now);
+    else if(game) Space.draw(game,reduce.matches?0:clock,fx);
+    else V.draw(world,preview,bullets,showCoords,mode==='move'?pointer:null,fx,target,current(),reduce.matches?0:clock);
+    requestAnimationFrame(frame);
+  }
+  showGame();requestAnimationFrame(frame);
+  window.MissileApp={
+    get world(){return world;}, get state(){return state;}, get remaining(){return remaining;},
+    get home(){return home;}, get paused(){return paused;}, get current(){return current();},
+    get game(){return game;},start,shoot,next,toMenu,pause,move
+  };
+})();

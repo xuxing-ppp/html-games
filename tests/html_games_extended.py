@@ -9,6 +9,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':1280,'height':720})
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto((ROOT/'game_of_life/index.html').as_uri(),wait_until='networkidle')
+ page.locator('#lab-open').click()
  page.locator('#cols').fill('10000');page.locator('#rows').fill('10000');page.locator('#logistic').click();page.locator('button[type=submit]').click();page.wait_for_function('LifeApp.config?.rows===10000',timeout=30000)
  # Even while full-map overview is computing, the controls remain usable.
  t=time.monotonic();page.locator('#menu').click();assert time.monotonic()-t<2
@@ -21,7 +22,7 @@ with sync_playwright() as p:
  fallback=b.new_page(viewport={'width':960,'height':540})
  fallback.on('pageerror',lambda e:errors.append(str(e)))
  fallback.add_init_script("window.Worker=function(){throw new Error('worker unavailable')};Object.defineProperty(window,'localStorage',{get(){throw new Error('storage unavailable')}})")
- fallback.goto((ROOT/'game_of_life/index.html').as_uri(),wait_until='networkidle');fallback.locator('button[type=submit]').click();fallback.wait_for_function('!!LifeApp.config')
+ fallback.goto((ROOT/'game_of_life/index.html').as_uri(),wait_until='networkidle');fallback.locator('#lab-open').click();fallback.locator('button[type=submit]').click();fallback.wait_for_function('!!LifeApp.config')
  fallback.locator('#step').click();fallback.wait_for_function('LifeApp.generation===1')
  fallback.evaluate("LifeApp.engine.postMessage({type:'init',config:LifeApp.config,snapshot:{format:'life-lab',version:1,generation:0,speed:12,runs:[[2,2400]]}})")
  fallback.wait_for_function("document.querySelector('#notice').textContent.includes('数据无效')")

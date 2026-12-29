@@ -80,7 +80,8 @@
   function applyDamage(b, dmg){
     if (!b.alive) return false;
     dmg*=b.dashTime>0?.45:1; b.hp -= dmg; b.flashTimer = 0.12;
-    W.Effects.hit(b.pos.x, b.pos.y, W.Config.TEAM_COLORS[b.team].main);
+    W.Effects.hit(b.pos.x,b.pos.y,W.Config.TEAM_COLORS[b.team].main);
+    W.Sound?.cue('strike');
     if (b.hp <= 0){ b.hp = 0; return true; }
     return false;
   }
@@ -167,6 +168,7 @@
           const momentum=W.Util.clamp(.7+contactSpeed/240,.7,1.45);
           const atk = cfg.attack * (u.attackMult || 1)*momentum;                        // 狂战士rage攻击加成
           const died = applyDamage(t, atk * mult);
+          W.Effects.slash(u.pos.x,u.pos.y,Math.atan2(-hy,-hx),'#fff5ca');
           applyImpulse(t, nx*cfg.knockback*momentum, ny*cfg.knockback*momentum);
           applyImpulse(u,-nx*cfg.knockback*.18,-ny*cfg.knockback*.18);
           if (died) kill(t);
@@ -238,7 +240,7 @@
             a.vel.vx -= jn*nx*t/a.mass; a.vel.vy -= jn*ny*t/a.mass;           // 本体被推一点
             b.vel.vx += jn*nx*t/b.mass; b.vel.vy += jn*ny*t/b.mass;
             const sep=1.5; a.pos.x-=nx*sep; a.pos.y-=ny*sep; b.pos.x+=nx*sep; b.pos.y+=ny*sep;
-            W.Effects.hit(P.x, P.y, '#ffffff');                                // 拼刀火花
+            W.Sound?.cue('clash');W.Effects.hit(P.x, P.y, '#fff9ab');                                // 拼刀火花
           }
         }
       }
@@ -258,6 +260,7 @@
     weaponCollide(dt);
     weaponVsWeapon();                                      // 武器拼刀(弹开摆动)
     const corpses = W.Game.state.corpses;
+    for(let i=corpses.length-1;i>=0;i--)if((corpses[i].fade-=dt)<=0)corpses.splice(i,1);
     let w = 0;
     for (let i=0;i<units.length;i++){
       const b = units[i];

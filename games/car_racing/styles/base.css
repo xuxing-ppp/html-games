@@ -10,34 +10,6 @@
 
   /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-  .panel { background: var(--panel); border: 3px solid rgba(255,255,255,0.25);
-    border-radius: 14px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.3); backdrop-filter: blur(3px); }
-  .sidepanel { position: absolute; top: 14px; min-width: 130px; }
-  #p1panel { left: 14px; border-left: 6px solid #ff5252; }
-  #p2panel { right: 14px; border-right: 6px solid #4d9bff; display: none; }
-  #hud.mode-2p #p2panel { display: block; }
-  .plabel { font-size: 12px; font-weight: 900; letter-spacing: 2px; opacity: .8; }
-  .lap { font-size: 26px; font-weight: 900; line-height: 1; text-shadow: 2px 2px 0 #0008; }
-  .pos { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 4px; text-shadow: 2px 2px 0 #0008; }
-  .time { font-size: 13px; opacity: 0.9; margin-top: 3px; font-variant-numeric: tabular-nums; }
-
-  #minimapWrap { position: absolute; top: 14px; right: 14px; }
-  #hud.mode-2p #minimapWrap { left: 50%; right: auto; transform: translateX(-50%); top: 10px; }
-  #minimapWrap canvas { background: rgba(20,40,20,0.55); border-radius: 12px; border: 3px solid rgba(255,255,255,0.25); }
-
-  .bottombar { position: absolute; bottom: 16px; display: flex; align-items: center; gap: 12px; }
-  #p1bottom { left: 50%; transform: translateX(-50%); }
-  #hud.mode-2p #p1bottom { left: 18px; transform: none; }
-  #p2bottom { right: 18px; display: none; }
-  #hud.mode-2p #p2bottom { display: flex; }
-  .itemSlot { width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px;
-    background: var(--panel); border: 3px solid var(--accent); border-radius: 14px; }
-  .itemSlot.empty { opacity: 0.35; }
-  .meters { width: 180px; }
-  .barLabel { font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: 0.85; }
-  .barWrap { height: 14px; background: rgba(0,0,0,0.4); border-radius: 8px; overflow: hidden; margin-top: 4px; border: 2px solid rgba(255,255,255,0.2); }
-  .bar { height: 100%; width: 0%; background: linear-gradient(90deg,#3fb3ff,#ffd23f,#ff4d6d); }
-
   /* ---------- Overlays ---------- */
   .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
     background: radial-gradient(circle at 50% 35%, rgba(20,30,60,0.55), rgba(10,12,25,0.85)); }

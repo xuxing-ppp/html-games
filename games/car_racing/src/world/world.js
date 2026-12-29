@@ -3,6 +3,7 @@ import { CFG, GAME } from '../config.js';
 import { THEMES, TRACKS } from './tracks.js';
 import { M } from './kart.js';
 import { buildCourse, sampleRoute, roadPoint, roadQuaternion, hasSurface } from './course.js';
+import {skyDome,borders,cornerSigns,coast,roadside} from './scenery.js';
 export const N = 500;
 export function createWorld({ scene, ground, sunDisc, makeClouds, trackGroup, decorGroup, clearGenerated, makePalm, makeBuilding, addTrackDetails }) {
 
@@ -29,13 +30,16 @@ function buildRibbon(inner, outer, color, height = .02, route = course.main) {
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide}));m.receiveShadow=true;return m;
 }
-function buildCurbs(offset,side) { return buildRibbon(offset,offset+side*.7,side>0?currentTheme.curbA:currentTheme.curbB,.06); }
 function buildStructures() {
   const concrete=new THREE.MeshLambertMaterial({color:currentTheme.decor==='crystal'?0x353c70:0x8e8c83,flatShading:true});
   const rock=new THREE.MeshLambertMaterial({color:currentTheme.ground,flatShading:true});
   const arrowMat=new THREE.MeshBasicMaterial({color:0xffdc57,side:THREE.DoubleSide});
   const magnetMat=new THREE.MeshBasicMaterial({color:0x65e7ec});
+  const fork=course.routes.shortcut;
+  if(fork)course.main.forkZones=[[fork.entry-6,fork.entry+38],[fork.exit-38,fork.exit+6]];
   for(const route of Object.values(course.routes)) {
+    borders(route,trackGroup,currentTheme);
+    if(route.closed)cornerSigns(route,trackGroup);
     if(route.id!=='main') {
       trackGroup.add(buildRibbon(-route.width,route.width,currentTheme.road,.02,route));
       trackGroup.add(buildRibbon(-route.width,-route.width+.35,0xffdc57,.07,route));
@@ -47,10 +51,6 @@ function buildStructures() {
       if(h>4){
         const column=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.8,h,6),concrete);column.position.set(f.pos.x,h/2-1,f.pos.z);decorGroup.add(column);
 
-      }
-      // Low guard rails communicate the road boundary without hiding scenery.
-      for(const side of [-1,1]){
-        const rail=new THREE.Mesh(new THREE.BoxGeometry(.35,.65,9),concrete);rail.position.copy(roadPoint(f,side*(route.width+.6),.55));rail.quaternion.copy(roadQuaternion(f));trackGroup.add(rail);
       }
     }
     for(const jump of route.jumps) {
@@ -64,7 +64,7 @@ function buildStructures() {
   }
   // Continuous earth banks support ground routes; flyovers keep open space
   // underneath so their lower deck remains visible and traversable.
-  if(![6,9].includes(course.index)){
+  if(![6,8,9].includes(course.index)){
     const vertices=[];
     for(let s=0;s<course.length;s+=6){
       if(course.main.flyover&&s>course.main.flyover.start-40&&s<course.main.flyover.end+40)continue;
@@ -239,32 +239,12 @@ function placeThemeFeatures(theme) {
   }
 }
 
-// 轮胎护栏 (放在赛道边的 y 上)
-function makeTireBarrier(x, y, z, ry) {
-  const g = new THREE.Group();
-  const m = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
-  for (let i = -2; i <= 2; i++) {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.32, 8, 12), m);
-    t.position.set(i * 1.05, 0.55, 0);
-    t.rotation.y = Math.PI / 2;
-    g.add(t);
-  }
-  // 反光带 (红/白)
-  for (let i = -2; i <= 2; i++) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.18),
-      new THREE.MeshLambertMaterial({ color: i % 2 ? 0xd93333 : 0xf5f5f5 }));
-    stripe.position.set(i * 1.05, 0.9, 0.32);
-    g.add(stripe);
-  }
-  g.position.set(x, y, z); g.rotation.y = ry;
-  return g;
-}
-
 // 看台
 function makeGrandstand(x, z, ry) {
   const g = new THREE.Group();
   const frame = new THREE.MeshLambertMaterial({ color: 0x6a6a78 });
-  const seatM = new THREE.MeshLambertMaterial({ color: 0x3a78d8 });
+  const seatM = new THREE.MeshLambertMaterial({ color: 0x345078 });
+  g.add(M(new THREE.BoxGeometry(16,14,7),frame,0,-6,.4));
   // 顶
   const roof = M(new THREE.BoxGeometry(16, 0.6, 6), frame, 0, 8, 0);
   g.add(roof);
@@ -304,18 +284,20 @@ function makeStartGate() {
   }
   // 横梁
   const beam = M(new THREE.BoxGeometry(CFG.ROAD_HALF * 2 + 3, 2.4, 1),
-    new THREE.MeshLambertMaterial({ color: 0xd93333 }), 0, 9.5, 0);
+    new THREE.MeshLambertMaterial({ color: 0x132641 }), 0, 9.5, 0);
   pivot.add(beam);
   // "START" 字
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = '#d93333'; ctx.font = 'bold 96px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('起终点', 256, 64);
-  const tex = new THREE.CanvasTexture(c);
-  const sign = M(new THREE.PlaneGeometry(8, 2),
-    new THREE.MeshBasicMaterial({ map: tex }), 0, 9.5, 0.55);
-  pivot.add(sign);
+  ctx.fillStyle='#10203d';ctx.fillRect(0,0,512,128);
+  ctx.fillStyle='#ffca35';ctx.font='italic 900 78px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('START',256,66);
+  for(let x=0;x<3;x++)for(let y=0;y<4;y++)if((x+y)%2===0){
+    ctx.fillStyle='#fdf5d9';ctx.fillRect(x*31,y*32,31,32);ctx.fillRect(512-(x+1)*31,y*32,31,32);
+  }
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const sign=M(new THREE.PlaneGeometry(14,2.3),new THREE.MeshBasicMaterial({map:tex}),0,9.5,-.56);
+  sign.rotation.y=Math.PI;pivot.add(sign);
   // 拱顶旗子
   const flagColors = [0xffd23f, 0x5ce06b, 0x4d9bff, 0xff5252];
   for (let i = 0; i < 6; i++) {
@@ -369,9 +351,7 @@ function placeBoostPads() {
   const slots = [55, 115, 175, 230, 285, 340, 395, 450];
   const tex = makeBoostPadTexture();
   for (const idx of slots) {
-    const p = clVec[idx], n = perpAt(idx), t = tangentAt(idx);
-    const ry = Math.atan2(t.x, t.z);
-    const rx = -Math.atan2(t.y, Math.sqrt(t.x * t.x + t.z * t.z));
+    const p=clVec[idx], n=perpAt(idx);
     const latOff = ((idx * 7 + GAME.track * 13) % 5 - 2) * 2.25;
     const padX = p.x + n.x * latOff, padZ = p.z + n.z * latOff;
 
@@ -409,9 +389,7 @@ function placeSlowPads() {
   const tex = makeSlowPadTexture();
   for (const idx of slots) {
     if(course.main.jumps.some(j=>Math.abs(j.s-idx/N*course.length)<65))continue;
-    const p = clVec[idx], n = perpAt(idx), t = tangentAt(idx);
-    const ry = Math.atan2(t.x, t.z);
-    const rx = -Math.atan2(t.y, Math.sqrt(t.x * t.x + t.z * t.z));
+    const p=clVec[idx], n=perpAt(idx);
     const latOff = ((idx * 11 + GAME.track * 7) % 5 - 1) * 3.5;
     const padX = p.x + n.x * latOff, padZ = p.z + n.z * latOff;
     const grp = new THREE.Group();
@@ -434,7 +412,7 @@ function buildTrack(idx) {
 
   // 应用主题色
   scene.background = new THREE.Color(currentTheme.sky);
-  scene.fog = new THREE.Fog(currentTheme.fog, currentTheme.fogNear, currentTheme.fogFar);
+  scene.fog = new THREE.Fog(currentTheme.fog, 85, trackDef.theme==='coast'?515:660);
   ground.material.color.setHex(currentTheme.ground);
   sunDisc.material.color.setHex(currentTheme.sun);
   scene.traverse(o => {
@@ -461,15 +439,10 @@ function buildTrack(idx) {
   // 路面 + 路缘
   trackGroup.add(buildRibbon(-CFG.ROAD_HALF - 1.2, CFG.ROAD_HALF + 1.2, 0x2a2a30, -0.7));
   trackGroup.add(buildRibbon(-CFG.ROAD_HALF, CFG.ROAD_HALF, currentTheme.road, 0.02));
-  trackGroup.add(buildCurbs(CFG.ROAD_HALF, +1));
-  trackGroup.add(buildCurbs(-CFG.ROAD_HALF, -1));
-  trackGroup.add(buildRibbon(CFG.ROAD_HALF + 1.2, CFG.ROAD_HALF + 2.0, 0xf2f2f2, 0.03));
-  trackGroup.add(buildRibbon(-CFG.ROAD_HALF - 2.0, -CFG.ROAD_HALF - 1.2, 0xf2f2f2, 0.03));
-
   // 中心虚线
-  for (let i = 0; i < N; i += 14) {
+  for (let i = 0; i < N; i += Math.max(1,Math.round(13*N/course.length))) {
     const p = clVec[i], t = tangentAt(i);
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 2.4), new THREE.MeshLambertMaterial({ color: 0xffe14a }));
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.045, 3.2), new THREE.MeshLambertMaterial({ color: 0xfff8dc }));
     const f=sampleRoute(course.main,i/N*course.length);dash.position.copy(roadPoint(f,0,.08));dash.quaternion.copy(roadQuaternion(f)); trackGroup.add(dash);
   }
 
@@ -481,7 +454,7 @@ function buildTrack(idx) {
   placeSlowPads();
 
   // 远景山脉
-  {
+  if(trackDef.theme!=='coast'){
     const cx = (bbMin.x + bbMax.x) / 2, cz = (bbMin.z + bbMax.z) / 2;
     const range = Math.max(bbMax.x - bbMin.x, bbMax.z - bbMin.z);
     const dist = range * 0.9 + 200;
@@ -501,11 +474,11 @@ function buildTrack(idx) {
   // 看台 (起点两侧, 跟随起跑点高度)
   {
     const p = clVec[0], n = perpAt(0);
-    const dist = CFG.ROAD_HALF + 8;
+    const dist = CFG.ROAD_HALF + 9;
     const baseY = p.y;
-    const gs1 = makeGrandstand(p.x + n.x * dist, p.z + n.z * dist, Math.atan2(tangentAt(0).x, tangentAt(0).z));
+    const gs1 = makeGrandstand(p.x + n.x * dist, p.z + n.z * dist, Math.atan2(tangentAt(0).x, tangentAt(0).z)+Math.PI/2);
     gs1.position.y = baseY; decorGroup.add(gs1);
-    const gs2 = makeGrandstand(p.x - n.x * dist, p.z - n.z * dist, Math.atan2(tangentAt(0).x, tangentAt(0).z) + Math.PI);
+    const gs2 = makeGrandstand(p.x - n.x * dist, p.z - n.z * dist, Math.atan2(tangentAt(0).x, tangentAt(0).z)+Math.PI/2 + Math.PI);
     gs2.position.y = baseY; decorGroup.add(gs2);
   }
 
@@ -521,7 +494,7 @@ function buildTrack(idx) {
     decorGroup.add(dec);
   };
   let placed = 0, tries = 0;
-  const target = currentTheme.decor === 'city' ? 65 : GAME.track >= 8 ? 145 : 260;
+  const target = currentTheme.decor==='palm' ? 0 : currentTheme.decor === 'city' ? 65 : GAME.track >= 8 ? 145 : 260;
   while (placed < target && tries < 9000) {
     tries++;
     // 1/3 概率放一簇 (森林感)
@@ -549,7 +522,12 @@ function buildTrack(idx) {
     }
   }
   // 主题地面特色 (水池/熔岩池/能量池/冰湖)
-  placeThemeFeatures(currentTheme);
+  if(trackDef.theme==='coast')coast(decorGroup,makePalm);
+  else {
+    if(trackDef.theme!=='city')roadside(course,decorGroup,currentTheme,makeDecor);
+    placeThemeFeatures(currentTheme);
+  }
+  decorGroup.add(skyDome(currentTheme));
 
   addTrackDetails(trackDef);
   batchStaticGeometry(trackGroup);batchStaticGeometry(decorGroup);

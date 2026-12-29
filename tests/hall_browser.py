@@ -127,6 +127,7 @@ try:
         elif game=='function_missel':
           page.locator('button[type=submit]').click();page.locator('#formula').fill('sin(x)');page.locator('#pause').click();page.locator('#resume').click()
         elif game=='game_of_life':
+          page.locator('#lab-open').click()
           page.locator('button[type=submit]').click();page.wait_for_function('!!LifeApp.config');page.locator('#step').click();page.wait_for_function('LifeApp.generation===1')
         elif game=='ming_magistrate':
           page.get_by_role('button',name='开始游戏',exact=True).click();page.locator('.story-stage').wait_for(state='visible')
