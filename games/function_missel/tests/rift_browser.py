@@ -75,6 +75,8 @@ with sync_playwright() as pw:
             page.clock.run_for(3000)
             assert not errors, errors
         assert page.evaluate('MissileApp.game.score')==3, i
+        if i==2:
+            assert '裂隙前哨已通过' in page.inner_text('#overlay-title')
         click('#next')
     # Free selection never skips the earlier story or claims the full ending.
     assert page.evaluate('!MissileApp.game.rift && MissileApp.game.index===0')

@@ -26,7 +26,7 @@ try:
   for prefix in ['/', '/Games/']:
    context=browser.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce');page=context.new_page();errors=[];missing=[]
    page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:missing.append(r.url) if r.status>=400 else None)
-   page.goto(BASE+prefix+'games/ball_arena/',wait_until='networkidle');assert page.locator('#home').is_visible();assert page.locator('#version').inner_text()=='v1.3.0';assert page.locator('.hall-link').count()==0
+   page.goto(BASE+prefix+'games/ball_arena/',wait_until='networkidle');assert page.locator('#home').is_visible();assert page.locator('#version').inner_text()=='v'+page.evaluate('GAME_VERSION');assert page.locator('.hall-link').count()==0
    for w,h in SIZES:
     page.set_viewport_size({'width':w,'height':h});fit(page,['#home-duel','.home-arena','.home-ticket','#home-play','#home-studio','#home-club','#home-free','#home-tournament','#version','#help','#sound']);assert page.evaluate("(()=>{const e=document.querySelector('.home-arena');return Math.abs(e.clientWidth-e.clientHeight)<2})()");snap(page,f'home-{prefix.strip("/") or "root"}-{w}x{h}')
    # Start the featured duel, restore the exact paused session, then keep its winner.
@@ -50,11 +50,16 @@ try:
    settle(page,1)
    for w,h in [(844,390),(390,844)]:
     page.set_viewport_size({'width':w,'height':h});fit(page,['#defend','#edit-result','#reverse-result','#rematch']);snap(page,'duel-end-'+str(w))
+   opponent=page.inner_text('#defend')
+   page.click('#replay-result');page.click('#pause');settle(page,1)
+   assert page.is_visible('#defend') and page.inner_text('#defend')==opponent
+   assert page.evaluate('ArenaApp.series.scores')==[0,1]
    page.click('#challenge-champion')
    page.wait_for_function("ArenaStudio.trial?.sim.session.steps>3")
    assert page.input_value('#forge-opponent')==pair[1]
    page.click('#home-back')
    assert page.is_visible('#result') and page.evaluate('ArenaApp.seed')==seed
+   assert page.evaluate('ArenaApp.settled && ArenaApp.session !== null') and page.inner_text('#defend')==opponent
    page.click('#defend');page.click('#pause')
    newpair=page.evaluate('ArenaApp.engine.game.teams.map(team=>team.balls[0].id)')
    assert newpair[1]==pair[1] and newpair[0] not in pair
@@ -71,6 +76,10 @@ try:
     page.click('#home-play')
     page.evaluate('ArenaApp.advanceSteps(14400)')
     assert page.is_visible('#result') and page.inner_text('#result-subtitle')
+    report=page.inner_text('#result')
+    page.click('#replay-result');page.evaluate('ArenaApp.advanceSteps(14400)')
+    page.keyboard.press('Escape');page.click('#battle-note')
+    assert page.inner_text('#result')==report and page.evaluate('ArenaApp.series.history.length')==1
     for w,h in SIZES:
      page.set_viewport_size({'width':w,'height':h})
      fit(page,['#result-subtitle','#defend','#challenge-champion','#edit-result','#reverse-result','#rematch'])
@@ -92,7 +101,12 @@ try:
    page.set_viewport_size({'width':1440,'height':900});page.click('#tournament-play');page.click('#pause');page.evaluate('ArenaApp.advanceSteps(30)');firstseed=page.evaluate('ArenaApp.seed');steps=page.evaluate('ArenaApp.session.steps')
    assert page.evaluate('[ArenaApp.engine.arena.width,ArenaApp.engine.arena.height]')==[340,180]
    page.click('#back');assert page.locator('#tournament').is_visible();assert page.locator('#tournament-play').inner_text()=='继续当前比赛 ↗';page.wait_for_timeout(80);assert page.evaluate('ArenaApp.session.steps')==steps
-   page.click('#home-back');assert page.locator('#home-continue-tournament').is_visible();page.click('#home-continue-tournament');page.click('#tournament-play');page.click('#pause');assert page.evaluate('ArenaApp.seed')==firstseed
+   page.click('#home-back');assert page.locator('#home-continue-tournament').is_visible()
+   page.click('#home-free');page.click('#home-back');page.click('#home-continue-tournament')
+   assert page.inner_text('#tournament-play')=='继续当前比赛 ↗'
+   assert page.evaluate('ArenaApp.paused && ArenaApp.session.steps')==steps
+   page.click('#tournament-play');page.click('#pause')
+   assert page.evaluate('ArenaApp.seed')==firstseed and page.evaluate('ArenaApp.session.steps')>=steps
    page.reload(wait_until='networkidle');page.click('#home-continue-tournament');page.click('#tournament-play');page.click('#pause');assert page.evaluate('ArenaApp.seed')==firstseed;assert page.evaluate('ArenaApp.session.steps')<30
    assert page.evaluate('[ArenaApp.engine.arena.width,ArenaApp.engine.arena.height]')==[340,180]
    settle(page);assert played(page)==1;page.click('#edit-result');page.click('[data-tournament-match="r0-m0"]');page.click('#tournament-detail-watch');page.click('#pause');settle(page);assert played(page)==1;page.click('#edit-result')

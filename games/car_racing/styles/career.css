@@ -118,6 +118,7 @@
 .quick-grid #setupOpen:hover {background:var(--blue)}
 .quick-grid .trackBtn b {font-size:clamp(21px,3.3vh,32px)}
 .quick-grid .launch-row>div:not(.quick-keys) {display:none}
+.quick-grid:has(button:focus:not(#startBtn)) #quickKeys span {display:none}
 .quick-grid #startBtn {padding-inline:clamp(20px,6vw,100px);font-size:clamp(24px,3.8vh,40px)}
 #advancedSettings {margin:12px auto;text-align:left}
 #advancedSettings summary {color:#ffda6d;font-weight:800;cursor:pointer;padding:8px 12px}

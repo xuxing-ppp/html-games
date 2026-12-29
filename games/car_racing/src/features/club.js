@@ -4,7 +4,7 @@ import { THEMES, TRACKS, TAU } from '../world/tracks.js';
 import { M } from '../world/kart.js';
 import { sampleRoute, roadPoint, roadQuaternion, projectRoute } from '../world/course.js';
 import { driftTier } from '../world/driving.js';
-import { MODELS, CUPS, loadProfile, scoreStage, series, pendingCup } from './career.js';
+import { MODELS, CUPS, loadProfile, driftKey, scoreStage, series, pendingCup } from './career.js';
 import { showroom } from './showroom.js';
 
 export function createClub(ctx) {
@@ -108,7 +108,7 @@ function buildLobby() {
     const trackTab=document.querySelector('.setup-tabs [data-page="track"]');
     trackTab.click();
     refreshBriefing();
-    (open?trackTab:$('setupOpen')).focus();
+    (open?trackTab:$('startBtn')).focus({preventScroll:true});
   }
   $('setupOpen').onclick=()=>setup(true);
   $('setupClose').onclick=()=>setup(false);
@@ -134,6 +134,7 @@ function buildLobby() {
   const chooseTrack = step => {
     const index = (order.indexOf(GAME.track) + step + order.length) % order.length;
     document.querySelector(`[data-track="${order[index]}"]`).click();
+    if($('menu').classList.contains('quick-grid'))$('startBtn').focus({preventScroll:true});
   };
   $('trackPrev').onclick=()=>chooseTrack(-1); $('trackNext').onclick=()=>chooseTrack(1);
   $('trackPagination').innerHTML=order.map((id,i)=>`<button data-track-jump="${id}" aria-label="赛道 ${i+1}">${String(i+1).padStart(2,'0')}</button>`).join('');
@@ -166,6 +167,7 @@ function refreshTrackInfo() {
   $('trackInfo').textContent=`${(length/1000).toFixed(1)} km · ${t.feature}`;refreshRecord();
 }
 function recordKey(){
+  if(GAME.event==='drift')return driftKey(GAME.track,GAME.car,GAME.weather,profile.model,profile.part);
   const key=GAME.event==='time'?`arcade-v4:${GAME.track}:time:${GAME.car}:${GAME.mode}`:
     `arcade-v4:${GAME.track}:${GAME.event}:${GAME.car}:${GAME.weather}:${SETTINGS.diff}:${GAME.event==='cup'?1:SETTINGS.laps}`;
   const variant=profile.model||profile.part||(GAME.event==='time'&&GAME.weather);
@@ -196,7 +198,8 @@ function refreshBriefing(){
   $('guideKeys').textContent=keys+(duo?'\n↑ / W 加速，↓ / S 刹车。':'\n也可用 WASD 驾驶'+(items?'，Enter 使用道具。':'。'));
   $('guideSpeed').textContent=(CFG.driftMinSpeed*3.6).toFixed(1)+' km/h';
   if($('showroom').hidden){
-    $('quickKeys').textContent=quick&&!duo?'按住 ↑ 加速　← → 转向　回车发车':keys;
+    if(quick&&!duo)$('quickKeys').innerHTML='按住 ↑ 加速　← → 转向<span>　回车发车</span>';
+    else $('quickKeys').textContent=keys;
     $('launchLabel').textContent=GAME.event==='cup'&&series(profile,GAME.mode).stage?'继续'+launch:launch;
   }
 }

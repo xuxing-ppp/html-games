@@ -48,10 +48,13 @@ def test_journey(browser, mobile):
     choose('#eco-empty')
     choose('#eco-accept')
     choose('#eco-pause')
+    choose('#go-home')
+    choose('#title-river')
     choose('[data-pick="plot"]')
     choose('#eco-picker button:first-child')
     choose('#eco-map')
     world = json.loads(page.evaluate('localStorage.getItem("life-habitat-v1")'))
+    assert world['plot']['source'] == '苗床'
     assert len(world['patch']['cells']) == 3
     a, b, c = world['patch']['cells']
     assert b == a + 1 and c == b + 1
@@ -99,6 +102,26 @@ def test_journey(browser, mobile):
     page.close()
 
 
+def test_parked_garden(browser):
+    page = browser.new_page(viewport={'width': 1120, 'height': 700})
+    page.set_default_timeout(5000)
+    page.goto(URL, wait_until='networkidle')
+    for selector in ['#title-start', '#field', '#one', '#eco-open', '#eco-world',
+                     '#eco-empty', '#eco-accept', '#eco-pause', '[data-pick="plot"]']:
+        page.click(selector)
+    assert '3 片' in page.inner_text('#eco-picker')
+    for selector in ['#go-home', '#title-start', '#grow', '#go-home', '#title-river']:
+        page.click(selector)
+    assert '4 片' in page.inner_text('#eco-picker')
+    page.click('#eco-picker button:first-child')
+    page.click('#eco-map')
+    world = json.loads(page.evaluate('localStorage.getItem("life-habitat-v1")'))
+    assert world['plot']['source'] == '两岸'
+    tiles = world['patch']['cells']
+    assert [i - tiles[0] for i in tiles] == [0, 2, 6, 8]
+    page.close()
+
+
 def test_guest(browser):
     page=browser.new_page(viewport={'width':1120,'height':700})
     page.goto(URL,wait_until='networkidle')
@@ -128,6 +151,7 @@ def test_guest(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     try:
+        test_parked_garden(browser)
         test_guest(browser)
         test_journey(browser, False)
         test_journey(browser, True)

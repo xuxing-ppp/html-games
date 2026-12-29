@@ -233,6 +233,17 @@ with sync_playwright() as p:
     if name in ['arrival','boats-intro','restitution','trial-intro','qiuniang','hai-meeting','result']:
      contained(page,'[data-advance]');contained(page,'.scene-quick button');assert page.locator('.scene-quick').bounding_box()['y']+page.locator('.scene-quick').bounding_box()['height']<=page.locator('.scene-art').bounding_box()['y']+page.locator('.scene-art').bounding_box()['height']+1
     if name in ['tutorial-compare','tutorial-order','names-match','double-compare','document-order','trial-old']:contained(page,'[data-submit-puzzle]')
+    if name in ['tutorial-compare','double-compare']:
+     assert page.evaluate('''id=> {
+      const reading=document.querySelector('.puzzle-reading'), box=reading.getBoundingClientRect();
+      const rows=i=>[...document.querySelectorAll('[data-pair-side="'+i+'"]')].map(e=>e.getBoundingClientRect());
+      const a=rows(0),b=rows(1);
+      return reading.scrollWidth<=reading.clientWidth+1 && a.length===Ming.puzzles[id].panels[0].fields.length && a.length===b.length && a.every((r,i)=>
+       Math.abs(r.top-b[i].top)<1 && Math.abs(r.bottom-b[i].bottom)<1 &&
+       (id!=='tutorial-compare'||r.bottom<=box.bottom+1));
+     }''',name),(name,w,h,font)
+     sources=page.locator('[data-open-source]').evaluate_all('els=>els.map(e=>e.dataset.openSource)')
+     assert sorted(sources)==page.evaluate('g=>Ming.puzzleSources(g,Ming.puzzles[g.node]).sort()',FIXTURES[name])
     if name=='to-dock':contained(page,'.place-actions .ink-action')
     if name=='autumn-explore':contained(page,'.exploration-footer .ink-action')
     if name=='settlement-choice':

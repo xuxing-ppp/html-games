@@ -11,12 +11,18 @@ let settings={reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,spee
 try{const pref=JSON.parse(localStorage.getItem(SETTINGS)||'{}');if(typeof pref?.reduced==='boolean')settings.reduced=pref.reduced;if([1,2].includes(pref?.speed))settings.speed=pref.speed;const raw=localStorage.getItem(SAVE);if(raw){try{const p=JSON.parse(raw);const start=p.rematch;delete p.rematch;
  if(G.validSave(p)){
   saved=p;
-  if(p.phase==='battle'&&start?.phase==='battle'&&start.turn===1&&start.nodeId===p.nodeId&&start.school===p.school){
+  if(canRetry(p,start)){
    try{const first={...start,maps:p.maps};if(G.validSave(first))rematch=first;}catch{/* The current battle still loads. */}
   }
  }else saveError='存档有误，请重新入江湖。';}catch{saveError='存档有误，请重新入江湖。';}}else if(localStorage.getItem('xiangqi-beyond-the-river-v5'))saveError='武学与战场已更新，请开始新旅程。';}catch{saveError='当前浏览器无法自动保存。';}
+function canRetry(run,start){
+ return (run.phase==='battle'||run.phase==='defeat')&&start?.phase==='battle'&&start.turn===1&&start.nodeId===run.nodeId&&start.school===run.school;
+}
+function hasJourney(){
+ return saved&&saved.phase!=='victory'&&(saved.phase!=='defeat'||canRetry(saved,rematch));
+}
 function save(){if(!state||state.tutorial||state.dream)return;try{
- const start=state.phase==='battle'&&rematch?.nodeId===state.nodeId?{...rematch,maps:undefined}:undefined;
+ const start=canRetry(state,rematch)?{...rematch,maps:undefined}:undefined;
  localStorage.setItem(SAVE,JSON.stringify({...state,rematch:start}));saved=G.clone(state);
 }catch{saveError='当前浏览器无法自动保存。';toast(saveError);}}
 function prefs(){try{localStorage.setItem(SETTINGS,JSON.stringify(settings));}catch{}}
@@ -38,10 +44,10 @@ function components(u){if(u.kind==='hero')return '<path class="blade" d="m70 62 
 function readyText(){return [state.edge?'下张剑技＋'+state.edge:'',state.bodyDiscount?'下张身法−'+state.bodyDiscount:'',state.fingerDiscount?'下张指技−'+state.fingerDiscount:''].filter(Boolean).join(' · ');}
 function header(){const hp=visual?.hero||state.hero;return `<header class="topbar"><button class="brand" data-action="menu"><span class="seal">楚</span>楚河行</button><div class="vitals">${icon('heart')}<b>${hp.hp}</b><span>/ ${hp.maxHp}</span>${hp.shield?`<span>${icon('shield')} ${hp.shield}</span>`:''}<span class="gold">${icon('coin')} ${state.gold}</span></div><nav>${tool('build','star','武学与构筑')}${tool('audio','sound','声音')}${tool('help','help','玩法帮助')}${tool('menu','pause','暂停')}</nav></header>`;}
 function home(){
- const active=saved&&!['victory','defeat'].includes(saved.phase);
- const leg=active?({map:'选择路线',battle:'阵中 · 第'+saved.turn+'回合',reward:'挑选战利品',camp:'营地',shop:'棋摊',cache:'宝匣',event:'江湖奇缘',insight:'择取进阶',ascend:'武学升阶'})[saved.phase]:null;
+ const active=hasJourney();
+ const leg=active?({defeat:'可从入阵时重试',map:'选择路线',battle:'阵中 · 第'+saved.turn+'回合',reward:'挑选战利品',camp:'营地',shop:'棋摊',cache:'宝匣',event:'江湖奇缘',insight:'择取进阶',ascend:'武学升阶'})[saved.phase]:null;
  const line=active?[D.schools[saved.school].name,D.chapters[saved.chapter-1].name,leg].filter(Boolean).join(' · '):'出招、走位，护送命灯闯过三章三十六程。';
- return `<main class="title-page">${scenery()}<div class="title-copy"><h1>楚河行</h1><p class="game-version" data-game-version="xiangqi_beyond_the_river">v${globalThis.GAME_VERSION}</p><p class="title-journey">${esc(line)}</p><div class="title-actions">${active?btn('继续游戏','continue','primary'):''}${btn('开始游戏','new',active?'':'primary')}${btn('残局幻境','dream','dream-entry')}${btn('练习','tutorial-menu')}</div>${saveError?`<p class="notice">${saveError}</p>`:''}</div>${Ink.riverNight()}<div class="title-illustration"><div class="moon-disc"></div><div class="floating-island"><div class="title-enemy">${paper({id:'art-e',kind:'rook',name:'車',hp:18})}</div><div class="title-hero">${paper({id:'art-h',kind:'hero',hp:36})}</div><div class="title-lamp">${paper({id:'art-b',kind:'beacon'})}</div><svg viewBox="0 0 600 500" class="title-line"><path d="M250 350Q300 330 390 310"/></svg></div></div><div class="title-tools">${tool('audio','music','音乐与音效')}${btn('玩法','help')}</div></main>`;}
+ return `<main class="title-page">${scenery()}<div class="title-copy"><h1>楚河行</h1><p class="game-version" data-game-version="xiangqi_beyond_the_river">v${globalThis.GAME_VERSION}</p><p class="title-journey">${esc(line)}</p><div class="title-actions">${active?btn(saved.phase==='defeat'?'重试此阵':'继续游戏','continue','primary'):''}${btn('开始游戏','new',active?'':'primary')}${btn('残局幻境','dream','dream-entry')}${btn('练习','tutorial-menu')}</div>${saveError?`<p class="notice">${saveError}</p>`:''}</div>${Ink.riverNight()}<div class="title-illustration"><div class="moon-disc"></div><div class="floating-island"><div class="title-enemy">${paper({id:'art-e',kind:'rook',name:'車',hp:18})}</div><div class="title-hero">${paper({id:'art-h',kind:'hero',hp:36})}</div><div class="title-lamp">${paper({id:'art-b',kind:'beacon'})}</div><svg viewBox="0 0 600 500" class="title-line"><path d="M250 350Q300 330 390 310"/></svg></div></div><div class="title-tools">${tool('audio','music','音乐与音效')}${btn('玩法','help')}</div></main>`;}
 function schoolScreen(){const d=D.schools[schoolChoice];return `<main class="selection-screen">${scenery()}<header class="page-heading"><span class="eyebrow">携灯入江湖</span><h2>选一门武学</h2>${btn('返回标题','home')}</header><div class="school-grid">${Object.entries(D.schools).map(([key,v])=>`<button class="school-option ${key===schoolChoice?'selected':''}" data-school="${key}"><div class="school-symbol">${icon(v.icon)}</div><h3>${v.name}</h3><p>${v.text}</p><span>${Object.values(D.paths).filter(p=>p.school===key).map(p=>p.name).join(' / ')}</span><b>${icon('heart')}${v.hp}</b></button>`).join('')}</div><footer class="departure"><div><b>${D.cards[D.signatures[schoolChoice]].name} · 固有心法</b><p>${D.cards[D.signatures[schoolChoice]].text}</p></div>${btn('基础练习','trial')}${btn('查看初始牌组','starter')}${btn('提灯出发 →','depart','primary')}</footer></main>`;}
 function metrics(d){return [[d.damage,'sword'],[d.shield,'shield'],[d.heal,'heart'],[d.draw,'draw'],[d.push,'push'],[d.marks,'star'],[d.momentum,'star'],[d.target==='leap'?d.range:null,'step']].filter(([n])=>n).slice(0,2).map(([n,i])=>`<span>${icon(i)}${n}</span>`).join('')||`<span>${icon(d.icon)}${d.op==='power'?'心法':d.discount?'−'+d.discount:''}</span>`;}
 function cardText(c){if(typeof c==='string')c={key:c,level:0};const d=G.cardInfo(c,state),b=D.cards[c.key];if(!c.level)return d.text;if(d.op==='power')return ['flow','impact','silence'].includes(d.power)?d.text.replace('首次','前两次'):d.text+' 精进：收益增加。';let t=d.text;for(const [k,label]of [['damage','伤害'],['shield','护盾'],['heal','生命']])if(b[k]&&d[k]!==b[k])t=t.replace(new RegExp(label+'\\s*'+b[k]),label+d[k]);return t+' ＋';}
@@ -174,6 +180,9 @@ function miniArena(s){const geo=V.geometry(s),form=s.formation?.active?s.formati
 function audioPanel(){const p=sound.status().preferences;return modal('听江湖',`${[['music','musicVolume','配乐'],['sfx','sfxVolume','音效']].map(([k,v,label])=>`<div class="audio-setting"><button class="btn" data-audio="${k}">${label} · ${p[k]?'开':'关'}</button><input type="range" min="0" max="100" value="${p[v]*100}" data-volume="${v}" aria-label="${label}音量"></div>`).join('')}`);}
 function overlayContent(){
  if(!overlay)return '';
+ if(overlay==='replace-run')return modal('覆盖原旅程？',`
+  <p class="concept-text">${esc(D.schools[saved.school].name)} · ${esc(D.chapters[saved.chapter-1].name)} · 已行 ${saved.completed} 程<br>用${esc(D.schools[schoolChoice].name)}重新出发后，原旅程将无法恢复。</p>
+  <div class="inline-actions">${btn('保留原旅程','close','primary')}${btn('覆盖并出发','confirm-depart')}</div>`,'replace-run');
  if(overlay==='roster')return Ink.rosterModal();
  if(overlay==='tale')return Ink.taleModal();
  if(overlay==='dream-list')return Ink.dreamLibrary();
@@ -269,8 +278,17 @@ $('#app').addEventListener('click',async ev=>{
  if(Object.hasOwn(G.LAMP_ARTS,d.action||''))return apply(d.action,state.hero.x,state.hero.y);
  switch(d.action){
  case 'new':screen='school';overlay=null;resetView();render();break;
- case 'depart':rematch=null;lastTurn=[];mapHighlight=null;state=G.newRun({school:schoolChoice});screen='game';overlay=null;selectedNode=null;resetView();save();render();break;
- case 'continue':state=G.clone(saved);schoolChoice=state.school;screen='game';overlay=null;resetView();render();break;
+ case 'depart':case 'confirm-depart':
+  if(hasJourney()&&d.action!=='confirm-depart'){
+   overlay='replace-run';render();$('.replace-run .primary').focus();break;
+  }
+  rematch=null;lastTurn=[];mapHighlight=null;state=G.newRun({school:schoolChoice});screen='game';overlay=null;selectedNode=null;resetView();save();render();break;
+ case 'continue':{
+  const retry=saved.phase==='defeat';
+  state=G.clone(retry?rematch:saved);schoolChoice=state.school;screen='game';overlay=null;resetView();
+  if(retry){lastTurn=[];save();}
+  render();break;
+ }
  case 'home':stopDemo();if(state?.dream)state=null;if(state?.guided){state=practiceReturn?.state||null;practiceReturn=null;}if(state&&!state.tutorial)save();screen='home';overlay=null;resetView();render();break;
  case 'back-school':screen='school';overlay=null;resetView();render();break;
  case 'tutorial-menu':openPracticeLibrary();break;

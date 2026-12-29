@@ -77,11 +77,11 @@
     checkpoint=Voyage.checkpoint(game);
     store(checkpointKey,checkpoint);
   }
-  function course(id,focus) {
+  function course(id,focus,next=itinerary.next) {
     $(id).replaceChildren(...itinerary.scores.map((n,i)=>{
       const dot=document.createElement('i');
       dot.classList.toggle('done',!!n);
-      if(i===itinerary.next) dot.classList.add('now');
+      if(i===next) dot.classList.add('now');
       if(i===focus) dot.classList.add('arrived');
       return dot;
     }));
@@ -104,24 +104,30 @@
   function campaignResult() {
     const n=Voyage.number(game), next=game.next;
     const title=ending?'曙光号平安到家！':n===Voyage.total-1?'吞星机神已瓦解！':
-      n===8?'裂隙入口已打开！':n===0?'星光击穿了护盾！':
-      n%3===2?Voyage.chapters[Math.floor(n/3)]+'已通过':game.rift?'靶机全部击毁！':'护盾击破！';
+      n===8&&game.chapterDone?'裂隙入口已打开！':game.chapterDone?game.chapterDone+'已通过':
+      n===0?'星光击穿了护盾！':game.rift?'靶机全部击毁！':'护盾击破！';
     $('overlay-title').textContent=title;
     $('dispatch').textContent=ending?'十八段航道重新连通。舷窗里的小猫看见了家里的灯。':
       next===Voyage.total?'全部航道已打通。回到星图，试试收集全部星星。':
+      next!==itinerary.next&&!itinerary.complete?'本关成绩已计入航线。回主界面可从「'+Voyage.title(itinerary.next)+'」继续护航。':
       next<n?'曙光号还在等待通行。回到「'+Voyage.title(next)+'」补上未完成的航段。':Voyage.briefings[next];
     const escort=game.patrol?(game.patrol.down?'曙光号击退了巡逻机':'曙光号避开了巡逻机')+' · ':'';
     $('overlay-text').textContent=ending?'本关 '+game.attempts+' 发 · '+game.score+' 星\n全程 '+itinerary.stars+' / '+Voyage.total*3+' 星 · '+(itinerary.stars===Voyage.total*3?'完美护航':'全线通航'):escort+
       (game.rift?'':'一发收集 '+game.score+' 颗星 · ')+'共发射 '+game.attempts+' 次 · 最佳 '+itinerary.scores[n]+' 星';
     $('next').textContent=ending?'返回主界面':next===Voyage.total?'返回星图':
       next===levels.length?'进入裂隙远征 ➜':'下一站 · '+Voyage.title(next)+' ➜';
-    course('track',n);
+    course('track',n,next);
   }
   function victory() {
     const n=Voyage.number(game);
     if(n<0) return;
-    const first=itinerary.next;
+    const first=itinerary.next, firstWin=!itinerary.scores[n];
     refreshCourse();
+    // Free selection can complete a chapter on any of its three missions.
+    const chapter=Math.floor(n/3);
+    if(firstWin&&itinerary.scores.slice(chapter*3,chapter*3+3).every(Boolean)) {
+      game.chapterDone=Voyage.chapters[chapter];
+    }
     // A free selection can be played in order without jumping back to the tutorial.
     game.next=n===first||n===Voyage.total-1?itinerary.next:n+1;
     game.ending=itinerary.complete&&(first<Voyage.total||n===Voyage.total-1);

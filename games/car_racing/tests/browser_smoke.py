@@ -7,24 +7,70 @@ with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,**({'executable_path':os.environ['KART_BROWSER_PATH']} if os.environ.get('KART_BROWSER_PATH') else {}),args=['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':1440,'height':900});page.add_init_script('window.requestAnimationFrame=()=>0');errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.environ.get('KART_TEST_URL','http://localhost:8000'),wait_until='networkidle')
-    page.evaluate("localStorage.setItem('kart-club-v2',JSON.stringify({races:7,coins:123,records:{'8:time:0:false:0:normal:1':12.3}}))")
+    page.evaluate("localStorage.setItem('kart-club-v2',JSON.stringify({races:7,coins:123,records:{'8:time:0:false:0:normal:1':12.3,'arcade-v4:8:drift:0:0:hard:2':5250}}))")
     page.reload(wait_until='networkidle')
     page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.d=await import(new URL('src/world/driving.js',location.href).href);window.c=await import(new URL('src/world/course.js',location.href).href)}")
     assert '相位' not in page.locator('body').inner_text()
     page.keyboard.press('Enter')
     assert page.evaluate("g.state==='countdown'")
     page.evaluate('g.backToMenu()')
+    for arrow,track in [('trackNext',1),('trackPrev',8)]:
+        page.locator('#'+arrow).click()
+        assert '回车发车' in page.inner_text('#quickKeys')
+        page.keyboard.press('Enter')
+        assert page.evaluate('[g.state,g.GAME.track]')==['countdown',track]
+        page.evaluate('g.backToMenu()')
+    page.locator('#setupOpen').click()
+    page.locator('#setupClose').click()
+    page.keyboard.press('Enter')
+    assert page.evaluate("g.state==='countdown'")
+    page.evaluate('g.backToMenu()')
     page.locator('#menuHelpBtn').click();assert page.locator('#drivingGuide').is_visible();page.keyboard.press('Escape');assert page.locator('#drivingGuide').is_hidden()
     # Escape restores the invoking button. Enter must activate it, never start a race behind it.
+    assert '回车发车' not in page.inner_text('#quickKeys')
     page.keyboard.press('Enter');assert page.locator('#drivingGuide').is_visible()
     page.keyboard.press('Escape');assert page.evaluate("g.state==='menu'")
     page.locator('#setupOpen').click()
+    page.locator('[data-event="drift"]').click()
+    assert page.inner_text('#record')=='5250 分'
     page.locator('[data-event="time"]').click();assert page.locator('#record').inner_text()=='暂无纪录'
     # The opening right turn on the coast should teach both halves of the drift input.
     def drive(n):
         page.evaluate('n=>{for(let i=0;i<n;i++)g.updateSimulation(1/60);g.renderScene(1)}',n)
         return page.locator('#feedback1').inner_text()
     page.locator('#startBtn').click()
+    # A saved pose 35% through the old beach shortcut, before the road height changed.
+    page.evaluate("""async()=>{
+        const {createGhost}=await import('./src/features/ghost.js');
+        const THREE=await import('./lib/three.module.js');
+        const scene=new THREE.Scene(),ghost=createGhost(scene,g.karts[0]);
+        const course=g.world.course,branch=course.routes.shortcut;
+        const frame=c.sampleRoute(branch,branch.length*.35);
+        const old=[17936,1942,-5655,100,49,-23,993,18800];
+        const main=c.sampleRoute(course.main,.33*course.length);
+        const line=c.roadPoint(main,3.2).toArray().map(n=>Math.round(n*100))
+          .concat(c.roadQuaternion(main).toArray().map(n=>Math.round(n*1000)),16500);
+        const jump=line.slice();jump[1]+=220;
+        const saved=JSON.stringify({time:30,poses:[old,line,jump,jump]});
+        localStorage.setItem('ghost:legacy',saved);
+        ghost.start('legacy',30,course);
+        const car=scene.getObjectByName('个人最佳圈');
+        ghost.step(0);
+        if(car.position.distanceTo(c.roadPoint(frame,3.2))>.04||
+           new THREE.Vector3(0,1,0).applyQuaternion(car.quaternion).dot(frame.up)<.9999)
+          throw Error('legacy shortcut pose does not follow the new surface');
+        ghost.step(.1);
+        if(car.position.distanceTo(c.roadPoint(main,3.2))>.01)throw Error('main line changed');
+        ghost.step(.2);
+        if(Math.abs(car.position.y-jump[1]/100)>.001)throw Error('airborne main line changed');
+        ghost.start('legacy',30,{...course,index:9});ghost.step(0);
+        if(Math.abs(car.position.y-19.42)>.001||localStorage.getItem('ghost:legacy')!==saved)
+          throw Error('unrelated track or original storage changed');
+        localStorage.setItem('ghost:legacy',JSON.stringify({version:2,time:30,poses:[old,old]}));
+        ghost.start('legacy',30,course);ghost.step(0);
+        if(Math.abs(car.position.y-19.42)>.001)throw Error('versioned ghost was migrated');
+        localStorage.removeItem('ghost:legacy');
+    }""")
     assert '加速' in drive(210) and page.locator('#item1').is_hidden()
     page.keyboard.down('ShiftLeft');assert '提速' in drive(1);page.keyboard.up('ShiftLeft')
     page.keyboard.down('ArrowUp')
@@ -113,6 +159,7 @@ with sync_playwright() as p:
     }''')
     page.keyboard.up('ArrowUp')
     assert result==[True,0,1,True],result
+    assert page.evaluate("JSON.parse(localStorage.getItem('ghost:'+g.club.recordKey())).version") == 2
     assert page.locator('#lapTime').is_visible() and page.locator('#resultTable').is_hidden()
     assert '挑战影子车' in page.inner_text('#againBtn')
     page.locator('#againBtn').click()

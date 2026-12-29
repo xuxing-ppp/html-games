@@ -54,9 +54,12 @@
       g.handles[i]=Math.round(Math.max(-10,Math.min(10,y))*10)/10;
       refresh(g);
     }
+    function targetsLeft(g) {
+      // Hit targets stay in the level until the whole volley finishes.
+      return g.items.filter(o=>o.kind===0&&(!g.shot||(g.plan.hits.get(o.id)?.tick??Infinity)>g.shot.tick)).length;
+    }
     function updateCount(g) {
-      const left=g.items.filter(o=>o.kind===0&&!(g.plan.hits.get(o.id)?.tick<=g.shot.tick));
-      $('mission-stars').textContent='剩余 '+left.length;
+      $('mission-stars').textContent='剩余 '+targetsLeft(g);
     }
     function win(g) {
       if(g.index>=0) {
@@ -95,7 +98,7 @@
       }
       const {mission:m,phase,shot,plan,result}=g;
       const custom=g.index===-1;
-      const targets=g.items.filter(o=>o.kind===0).length;
+      const targets=targetsLeft(g);
       const name=m.boss?'吞星机神 · '+(phase+1)+' 阶 '+Rift.phases[phase].name:m.name;
       const par=custom?'自由试飞':m.par+' 发内三星';
       top(custom?'工坊':(g.index+1+Orbit.levels.length)+' / '+Voyage.total,name,

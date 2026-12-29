@@ -570,7 +570,7 @@ function startGame() {
   for (const k of karts) { k.mesh.visible = racing() || isHuman(k); if (!k.mesh.visible) k.pos.set(10000,0,10000); }
   if (!racing()) for (const b of itemBoxes) { b.active = false; b.respawn = 1e9; b.mesh.visible = false; }
   prepareRaceExtras();traffic.reset(world.course,racing());
-  ghost.start(GAME.event==='time'&&GAME.mode==='1p'?club.recordKey():null,club.bestTime);
+  ghost.start(GAME.event==='time'&&GAME.mode==='1p'?club.recordKey():null,club.bestTime,world.course);
   physicsAccumulator=0;
   cam1.userData.roll = cam2.userData.roll = 0; updateCamera(cam1, karts[0], 1); updateCamera(cam2, karts[1], 1);
   for(const projectile of [...bananas,...shells]){scene.remove(projectile.mesh);clearGenerated(projectile.mesh);}

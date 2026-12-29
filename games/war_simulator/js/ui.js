@@ -72,6 +72,12 @@
     document.getElementById('btnSlow').addEventListener('click', toggleSlow);
     document.getElementById('btnFast').addEventListener('click',()=>toggleSpeed(2));
     const cv=document.getElementById('canvas');
+    const live=()=>W.Game.state.phase==='battle'&&!W.Game.state.winner;
+    // Pointer clicks return Space to the battlefield. Keyboard activation
+    // keeps focus on the chosen button, including after closing a dialog.
+    document.getElementById('app').addEventListener('click',e=>{
+      if(e.detail>0&&live()&&e.target.closest('button'))cv.focus({preventScroll:true});
+    },true);
     cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel',e=>{W.Pilot?.up(e);W.Game.state.input.mouseDown=false;W.Game.state.input.panLast=null;}); cv.addEventListener('pointerleave',()=>{W.Game.state.input.mouseWorld=null;});
     cv.addEventListener('contextmenu', onContext); cv.addEventListener('wheel', onWheel, {passive:false});
     const panKeys={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
@@ -80,7 +86,7 @@
       if(W.Pilot?.key(e)){e.preventDefault();return;}
       if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||((e.code==='Tab'||e.code==='Space')&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))||document.getElementById('helpDialog').open||document.getElementById('ordersDialog').open||e.repeat)return;
       if(panKeys[e.code]){ W.Game.state.input.keys[panKeys[e.code]]=true; e.preventDefault(); }
-      else if(e.code==='Tab'){ e.preventDefault(); startOrRematch(); }
+      else if(e.code==='Tab'&&!live()){ e.preventDefault(); startOrRematch(); }
       else if(e.code==='Space'){ e.preventDefault(); togglePause(); }
       else if(e.code==='KeyG'){ W.Game.state.input.gridSnap=!W.Game.state.input.gridSnap; }
       else if(e.code==='KeyM'){ toggleSlow(); }

@@ -16,10 +16,9 @@
     _lx: 0, _ly: 0   // 上一帧选定的单位航向(用于航向粘滞防抖)
   };
 
-  // 玩家武器"贴脸射程":位置型(近战/光环/范围)取其 radius;纯远程(导/喷/光/哨等)取中距离 150。
-  // AI 用 Rw 判断"够不够得着":最近敌距>Rw×ENGAGE_FAR 时主动靠近,避免老在外围打不到。
-  function weaponRange(state) {
-    let posR = 0, anyRanged = false;
+  // 超过这个距离才主动接近最近的敌人。
+  function engageDistance(state, hpFrac) {
+    let posR = 0, orbitR = 0, anyRanged = false;
     const POSITIONAL = { orbit: 1, aura: 1, frost: 1, poison: 1, shockwave: 1, crescent: 1, detonate: 1, spear: 1, vortex: 1, lance: 1 };
     for (let i = 0; i < state.weapons.length; i++) {
       const w = state.weapons[i];
@@ -37,12 +36,17 @@
         else anyRanged = true;
       } else if (POSITIONAL[k]) {
         posR = Math.max(posR, st.radius || st.length || 0);
+        if (k === "orbit") orbitR = st.radius;
       } else {
         anyRanged = true;
       }
     }
-    if (posR > 0) return posR;
-    return anyRanged ? 150 : 120;
+    if (posR > 0 && posR < A.ENGAGE_MIN) {
+      // 只有短兵器时要进入有效距离。已有远程火力或血量不足时仍优先拉开。
+      if (anyRanged || hpFrac <= 0.5) return Infinity;
+      return Math.max(orbitR * A.ENGAGE_FAR, posR * A.ENGAGE_NEAR);
+    }
+    return (posR || (anyRanged ? 150 : 120)) * A.ENGAGE_FAR;
   }
 
   // ── 走位 AI:每步在 step() 里、updatePlayer 之前调用(grid 已刷新)。
@@ -255,12 +259,9 @@
       hazEscW = A.HAZARD_ESC || 90;
     }
 
-    // ENGAGE 贴脸:最近敌距离>武器射程×ENGAGE_FAR 且射程足够安全(≥ENGAGE_MIN)时,朝最近敌靠近。
-    // 射程过短(L1 近战 r70)贴脸=送死,此时转纯风筝;武器长大后或远程武器才积极贴脸。
-    // 缺血时几乎关闭(保命优先)。朝最近敌而非质心,避免扎进怪堆。
-    const Rw = weaponRange(state);
+    // 朝最近敌而非质心，避免扎进怪堆。
     let engageX = 0, engageY = 0, engageW = 0;
-    if (nearDist < Infinity && nearDist > Rw * A.ENGAGE_FAR && Rw >= (A.ENGAGE_MIN || 100)) {
+    if (nearDist < Infinity && nearDist > engageDistance(state, hpFrac)) {
       const nd = Math.hypot(nearEX, nearEY) || 1;
       engageX = nearEX / nd; engageY = nearEY / nd;
       const hpGate = hpFrac > 0.5 ? 1 : (hpFrac > 0.3 ? 0.35 : 0.05);
@@ -319,8 +320,8 @@
       const runway = runways[k];
 
       let score;
-      // 跑道饱和:ENGAGE 开启(长射程+健康)时封顶,让贴脸/拾取能把玩家从纯逃跑拉回战场;
-      // ENGAGE 关闭(短射程/缺血)时用原始跑道,贪心风筝保命。
+      // 跑道饱和:ENGAGE 开启时封顶,让贴脸/拾取能把玩家从纯逃跑拉回战场;
+      // ENGAGE 关闭时用原始跑道,贪心风筝保命。
       const srun = engageW > 0 ? Math.min(runway, A.SAFE_RUNWAY) : runway;
       if (surrounded) {
         // 突围:只信跑道 + 锁定最长净空方向。丢弃 FLEE/ORBIT/ENGAGE(原地环行=送死),全力冲最弱阻挡。
@@ -428,49 +429,57 @@
     // 同步文案(由 Menus.setAutoToggle 负责,但为防 Menus 未就绪也兜底)
     if (SV.Menus && SV.Menus.setAutoToggle) SV.Menus.setAutoToggle(Auto.enabled);
   }
+  let offer = null;
   function setEnabled(b) {
+    if (Auto.enabled === !!b) return;
     Auto.enabled = !!b;
     SV.Storage.set("autoMode", Auto.enabled);
     syncButton();
+    if (offer) syncPick();
     if (SV.HUD && SV.HUD.toast) SV.HUD.toast(Auto.enabled ? L("Auto Mode enabled", "已开启全自动模式") : L("Auto Mode disabled", "已关闭全自动模式"));
   }
   function toggle() { setEnabled(!Auto.enabled); }
 
+  function syncPick() {
+    clearTimeout(Auto._lvTimer);
+    Auto._lvTimer = null;
+    const current = offer;
+    const pick = current && Auto.enabled && (Auto.pickUpgrade(SV.Game.state, current.choices) || current.choices[0]);
+    if (SV.HUD.setAutoPick) SV.HUD.setAutoPick(pick ? current.choices.indexOf(pick) : -1);
+    if (pick) Auto._lvTimer = setTimeout(function () {
+      if (current !== offer || !Auto.enabled) return;
+      SV.HUD.hideLevelUp();
+      current.select(pick);
+    }, A.LV_DELAY);
+  }
   function cancelPick() {
-    if (Auto._lvTimer) { clearTimeout(Auto._lvTimer); Auto._lvTimer = null; }
-    const panel = document.getElementById("levelUp"); if (panel) panel.classList.remove("auto");
+    offer = null;
+    syncPick();
   }
   function init() {
     Auto.enabled = !!SV.Storage.get("autoMode");
-    // 包装升级入口:开启时渲染三张卡 + 高亮所选 + 短暂展示后自动确认(级联时缩短);用户可在展示期间手选覆盖
+    // 同一组升级卡只展示一次。切换全自动只更新高亮和计时器，手动选择仍可优先确认。
     if (!Auto._wrapped && SV.HUD && SV.HUD.showLevelUp) {
       const _orig = SV.HUD.showLevelUp;
       SV.HUD.showLevelUp = function (choices, onSelect) {
-        if (!Auto.enabled) return _orig(choices, onSelect);            // 关闭:原样手动
-        const pick = Auto.pickUpgrade(SV.Game.state, choices) || choices[0];
-        const pickIdx = choices.indexOf(pick);
-        let done = false;
-        const wrapped = function (c) {                                  // 防双选(自动到时/用户手点/按键 任一触发一次)
-          if (done) return; done = true;
-          cancelPick();
-          SV.HUD.hideLevelUp();
-          onSelect(c);                                                  // = onChoose: apply + 级联 + 恢复 playing
+        const current = {
+          choices,
+          select: function (choice) {
+            if (current !== offer) return;
+            cancelPick();
+            onSelect(choice);
+          }
         };
-        _orig(choices, wrapped);                                        // 渲染三张卡 + 挂 click/keydown(均走 wrapped)
-        const panel = document.getElementById("levelUp"); if (panel) panel.classList.add("auto");
-        if (pickIdx >= 0 && typeof document.querySelector === "function") {
-          const card = document.querySelector('#lvCards .card[data-idx="' + pickIdx + '"]');
-          if (card) card.classList.add("chosen");
-        }
-        // 每张升级卡均展示 LV_DELAY(用户要求每级 ~1s,即使连续多次升级也每张都停留)
-        Auto._lvTimer = setTimeout(function () { wrapped(pick); }, A.LV_DELAY);
+        offer = current;
+        _orig(choices, current.select);
+        syncPick();
       };
       Auto._wrapped = true;
     }
     // 开关键(默认 O)
     const key = String(A.TOGGLE_KEY || "o").toLowerCase();
     window.addEventListener("keydown", function (ev) {
-      if (ev.defaultPrevented) return;
+      if (ev.defaultPrevented || ev.repeat) return;
       if (String(ev.key || "").toLowerCase() === key) { toggle(); ev.preventDefault(); }
     });
     // HUD 按钮

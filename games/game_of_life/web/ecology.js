@@ -68,14 +68,22 @@
     document.body.dataset.scene='river';
     $('eco-bar').prepend(document.querySelector('.brand'));
     main.hidden=false;$('eco-scene').prepend(map);map.tabIndex=0;
+    // The garden can change while the river is parked. A lab cutting,
+    // however, comes from the worker and must survive a trip to the cover.
+    if(!resume||origin!=='lab'){
+      ui.pattern=points;
+      ui.source=origin==='lab'?'苗床':LifeGarden.progress.name;
+    }
     if(resume){
       parked=null;view.resize();view.restore(resume);
+      if(ui.tool==='plant'&&!ui.pattern.length)tool('look',false);
+      const picker=$('eco-picker');
+      if(!picker.hidden&&picker.dataset.name==='plot')showChoices('plot');
       hint(saveBlocked?saved:ui.tool==='look'?'':hints[ui.tool]);updateTime();updateHUD();
       savedAt=mark=performance.now();frame=requestAnimationFrame(loop);
       return;
     }
     parked=null;
-    ui.pattern=points;
     $('eco-exit').hidden=origin==='home';
     $('eco-exit').title=origin==='lab'?'返回苗床':'返回花圃';
     $('eco-exit').setAttribute('aria-label',$('eco-exit').title);
@@ -444,13 +452,17 @@
     const p=$('eco-picker');
     if (p.dataset.name===name && !p.hidden) {p.hidden=true;return;}
     tool('look',false);
+    showChoices(name);
+  });
+  function showChoices(name){
+    const p=$('eco-picker');
     p.hidden=false;p.dataset.name=name;
     p.replaceChildren(...Object.entries(choices[name]).map(([id,title])=>{
       const option=button(id==='plant'?title+' · '+ui.pattern.length+' 片':title,()=>tool(id));
       option.disabled=id==='plant'&&!ui.pattern.length;
       return option;
     }));
-  });
+  }
   function change(x,y,drag=false) {
     const toolName=ui.tool;
     if(toolName==='cut'){
@@ -460,7 +472,7 @@
       return;
     }
     if(toolName==='plant'){
-      const source=origin==='lab'?'苗床':LifeGarden.progress.name;
+      const source=ui.source;
       const added=E.plant(w,ui.pattern,x,y,source);
       if(!added){hint('这里栽不下。试试平坦的草地。');return;}
       dirty=true;tool('look',false);

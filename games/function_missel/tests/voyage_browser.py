@@ -34,6 +34,27 @@ with sync_playwright() as pw:
     click('#setup button[type=submit]')
     assert '2–8' in page.inner_text('#setup-error')
     click('#setup [data-close]')
+    # Play the last mission of a chapter before either of its other two.
+    click('#levels')
+    click('#expedition')
+    page.locator('#routes button').nth(2).click()
+    for i,v in enumerate([7,10,10]):
+        page.locator('#segments input').nth(i).fill(str(v))
+    click('#blast')
+    page.clock.run_for(950)
+    assert page.inner_text('#mission-stars')=='剩余 1'
+    for selector in ['#pause','#resume','#menu','#continue']:
+        click(selector)
+        assert page.inner_text('#mission-stars')=='剩余 1'
+    page.clock.run_for(2500)
+    assert '靶机全部击毁' in page.inner_text('#overlay-title')
+    assert '第一道弧光' in page.inner_text('#dispatch')
+    assert page.locator('#track .done').count()==1
+    assert page.locator('#track i:nth-child(13).now').count()==1
+    assert '暗物质' in page.inner_text('#next')
+    click('#menu')
+    assert '第一道弧光' in page.inner_text('#campaign')
+    assert '1 / 18' in page.inner_text('#distance')
     # Use only the two older score tables. One earlier mission is missing.
     page.evaluate("""() => {
       localStorage.setItem('function-missile-orbit',JSON.stringify([3,3,3,3,3,3,3,3,0]));

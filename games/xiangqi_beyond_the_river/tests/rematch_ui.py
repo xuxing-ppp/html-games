@@ -19,7 +19,19 @@ with sync_playwright() as p:
     assert page.locator('[data-opening="move-lamp"]').count()
     click('end')
     page.reload(wait_until='networkidle')
+    midfight = page.evaluate('localStorage.getItem(SAVE)')
+    click('new')
+    page.locator('[data-school=palm]').click()
+    click('depart')
+    assert page.locator('.replace-run .primary').evaluate('el=>el===document.activeElement')
+    page.keyboard.press('Escape')
+    assert page.locator('.replace-run').count()==0
+    click('depart')
+    page.locator('.replace-run .primary').click()
+    click('home')
+    assert page.evaluate('localStorage.getItem(SAVE)')==midfight
     click('continue')
+    assert page.evaluate('state.turn')==2
     for i in range(30):
         if page.locator('.last-turn').count():
             break
@@ -37,6 +49,27 @@ with sync_playwright() as p:
         assert box and box['y']+box['height']<=h
     click('retry-battle')
     assert page.evaluate('state')==start
+    # Returning to the title and reopening the game must keep the same retry.
+    for i in range(30):
+        if page.locator('.last-turn').count():
+            break
+        click('end')
+    click('home')
+    assert page.locator('[data-action=continue]').inner_text()=='重试此阵'
+    page.reload(wait_until='networkidle')
+    assert page.locator('[data-action=continue]').inner_text()=='重试此阵'
+    click('continue')
+    assert page.evaluate('state')==start
+    assert page.evaluate('JSON.parse(localStorage.getItem(SAVE)).phase')=='battle'
+    page.get_by_role('button',name='暂停',exact=True).click()
+    click('home')
+    click('new')
+    page.locator('[data-school=palm]').click()
+    click('depart')
+    click('confirm-depart')
+    assert page.evaluate('state.phase==="map" && state.school==="palm" && !rematch')
+    page.reload(wait_until='networkidle')
+    assert '卸力掌' in page.locator('.title-journey').inner_text()
     assert not errors, errors
     browser.close()
 print('PASS last turn, save, exact battle retry and first-move cue')

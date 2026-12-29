@@ -18,12 +18,22 @@ export const CUPS = [
   {name:'天际杯', tracks:[7,2,6], paint:0x762eff, prize:'星云紫'}
 ];
 export const POINTS = [15,12,10,8,6,4,2,1];
+export function driftKey(track,car,weather,model=0,part=0){
+  return `arcade-v4:${track}:drift:${car}:${weather}:${model}:${part}`;
+}
 export function loadProfile(data) {
   const map = obj => obj && typeof obj==='object' && !Array.isArray(obj) ? obj : {};
   const count = n => Number.isSafeInteger(n) && n>0 ? n : 0;
   const owned = (arr,items) => items.map((_,i)=>i).filter(i=>!i || (Array.isArray(arr)&&arr.includes(i)));
   const p = map(data);
   p.records=map(p.records); p.coins=count(p.coins); p.races=count(p.races);
+  // The 90-second challenge has no AI or lap limit. Keep older records intact.
+  for(const [key,score] of Object.entries(p.records)){
+    const old=/^arcade-v4:(\d+):drift:(\d+):(\d+):[a-z]+:[1-5](?::(\d+):(\d+):\3)?$/.exec(key);
+    if(!old||!Number.isFinite(score)||score<0)continue;
+    const id=driftKey(old[1],old[2],old[3],old[4],old[5]);
+    if(!Number.isFinite(p.records[id])||score>p.records[id])p.records[id]=score;
+  }
   p.models=owned(p.models,MODELS); p.parts=owned(p.parts,PARTS);
   p.model=p.models.includes(p.model)?p.model:0;
   p.part=p.parts.includes(p.part)?p.part:0;

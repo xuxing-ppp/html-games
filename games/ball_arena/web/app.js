@@ -43,7 +43,7 @@ function showScreen(name){
  if(name==='battle')resizeArena();
 }
 function goHome(){showScreen('home');$('home-duel').focus({preventScroll:true});}
-function enterFree(){if(battleContext){teardown();battleContext=null;}showScreen('selection');renderSelection();$('roster').scrollTop=rosterScroll;}
+function enterFree(){showScreen('selection');renderSelection();$('roster').scrollTop=rosterScroll;}
 function startExternalMatch(options){
  options.replay=options.replay===true;battleContext=options;matchState=M.clone(options.state);series=new M.Series(1);return startRound(options.seed,options.replay);
 }
@@ -423,9 +423,12 @@ function duelResult(winner){
  if(!solo)return;
  const balls=engine.game.teams.map(team=>team.balls[0]);
  $('result-score').innerHTML=balls.map(b=>'<div>'+esc(b.name)+'<strong>'+Math.ceil(Math.max(0,b.hp))+' HP</strong></div>').join('<i>'+clockText(session.steps/60)+'</i>');
- $('result-subtitle').textContent=replaying?'重放结束':roundTimedOut?'限时结束，比较剩余生命':winner===null?'双方同时退场':duelStats.describe(winner);
+ // A finished solo replay returns to the same scored duel. Keep its session
+ // available while visiting the workshop and coming back to the report.
+ replaying=false;
+ $('result-subtitle').textContent=roundTimedOut?'限时结束，比较剩余生命':winner===null?'双方同时退场':duelStats.describe(winner);
  $('edit-result').textContent=matchState.spotlight?'自由选人':'调整阵容';
- if(winner===null||replaying)return;
+ if(winner===null)return;
  const champion=balls[winner];
  if(champion.definition.rosterType!=='normal')return;
  challenge.hidden=false;

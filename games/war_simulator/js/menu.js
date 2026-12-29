@@ -54,7 +54,9 @@
     }
     if(newSession)W.Presentation?.reset();
     home=false;hasSession=true;$('homeScreen').hidden=true;$('app').hidden=false;
-    W.Renderer.resize();W.UI.updatePhaseUI();sync();$('btnHome').focus?.();
+    W.Renderer.resize();W.UI.updatePhaseUI();sync();
+    const s=W.Game.state;
+    $(s.phase==='battle'&&!s.winner?'canvas':'btnHome').focus?.({preventScroll:true});
     if(!newSession)W.Lab.hud(true);
   }
   function open(){

@@ -16,7 +16,20 @@
    el('div',{className:'atlas-destinations'},el('nav',{'aria-label':'舆图地点列表'},available.map(id=>B([M.places[id].name,explore&&g.explored.includes(id)?' · 已查访':''],()=>v.dispatch({type:'mapSelect',place:id}),{'aria-pressed':id===selected,'data-map-list':id}))),place&&el('div',{className:'place-copy'},el('h3',null,place.name),el('p',null,place.description),el('div',{className:'place-actions'},B('地点资料',()=>v.push('place',{id:selected})),explore?action('去这里查访',()=>v.dispatch({type:'visit',place:selected}),{'data-visit-place':selected}):target&&action(target==='county'?'去县衙':'前往'+M.places[target].name,()=>v.dispatch({type:'advance'}))))),
    !target&&!explore&&el('p',{className:'atlas-results'},g.facts['misname']?'北渡：错催已撤，更正回单到户。':'',g.facts['advance']?' 灾户住处：已补给，邻里垫粮归还。':''));
  }
- function Sources(v,p){return el('nav',{className:'puzzle-sources','aria-label':'本题材料'},M.puzzleSources(v.game,p).map(id=>B(M.mysteryDocuments[id].title,()=>v.push('document',{id}),{'data-open-source':id})));}
+ function Sources(v,p){
+  const extra=M.puzzleSources(v.game,p).filter(id=>!p.panels?.some(s=>s.document===id));
+  return extra.length?el('nav',{className:'puzzle-sources','aria-label':'本题材料'},extra.map(id=>B(M.mysteryDocuments[id].title,()=>v.push('document',{id}),{'data-open-source':id}))):null;
+ }
+ function Comparison(v,p,w){
+  const rows=1+Math.max(...p.panels.map(s=>s.fields.length));
+  return el('div',{className:'comparison-papers',style:{'--rows':rows}},p.panels.map(({document:id,fields},side)=>{
+   const title=M.mysteryDocuments[id].title;
+   return el('article',null,
+    el('header',null,el('h3',null,title),B('原文',()=>v.push('document',{id}),{'data-open-source':id,'aria-label':'查看'+title+'原文'})),
+    fields.map(f=>B([el('span',null,f.label),el('strong',null,f.value)],()=>v.dispatch({type:'pair',side,field:f.id}),
+     {'aria-pressed':w.pair[side]===f.id,'data-pair-side':side,'data-pair-field':f.id})));
+  }));
+ }
  function PuzzleView(v){
   const g=v.game,n=M.currentNode(g),p=M.puzzles[n.puzzle],w=M.puzzleWork(g,p),selected=v.ui.selectedItem;
   const select=id=>v.set({selectedItem:selected===id?null:id});
@@ -28,16 +41,17 @@
   }else if(p.kind==='order'){
    task=el('ol',{className:'sequence-papers'},w.order.map((id,index)=>{const i=p.items.find(x=>x.id===id);const move=dir=>{const order=[...w.order];[order[index],order[index+dir]]=[order[index+dir],order[index]];v.dispatch({type:'order',order});};return el('li',{'data-order-item':id},el('span',{className:'sequence-number'},index+1),paper(i),el('div',{className:'order-tools'},B('上移',()=>move(-1),{disabled:index===0,'aria-label':'上移'+i.text}),B('下移',()=>move(1),{disabled:index===w.order.length-1,'aria-label':'下移'+i.text}),selected&&selected!==id&&B('放到此处',()=>{const order=[...w.order],from=order.indexOf(selected);[order[from],order[index]]=[order[index],order[from]];v.dispatch({type:'order',order});v.set({selectedItem:null});})));}));
   }else{
-   task=el('div',{className:'comparison-papers'},p.panels.map((s,side)=>el('article',null,el('h3',null,M.mysteryDocuments[s.document].title),s.fields.map(f=>B([el('span',null,f.label),el('strong',null,f.value)],()=>v.dispatch({type:'pair',side,field:f.id}),{'aria-pressed':w.pair[side]===f.id,'data-pair-side':side,'data-pair-field':f.id})),original(v,s.document))));
+   task=Comparison(v,p,w);
   }
-  const guide=!g.puzzleWork[p.id]&&!v.ui.guidesDone.has(p.kind)&&!g.solved.some(id=>M.puzzles[id].kind===p.kind)?{match:'选一张纸签，再选归属。',order:'用上移、下移调整先后。',compare:'两份文书各选一项。'}[p.kind]:null;
+  const firstUse=!g.puzzleWork[p.id]&&!v.ui.guidesDone.has(p.kind)&&!g.solved.some(id=>M.puzzles[id].kind===p.kind);
+  const guide=firstUse&&{match:'选一张纸签，再选归属。',order:'用上移、下移调整先后。'}[p.kind];
   const left=p.kind==='match'?p.items.filter(i=>!w.placements[i.id]).length:p.kind==='compare'?w.pair.filter(x=>x===null).length:0;
   const comparison=p.kind==='compare',note=g.feedback?.text||(comparison&&v.ui.lastComparison);
-  const cue=comparison&&!guide?(left?'再选另一份文书中的一项。':'两项已选，可以改选。'):guide;
+  const cue=comparison?(left===2?'左右各选一项':left?(w.pair[0]===null?'再选左边一项':'再选右边一项'):'已选齐，可改选'):left?`还有${left}张未归位`:'已选齐';
   return el('section',{className:`puzzle-page puzzle-${p.kind}`},el('div',{className:'puzzle-heading'},el('span',{className:'location-label'},'案头整理'),el('h1',null,p.title),el('p',null,p.instruction)),
-   el('div',{className:'puzzle-reading folio-reading','data-scroll-key':`puzzle-${p.id}`,tabIndex:0},Sources(v,p),cue&&el('p',{className:guide?'operation-cue':'comparison-cue',role:'status'},cue),p.mapRoute&&el('details',{className:'route-reference'},el('summary',null,'展开舆图，对照水路'),Atlas({...v,ui:{...v.ui,routeMap:true}},{compact:true})),task,
+   el('div',{className:'puzzle-reading folio-reading','data-scroll-key':`puzzle-${p.id}`,tabIndex:0},Sources(v,p),guide&&el('p',{className:'operation-cue',role:'status'},guide),p.mapRoute&&el('details',{className:'route-reference'},el('summary',null,'展开舆图，对照水路'),Atlas({...v,ui:{...v.ui,routeMap:true}},{compact:true})),task,
     note&&el('p',{className:'puzzle-feedback'+(g.feedback?'':' previous-comparison'),role:'status',tabIndex:0},comparison&&el('strong',null,'上次核对　'),note)),
-   el('footer',{className:`puzzle-footer ${p.kind==='match'&&selected?'has-placement':''}`},p.kind==='match'&&selected&&el('div',{className:'placement-controls','aria-label':'选择纸签归属'},el('span',null,'归到'),p.targets.map(t=>B(t.label,()=>place(t.id),{'data-quick-target':t.id})),B('取消',()=>select(selected))),p.kind!=='order'&&el('p',{role:'status'},left?`还有${left}${p.kind==='compare'?'处未选':'张未归位'}`:'已选齐'),p.trialRound!==undefined&&B('按现有范围裁定',()=>v.push('limited')),action('出示整理结果',()=>v.dispatch({type:'submitPuzzle'}),{disabled:left>0,'data-submit-puzzle':p.id})));
+   el('footer',{className:`puzzle-footer ${p.kind==='match'&&selected?'has-placement':''}`},p.kind==='match'&&selected&&el('div',{className:'placement-controls','aria-label':'选择纸签归属'},el('span',null,'归到'),p.targets.map(t=>B(t.label,()=>place(t.id),{'data-quick-target':t.id})),B('取消',()=>select(selected))),p.kind!=='order'&&el('p',{role:'status',className:comparison?(firstUse?'operation-cue':'comparison-cue'):null},cue),p.trialRound!==undefined&&B('按现有范围裁定',()=>v.push('limited')),action('出示整理结果',()=>v.dispatch({type:'submitPuzzle'}),{disabled:left>0,'data-submit-puzzle':p.id})));
  }
  function Speaker(v,speaker){return speaker==='narrator'?el('span',{className:'speaker-label'},'净水'):B([el('strong',null,M.people[speaker]?.name??speaker),el('span',{className:'speaker-role'},M.people[speaker]?.role??''),el('span',{className:'speaker-info'},'人物资料',el(M.InkIcon,{kind:'fold'}))],()=>v.push('person',{id:speaker}),{className:'speaker-label speaker-button','aria-label':'查看'+(M.personCaption(speaker)||speaker)+'的人物资料','data-person':speaker});}
  function SceneView(v){

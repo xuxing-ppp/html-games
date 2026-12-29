@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {load, state} = require('./combat_harness');
+const {load, state, step} = require('./combat_harness');
 const SV = load(), {Config:C, Upgrades:U} = SV;
 for (const stage of C.STAGE_ORDER) {
   const featured = C.STAGES[stage].openingWeapons;
@@ -28,3 +28,19 @@ s.passives.maxhp=C.CONST.PASSIVE_MAX;
 assert(!partner().synergy);
 assert(U.rollChoices(s).some(c=>c.kind==='evolve'));
 console.log('Opening choices across all stages and characters passed');
+
+// Track time to a real pickup-based upgrade, without supplying XP or fixing the draw.
+for(const weapon of ['blade','aura','crescent','detonate']){
+  const times=[];
+  for(const seed of [0x51a7,0x9273,0xc314,0x7849,0xef12]){
+    const sim=load(undefined,seed);
+    const run=state(sim,{difficulty:'normal',charId:'bulwark',weapon});
+    sim.Auto.enabled=true;
+    while(!run.dead && run.xp<run.xpNext && run.time<60)step(sim,run);
+    assert(!run.dead && run.xp>=run.xpNext,weapon+' failed to collect XP in the first minute, seed '+seed);
+    times.push(run.time);
+  }
+  times.sort((a,b)=>a-b);
+  assert(times[2]<40,weapon+' spends too long outside its attack range');
+}
+console.log('Automatic close-range openings passed');

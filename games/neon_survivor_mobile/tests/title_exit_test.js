@@ -62,6 +62,29 @@ function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   ok(await page.evaluate(()=>SV.Game.mode==="playing"&&SV.Game.state.level===2),"numeric choice returns to play");
+  for(const [lang,requirement] of [["en","Lv6 (needs Lv5) ✓"],["zh-CN","Lv6（需 Lv5） ✓"]]){
+    await page.reload();
+    await page.click('[data-lang="'+lang+'"]');
+    await page.tap("#btnQuick");
+    await page.evaluate(()=>{
+      const s=SV.Game.state, passive=SV.Config.EVOLUTIONS[s.weapons[0].id].reqPassive;
+      s.passives[passive]=6;
+      SV.Entities.invalidateMods(s);
+      s.xp=s.xpNext;SV.Game.onXP();
+    });
+    const cards=await page.innerText("#lvCards");
+    await page.tap("#evolutionGuide");
+    ok((await page.innerText("#lvGuide")).includes(requirement),lang+" shows the actual passive level and the evolution threshold");
+    await page.keyboard.press("o");
+    ok(await page.locator("#levelUp.auto #lvCards .chosen").isVisible(),"enabling auto from guide returns to a highlighted card");
+    await page.keyboard.press("o");
+    await page.waitForTimeout(await page.evaluate(()=>SV.Config.AUTO.LV_DELAY+150));
+    ok(await page.evaluate(()=>SV.Game.mode==="levelup"&&!SV.Auto.enabled&&!document.querySelector("#levelUp.auto, #lvCards .chosen")) &&
+      (await page.innerText("#lvCards"))===cards && await page.isVisible("#evolutionGuide"),"disabling auto cancels selection and preserves all offers");
+    await page.keyboard.press("o");
+    await page.waitForFunction(()=>SV.Game.mode==="playing",null,{timeout:4000});
+    ok(await page.evaluate(()=>SV.Game.state.level===2&&SV.Auto._lvTimer===null),"re-enabling auto completes the same upgrade once");
+  }
   await page.reload();
   await page.evaluate(()=>{localStorage.setItem('exit-test-marker','kept');window.__stopCalls=0;const old=SV.Audio.stopBgm;SV.Audio.stopBgm=()=>{window.__stopCalls++;old();};});
   await page.locator('[data-act="exitGame"]').click();

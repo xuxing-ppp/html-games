@@ -20,7 +20,9 @@ with sync_playwright() as p:
   page.evaluate('state='+expr+';screen="game";overlay=null;resetView();render()')
  for w,h in [(1280,720),(1366,768),(1440,900),(1920,1080)]:
   page.set_viewport_size({'width':w,'height':h});page.evaluate('screen="home";overlay=null;render()');fit(f'{w} 标题')
-  click('[data-action="new"]');fit(f'{w} 选派');click('[data-action="depart"]');fit(f'{w} 路线');click('[data-enter]');fit(f'{w} 战斗')
+  click('[data-action="new"]');fit(f'{w} 选派');click('[data-action="depart"]')
+  if page.locator('.replace-run').count():click('[data-action="confirm-depart"]')
+  fit(f'{w} 路线');click('[data-enter]');fit(f'{w} 战斗')
   check(page.evaluate('[...document.querySelectorAll(".battle-controls button")].every(e=>e.closest(".player-panel"))'),f'{w} 操作在左')
   check(page.evaluate('document.querySelector(".end-button").getBoundingClientRect().bottom<=innerHeight'),f'{w} 结束按钮可见')
   check(page.locator("#card-detail").count()==0,f"{w} 无重复固定说明区")

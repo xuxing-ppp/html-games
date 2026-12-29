@@ -84,6 +84,7 @@
     W.Projectiles.reset(); W.Effects.clear(); state.corpses.length=0;
     state.winner=null; state.phase='battle'; W.UI.hideBanner();W.Combat?.clear();W.Pilot?.release();W.Siege?.begin();
     W.Renderer.track?.(W.Renderer.autoFollow);W.Review?.begin();W.Sound?.start();
+    document.getElementById('canvas').focus?.({preventScroll:true});
   }
   function resetBattle(){ W.Pilot?.release();W.Combat?.clear();W.Siege?.reset();W.Review?.clear(); W.Renderer.fit(); state.paused=false; state.input.mouseDown=false; state.phase='setup'; state.winner=null; W.Projectiles.reset(); W.Effects.clear(); state.corpses.length=0; if(state.setupSnapshot) restoreSnapshot(state.setupSnapshot); recomputeCosts(); W.UI.hideBanner(); }
   function clearAll(force=false){ W.Pilot?.release();W.Combat?.clear();W.Siege?.reset();W.Review?.clear(); W.Renderer.fit(); if(W.Campaign?.active&&!force){state.units=state.units.filter(u=>u.team==='blue');state.setupSnapshot=null;state.phase='setup';state.winner=null;state.paused=false;W.Projectiles.reset();W.Effects.clear();state.corpses.length=0;recomputeCosts();W.UI.hideBanner();W.Campaign.restoreEnemy();return;} state.paused=false; state.input.mouseDown=false; state.units.length=0; state.corpses.length=0; W.Effects.clear(); W.Projectiles.reset(); state.setupSnapshot=null; state.phase='setup'; state.winner=null; state.redCost=0; state.blueCost=0; W.UI.hideBanner(); }
@@ -126,11 +127,13 @@
     const cvEl=document.getElementById('canvas'), cz=state.camera.zoom, vw=(cvEl.clientWidth/cz)/2, vh=(cvEl.clientHeight/cz)/2, mg=30;
     if (vw < C.BOUND_X+mg) state.camera.x = W.Util.clamp(state.camera.x, -C.BOUND_X-mg+vw, C.BOUND_X+mg-vw); else state.camera.x = 0;
     if (vh < C.BOUND_Y+mg) state.camera.y = W.Util.clamp(state.camera.y, -C.BOUND_Y-mg+vh, C.BOUND_Y+mg-vh); else state.camera.y = 0;
-    if(!state.paused&&!W.Pilot?.picking&&!document.getElementById('helpDialog').open) _acc += ft * state.timeScale;        // 暂停不步进；慢动作 timeScale<1 步进少
+    const helpOpen=document.getElementById('helpDialog').open;
+    if(!state.paused&&!W.Pilot?.picking&&!helpOpen) _acc += ft * state.timeScale;        // 暂停不步进；慢动作 timeScale<1 步进少
     let steps=0;
     while(_acc>=C.FIXED_DT && steps<C.MAX_STEPS){ step(C.FIXED_DT); _acc-=C.FIXED_DT; steps++; }
     if(steps===C.MAX_STEPS) _acc=0;
-    W.Review?.advance(ft);W.Renderer.render(ft); if(W.Lab)W.Lab.hud();
+    if(!helpOpen)W.Review?.advance(ft);
+    W.Renderer.render(ft); if(W.Lab)W.Lab.hud();
     requestAnimationFrame(frame);
   }
 

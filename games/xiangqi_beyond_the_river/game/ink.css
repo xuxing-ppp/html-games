@@ -1,3 +1,4 @@
+.modal.replace-run{width:min(520px,100%)}
 /* Verdigris is reserved for allies and their projected attacks. */
 .title-actions .dream-entry{color:#9ce1c5;background:#183f37;border:1px solid #60927d;clip-path:polygon(2% 4%,95% 0,100% 6%,98% 100%,0 95%)}
 .title-actions .dream-entry:hover{background:#28594e;color:#f7f2d4}

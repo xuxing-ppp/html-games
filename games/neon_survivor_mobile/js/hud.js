@@ -23,9 +23,10 @@
       const level = (w.level ? "" : L(" (offered)", "（待选）")) + " Lv" + (w.level || 0) + "/" + limits.WEAPON_MAX;
       html += '<div class="recipe"><b>' + def.name + (evo ? level : " ★") + "</b>";
       if (evo) {
-        const id = evo.reqPassive;
+        const id = evo.reqPassive, current = state.passives[id] || 0;
+        const threshold = L(" (needs Lv" + limits.PASSIVE_MAX + ")", "（需 Lv" + limits.PASSIVE_MAX + "）");
         const requirement = SV.Upgrades.passiveAllowed(state, id)
-          ? cfg.PASSIVES[id].name + " Lv" + (state.passives[id] || 0) + "/" + limits.PASSIVE_MAX
+          ? cfg.PASSIVES[id].name + " Lv" + current + threshold + (current >= limits.PASSIVE_MAX ? " ✓" : "")
           : L("Passive waived", "无需被动");
         html += "<span> + " + requirement + "</span><strong> → " + evo.name + "</strong>";
       }
@@ -125,6 +126,12 @@
       toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2200);
     },
 
+    setAutoPick: function (index) {
+      if (index >= 0 && !el.lvGuide.classList.contains("hidden")) guide(false);
+      el.levelUp.classList.toggle("auto", index >= 0);
+      for (const card of el.lvCards.children) card.classList.toggle("chosen", +card.dataset.idx === index);
+    },
+
     showLevelUp: function (choices, onSelect) {
       guide(false);
       el.evolutionGuide.onclick = function () {
@@ -154,6 +161,7 @@
       }
       // 键盘 1/2/3 与回车
       keyHandler = function (ev) {
+        if (ev.repeat) return;
         const k = ev.key;
         if (!el.lvGuide.classList.contains("hidden")) {
           if (k === "Escape" || k.toLowerCase() === "p") { guide(false); el.evolutionGuide.focus(); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadProfile, equip, buildSpec, series, pendingCup, scoreStage, CUPS} from '../src/features/career.js';
+import {loadProfile, driftKey, equip, buildSpec, series, pendingCup, scoreStage, CUPS} from '../src/features/career.js';
 import {CARS} from '../src/config.js';
 
 test('club coins carry over and purchases charge once',()=>{
@@ -12,6 +12,28 @@ test('club coins carry over and purchases charge once',()=>{
   assert.equal(equip(p,'part',2),true);
   assert.deepEqual(loadProfile(JSON.parse(JSON.stringify(p))),p);
   assert.equal(p.coins,5); assert.equal(p.records.legacy,42);
+});
+test('drift keeps the highest legacy score across laps and AI, separately per setup',()=>{
+  const old={
+    'arcade-v4:8:drift:0:0:normal:3':5250,
+    'arcade-v4:8:drift:0:0:hard:2':5123,
+    'arcade-v4:8:drift:0:0:novice:5:1:2:0':6000,
+    'arcade-v4:8:drift:0:0:easy:1:1:2:0':6300,
+    'arcade-v4:8:drift:0:1:normal:3':7000,
+    'arcade-v4:8:drift:1:0:normal:3':7100,
+    'arcade-v4:9:drift:0:0:normal:3':7200,
+    'arcade-v4:8:race:0:0:normal:3':44.6
+  };
+  const {records}=loadProfile({records:{...old}});
+  for(const [key,score] of Object.entries(old))assert.equal(records[key],score);
+  assert.equal(records[driftKey(8,0,0)],5250);
+  assert.equal(records[driftKey(8,0,0,1,2)],6300);
+  assert.equal(records[driftKey(8,0,0,1,0)],undefined);
+  assert.equal(records[driftKey(8,0,1)],7000);
+  assert.equal(records[driftKey(8,1,0)],7100);
+  assert.equal(records[driftKey(9,0,0)],7200);
+  records[driftKey(8,0,0)]=8000;
+  assert.equal(loadProfile({records}).records[driftKey(8,0,0)],8000);
 });
 test('the tune stacks with chassis, part and surface',()=>{
   const stock=buildSpec(0,CARS[0],0,0),ice=buildSpec(0,CARS[0],0,2);
