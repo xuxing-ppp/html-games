@@ -164,7 +164,10 @@ export function buildCourse(def,index=0){
       for(let i=0;i<=160;i++){
         const t=i/160, h=(2*t*t*t-3*t*t+1),h1=(-2*t*t*t+3*t*t);
         const p=a.pos.clone().multiplyScalar(h).addScaledVector(b.pos,h1).addScaledVector(a.forward,(t*t*t-2*t*t+t)*chord.length()*.65).addScaledVector(b.forward,(t*t*t-t*t)*chord.length()*.65);
-        p.y+=Math.sin(Math.PI*t)**2*(index===8?-4:6);
+        // Delay the beach descent until the decks have split. A dip starting
+        // at the fork buries the car under the main road before the turn.
+        const arch=Math.sin(Math.PI*t);
+        p.y+=arch**2*(index===8?1.5-2.7*smooth((t-.44)/.2)-4.5*arch**8:6);
         pts.push(p);rs.push(a.right.clone().lerp(b.right,t).normalize());
       }
       for(let i=0;i<pts.length;i++){const f=pts[Math.min(i+1,pts.length-1)].clone().sub(pts[Math.max(0,i-1)]).normalize();rs[i]=V(f.z,0,-f.x).normalize();}

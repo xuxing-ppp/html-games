@@ -22,20 +22,59 @@ test('nine levels admit a three-star route, identical at short and long timestep
       let shots=0;
       while(!g.score&&shots++<4) {
         Orbit.plan(g);
-        const seen=[], preview=g.plan.pickups.map(p=>p.star.x);
+        const impact=Orbit.intercept(g);
+        const seen=[], preview=g.plan.pickups.filter(p=>!impact||p.distance<=impact.distance).map(p=>p.star.x);
         Orbit.launch(g);
         for(let tick=0;tick<600&&g.shot;tick++) {
           Orbit.tick(g,dt,(event,p)=>{if(event==='star') seen.push(p.x);});
         }
         assert.deepEqual(seen,preview);
         assert.equal(g.shot,null);
-        if(!g.score) assert.equal(g.plan.blocked.broken,true);
+        if(impact) {
+          assert.equal(g.patrol.down,true);
+          assert.equal(g.score,undefined);
+          assert.match(g.result,/曙光号/);
+        } else if(!g.score) assert.equal(g.plan.blocked.broken,true);
       }
       assert.equal(g.score,3,level.name);
       assert.equal(g.result,'win');
       assert.equal(g.attempts,shots);
       assert.equal(Orbit.create(i).rocks.some(r=>r.broken),false);
     }
+  }
+});
+
+test('Patrol timing changes the result of the same shot, with and without escort power',()=>{
+  for(const dt of [1/60,.1,10]) {
+    const g=Orbit.create(6);
+    g.handles=g.level.solution;
+    Orbit.plan(g);
+    assert.equal(g.plan.forecast.size,2);
+    assert.equal(Orbit.intercept(g),null);
+    Orbit.advance(g,1.35);
+    const hit=Orbit.intercept(g);
+    assert.ok(hit);
+    Orbit.launch(g);
+    const events=[];
+    while(g.shot)Orbit.tick(g,dt,e=>events.push(e));
+    assert.deepEqual(events,['star','star','repel']);
+    assert.ok(g.patrol.down);
+    Orbit.plan(g);
+    assert.equal(g.plan.forecast.size,3);
+    Orbit.launch(g);Orbit.tick(g,10,()=>{});
+    assert.equal(g.score,3);
+
+    const empty=Orbit.create(6);
+    empty.handles=[-5,0,0];
+    Orbit.plan(empty);
+    assert.equal(empty.plan.forecast.size,0);
+    assert.ok(empty.plan.crossing.length);
+    for(let i=0;i<60&&!Orbit.intercept(empty);i++)Orbit.advance(empty,.1);
+    Orbit.launch(empty);
+    while(empty.shot)Orbit.tick(empty,dt,()=>{});
+    assert.match(empty.result,/拦下/);
+    assert.equal(empty.patrol.down,false);
+    assert.ok(empty.rocks.every(r=>!r.broken));
   }
 });
 

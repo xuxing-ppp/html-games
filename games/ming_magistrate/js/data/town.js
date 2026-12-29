@@ -329,5 +329,19 @@
     {inn:'就算查出了谁买糖，这二钱从哪儿来？', village:'半个字，认不出壶里的东西，也认不出送货的人。'},
     {dock:'票上只写公差，究竟是哪一个？', market:'状子确实被换了。谁动的手，谁下的令？'}
   ];
-  M.townBook = {places, witness, objections, injuries, months: [april, may, june, july, august, september]};
+  // Off the record. These recollections are never accepted as proof in court.
+  function dockTalk(month,h) {
+    if(month===1&&h.monopoly)return ['秋渡的价钱定了么？',
+      '“大人先别替我讲价。”陆文谦把算盘掉了个头。“上月您拿秋渡换了米，今天想拿什么换木头？”'];
+    if(month===3)return ['四月船上那双小鞋，找着了么？',
+      h.april==='jail'?'“找着一只。出牢那天，那小子把它搁在我船头，说另一只等他长大了再捞。”船工低头搓着缆绳。“我有三天没去，孩子倒天天来。”':
+      '“找着一只。另一只大约漂到杭州去了。”船工指指篷顶。半只小草鞋里，燕子衔来了几根新草。'];
+    if(month===5)return ['那孩子还来坐船吗？',
+      h.monopoly?'“过渡得掏钱，他就隔着河喊我。”船工向北岸扬了扬下巴。那边有个孩子，扯着嗓子喊着这头上船人的名字。':
+      h.june==='bargain'?'“陆家的牌子一摘，他就抢着上了船。一路没坐下，非拉着我教他认水路。”':
+      h.april==='jail'?'“今早他还在。他说，长大也要撑船，谁扣了我的，他就去撑他的。”船工笑了，这回他抬眼看了你。':
+      '“他都快学会使篙了。”船工指给你看。头一回见时藏在席子下的小孩子，踮着脚，把船轻轻撑开了一寸。'];
+    return null;
+  }
+  M.townBook = {places, witness, objections, injuries, dockTalk, months: [april, may, june, july, august, september]};
 })();

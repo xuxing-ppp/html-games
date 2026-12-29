@@ -8,6 +8,10 @@ let saved;try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
 let state=M.sanitize(saved,registry),editing={side:state.mode==='brawl'?'brawl':'left',index:0},session=null,engine=null,renderer=null,mechanisms=null,series=null,matchState=null,paused=false,speed=state.speed,replaying=false,settled=false,roundSeed=0,rosterScroll=0,detailId=null,accumulator=0,lastFrame=0,lastHud=0;
 let skillsAutoResume=false,lineupAutoResume=false,matchTimeLimit=M.timeLimit(state),roundTimedOut=false;
 const duelPool=roles.filter(d=>d.rosterType==='normal'&&!['daYun','daYunV2'].includes(d.id));
+// Pick a readable opening matchup. Only the pair is curated, never the seed or winner.
+const openers=[['arenaSpring','windmill'],['arenaPainter','arenaBoomerang'],['windmill','vcd'],['arenaSpring','vcd']];
+const traits={arenaSpring:'撞墙蓄力，近身重拳',windmill:'布下风车，叶片扫击',arenaPainter:'沿路泼漆，减速耗血',arenaBoomerang:'双镖出手，撞墙反弹',vcd:'留下残影，连线切割'};
+let duelStats=null;
 let soundOn=state.soundOn,toastTimer,previewObserver,battleContext=null,homeDemo=null,previousDemoIds=[];
 let mapPanel={settings:state,mode:state.mode,locked:false},camera=null,cameraMinimum=0,dynamicCamera=false;
 try{const ids=JSON.parse(sessionStorage.getItem('ball-arena-home-demo-v1'));if(Array.isArray(ids)&&ids.length===2&&ids.every(id=>typeof id==='string'))previousDemoIds=ids;}catch{}
@@ -53,15 +57,16 @@ function prepareSpotlight(){
  const resume=session&&!battleContext&&!settled;
  $('home-continue-free').hidden=!resume;
  $('home-play').hidden=!!resume;
- document.querySelector('.home-description').textContent=resume?'对战已暂停，点擂台回到刚才的比赛。':'点擂台看这两球自动交手，或自己选人。';
- if(!resume){drawHomeDemo(0);return;}
+ $('home-shuffle').hidden=!!resume;
+ $('home-duel').setAttribute('aria-labelledby','home-demo-label '+(resume?'home-continue-free':'home-play'));
+ if(!resume){drawHomeDemo(0,true);return;}
  // Preserve the paused match and its RNG. Copy both layers rather than simulating it again.
  const canvas=$('home-arena'),ctx=canvas.getContext('2d'),field=$('arena');
  const scale=Math.min(canvas.width/field.width,canvas.height/field.height);
  const w=field.width*scale,h=field.height*scale;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
  for(const layer of [field,$('hazards')])ctx.drawImage(layer,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
- $('home-demo-label').textContent=M.MODES[matchState.mode]+' · '+clockText(session.steps/60);
+ $('home-demo-label').textContent=M.MODES[matchState.mode]+'已暂停 · '+clockText(session.steps/60);
 }
 function startSpotlight(){
  if(!$('home-continue-free').hidden){showScreen('battle');pause(false);return;}
@@ -71,14 +76,27 @@ function startSpotlight(){
  series=new M.Series(1);
  startRound(homeDemo.seed);
 }
-function drawHomeDemo(dt){
+function opponents(random,featured){
+ const pick=list=>list[Math.floor(random()*list.length)];
+ if(featured){
+  const pair=pick(openers.filter(ids=>!ids.every(id=>previousDemoIds.includes(id))));
+  return pair.map(id=>registry.get(id));
+ }
+ const left=pick(duelPool);
+ const right=pick(duelPool.filter(d=>d.id!==left.id&&!(previousDemoIds.includes(left.id)&&previousDemoIds.includes(d.id))));
+ return [left,right];
+}
+function contender(d){
+ const trait=traits[d.id]||summaryOf(d).split(/[；，。/（]/)[0].trim();
+ return '<span title="'+esc(summaryOf(d))+'"><b>'+esc(d.name)+'</b><small>'+esc(trait)+'</small></span>';
+}
+function drawHomeDemo(dt,featured=false){
  if(!$('home-continue-free').hidden)return;
- if(!homeDemo||!reduced.matches&&!$('home-duel').matches(':active')&&((homeDemo.session.engine.game.state==='ended'&&homeDemo.visibleSeconds>=6)||homeDemo.session.steps>=1200)){
+ if(!homeDemo||!reduced.matches&&!$('home-duel').matches(':active')&&!$('home-play').matches(':active')&&((homeDemo.session.engine.game.state==='ended'&&homeDemo.visibleSeconds>=6)||homeDemo.session.steps>=1200)){
   disposeHomeDemo();
-  const seed=newSeed(),random=B.createSeededRandom(seed),pool=duelPool;
-  const left=pool[Math.floor(random()*pool.length)],opponents=pool.filter(d=>d.id!==left.id&&!(previousDemoIds.includes(left.id)&&previousDemoIds.includes(d.id))),right=opponents[Math.floor(random()*opponents.length)];
+  const seed=newSeed(),[left,right]=opponents(B.createSeededRandom(seed),featured);
   previousDemoIds=[left.id,right.id];try{sessionStorage.setItem('ball-arena-home-demo-v1',JSON.stringify(previousDemoIds));}catch{}
-  $('home-demo-label').innerHTML='<b>'+esc(left.name)+'</b> <i>VS</i> <b>'+esc(right.name)+'</b>';
+  $('home-demo-label').innerHTML=contender(left)+'<i>VS</i>'+contender(right);
   $('home-arena').dataset.leftId=left.id;$('home-arena').dataset.rightId=right.id;
   const settings={...M.defaults(),left:[left.id],right:[right.id],spotlight:true};
   const {session:demo,dispose}=ArenaForge.battle(settings,seed);
@@ -243,6 +261,7 @@ function startRound(seed,replay=false){
  const settings=matchState;
  try{
   ({engine,session,mechanisms}=ArenaForge.battle(settings,roundSeed,battleContext?.workshop,battleSounds(()=>paused)));
+  duelStats=!battleContext&&settings.mode==='duel'&&series.length===1?new M.DuelStats(engine.game.teams):null;
   renderer=new B.CanvasRenderer($('arena'),engine,{enableGpu:false,targetPixelSize:800,fitArenaAspect:true,teamColors:state.teamRings?teamColors:null});
   cameraMinimum=M.standardMapSide(settings,B);
   dynamicCamera=M.hasDynamicCamera(engine.arena,cameraMinimum);
@@ -390,23 +409,29 @@ function advanceSteps(count){
  const limitSteps=matchTimeLimit*60;
  for(let i=0;i<count&&session&&engine.game.state==='running'&&!settled;i++){
   session.advance(1/60);
+  if(duelStats)duelStats.record(session.steps,engine.game.teams);
   if(session.steps>=limitSteps&&engine.game.state==='running'){endByTimeout();break;}
  }
  if(engine?.game.state==='ended'&&!settled)finishRound();
 }
 function duelResult(winner){
  const solo=!battleContext&&matchState.mode==='duel'&&series.length===1;
- const defend=$('defend');
+ const defend=$('defend'),challenge=$('challenge-champion');
+ challenge.hidden=true;challenge.onclick=null;
  defend.hidden=true;defend.onclick=null;
  $('result').classList.toggle('duel-result',solo);
  if(!solo)return;
  const balls=engine.game.teams.map(team=>team.balls[0]);
  $('result-score').innerHTML=balls.map(b=>'<div>'+esc(b.name)+'<strong>'+Math.ceil(Math.max(0,b.hp))+' HP</strong></div>').join('<i>'+clockText(session.steps/60)+'</i>');
- $('result-subtitle').textContent=replaying?'重放结束':roundTimedOut?'限时结束，比较剩余生命':winner===null?'双方同时退场':'';
+ $('result-subtitle').textContent=replaying?'重放结束':roundTimedOut?'限时结束，比较剩余生命':winner===null?'双方同时退场':duelStats.describe(winner);
  $('edit-result').textContent=matchState.spotlight?'自由选人':'调整阵容';
  if(winner===null||replaying)return;
  const champion=balls[winner];
  if(champion.definition.rosterType!=='normal')return;
+ challenge.hidden=false;
+ challenge.onclick=()=>ArenaStudio.challenge(champion.id,()=>{
+  showScreen('battle');openDialog('result');
+ });
  const pool=duelPool.filter(d=>!balls.some(b=>d.id===b.id));
  const challenger=pool[Math.floor(B.createSeededRandom(roundSeed^0xa32c6f78)()*pool.length)];
  defend.textContent=champion.name+' 守擂 · 迎战'+challenger.name+' →';
@@ -505,7 +530,10 @@ renderSound();for(const button of $('speeds').children){const active=Number(butt
 function focusPause(){if(session&&!paused&&!settled)pause(true);}window.addEventListener('blur',focusPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)focusPause();});
 window.addEventListener('keydown',e=>{if($('battle').hidden||document.querySelector('dialog[open]'))return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'&&session&&!settled&&e.target.id!=='team-rings'){e.preventDefault();pause();}if(e.key==='Escape'&&session&&!settled){e.preventDefault();pause(true);}});
 new ResizeObserver(resizeArena).observe($('stage'));window.addEventListener('resize',resizeArena);
-$('home-back').onclick=()=>!$('studio').hidden&&ArenaStudio.fromSelection?enterFree():goHome();$('home-free').onclick=enterFree;$('home-duel').onclick=startSpotlight;
+$('home-back').onclick=()=>!$('studio').hidden&&ArenaStudio.returnTo?ArenaStudio.returnTo():goHome();
+$('home-free').onclick=enterFree;
+$('home-duel').onclick=$('home-play').onclick=$('home-continue-free').onclick=startSpotlight;
+$('home-shuffle').onclick=()=>{disposeHomeDemo();drawHomeDemo(0);};
 normalizeForMode();renderSelection();renderRoster();showScreen('home');requestAnimationFrame(frame);
 globalThis.ArenaApp={teamColors,drawPreview,battleSounds,showScreen,goHome,enterFree,startExternalMatch,resumeExternalMatch,discardExternalMatch,renderSettings,openDialog,openSkills,toast,esc,get context(){return battleContext;},get state(){return state;},get session(){return session;},get engine(){return engine;},get mechanisms(){return mechanisms;},get series(){return series;},get paused(){return paused;},get seed(){return roundSeed;},get settled(){return settled;},get replaying(){return replaying;},get timeLimit(){return matchTimeLimit;},get timedOut(){return roundTimedOut;},startMatch,advanceSteps,pause,returnToSelection,startRound,renderSelection,renderRoster};
 })();

@@ -11,7 +11,7 @@
     terrain:{forest:'林地',pond:'湖水',rock:'石坡',meadow:'草甸'},
     disaster:{fire:'点燃山火',meteor:'陨石撞击'}
   };
-  const hints={cut:'点一处草丛，带走周围 11 × 7 格内的茂草。',plant:'点草地种下这组叶子，生长十二代。',look:'点一只动物，看看它的家族。拖动可平移。',sow:'在草地上点按或拖动播种',
+  const hints={cut:'点一处草丛，带走周围 11 × 7 格内的茂草。',plant:'点草地种下叶子。黄圈里的野兔正有胃口。',look:'点一只动物，看看它的家族。拖动可平移。',sow:'在草地上点按或拖动播种',
     rabbit:'点草地放一只野兔，至少两只才有机会繁衍。',fox:'点草地放一只狐狸，它饿了就会出发狩猎。',
     shower:'点按或拖动，滋润土地、扑灭山火。',fire:'点一处草地引发山火，草木会被烧毁。',meteor:'点选陨石落点，撞击会夺走生命并留下湖泊。'};
   const cause={'寿终':'寿终','捕食':'被捕食','饥饿':'饥饿离世','山火':'遇上山火','陨石':'陨石撞击','失去栖地':'失去栖地'};
@@ -84,7 +84,7 @@
     notes(392,494,659);
     const carry=!animal && points.length && (origin==='lab'||origin==='garden'&&LifeGarden.canPlant);
     tool(carry?'plant':'look',false);
-    const text=origin==='home'?(w.animals.length?'点一只动物，跟着它看看河湾。':'先播种，让草地长起来，再放生野兔。'):carry?'点草地移栽 '+points.length+' 片叶，或选「观察」。':
+    const text=origin==='home'?(w.animals.length?'点一只动物，跟着它看看河湾。':'先播种，让草地长起来，再放生野兔。'):carry?'点草地种下 '+points.length+' 片叶。黄圈里的野兔正有胃口。':
       points.length?'点一只兔子观察。选「移栽」能种下花圃里的叶子。':'中心没有活叶。选「移栽」取样，或点兔子观察。';
     if(animal)select(animal.id);
     if(!animal||saveBlocked)hint(saveBlocked?saved:text,5500);
@@ -186,12 +186,33 @@
   }
   $('eco-pause').onclick=()=>{paused=!paused;mark=performance.now();updateTime();};
   $('eco-speed').onclick=()=>{rate=(rate+1)%rates.length;updateTime();};
+  // Keep the same single line above the tools. Once a visitor arrives, its
+  // name becomes a shortcut to the live family tree, even after a reload.
+  function updateStory() {
+    const b=$('eco-sprouts'), plot=w.plot;
+    const growing=w.patch?'第 '+Math.floor((w.tick-w.patch.planted)/(2*FPS))+' / 12 代':'';
+    const guest=plot && find(plot.guest);
+    const remembered=find(w.favorite);
+    const focus=(!growing && remembered) || guest || remembered;
+    b.hidden=(!focus&&!plot&&!growing) || ui.tool!=='look' || !!panel || !$('eco-picker').hidden;
+    if(b.hidden)return;
+    const parts=[];
+    if(growing)parts.push(growing);
+    if(plot && (growing||!remembered||remembered===guest))parts.push(plot.source+' · '+plot.tiles.length+' 格');
+    if(focus) {
+      const family=plot?.guest===focus.id && plot.child;
+      const story=focus.died!==undefined?'的足迹':family?'有了小兔':focus===guest&&w.tick-plot.first<DAY/3?'来吃草了':'在'+behaviors[focus.state];
+      parts.push(named(focus)+story+' ›');
+    } else if(plot)parts.push(plot.meals?'吃草 '+plot.meals+' 次':!w.animals.some(a=>!a.kind)?'可以放野兔':'等小兔来');
+    b.disabled=!focus;
+    b.textContent=parts.join(' · ');
+    b.onclick=focus?()=>select(focus.id):null;
+  }
   function updateHUD() {
     const c=climate(w);
     const day='第 '+(1+Math.floor(c.day))+' 日';
     const sky=c.rain?(c.temp<4?'雪':'雨'):c.sun<.16?'夜':'晴';
-    $('eco-sprouts').hidden=!w.patch;
-    if(w.patch) $('eco-sprouts').textContent='移栽 · 第 '+Math.floor((w.tick-w.patch.planted)/(2*FPS))+' / 12 代';
+    updateStory();
     $('eco-clock').textContent=E.seasons[c.season]+' · '+day+'  '+sky+' '+Math.round(c.temp)+'°';
     const fox=w.animals.reduce((n,a)=>n+a.kind,0);
     $('eco-g').textContent=w.grass.reduce((n,g)=>n+Number(g>.1),0);
@@ -213,11 +234,14 @@
     if(running()) {
       lag+=elapsed*rates[rate]*FPS/1000;
       const planted=w.patch?.planted;
+      const guest=w.plot?.guest;
       while(lag>=1) {
         if(w.events.some(e=>e.type==='fire' && (w.tick+1-e.tick)%4===0)) view.invalidate();
         E.step(w);lag--;
       }
-      if(planted!==undefined&&!w.patch&&ui.tool==='look'&&!panel&&!saveBlocked){
+      if(w.plot?.guest && !guest && ui.tool==='look'&&!panel&&!saveBlocked){
+        notes(659,784,988);hint('');save();
+      } else if(planted!==undefined&&!w.patch&&ui.tool==='look'&&!panel&&!saveBlocked){
         hint(w.tick-planted>=DAY?'长过十二代了。试试「移栽」里的「取样到苗床」。':'新芽停下了。留下的草还能喂兔子。',4200);
       }
     }
@@ -260,6 +284,16 @@
     $('eco-age').textContent='年龄 '+(((a.died??w.tick)-a.born)/DAY).toFixed(1)+' 天';
     $('eco-energy').hidden=!alive;$('eco-energy').value=a.energy||0;
     $('eco-food').textContent=alive?'体力 '+Math.ceil(a.energy)+'%':(1+Math.floor(a.died/DAY))+' 日离世';
+    const memory=$('eco-memory'), plot=w.plot;
+    memory.hidden=a.id!==plot?.guest && a.id!==plot?.child;
+    if(a.id===plot?.guest) {
+      memory.textContent='第 '+(1+Math.floor(plot.first/DAY))+' 日，'+named(a)+'最先来尝「'+plot.source+'」的新草。野兔在这 '+plot.tiles.length+' 格地上吃了 '+plot.meals+' 次草。'+
+        (plot.child?'后来它有了小兔「'+named({id:plot.child})+'」。':'');
+    } else if(a.id===plot?.child) {
+      memory.textContent='它的亲代「'+named({id:plot.guest})+'」曾在你的「'+plot.source+'」草地吃草。';
+    }
+    $('eco-remember').textContent=w.favorite===a.id?'不再标记':'记住它';
+    $('eco-remember').setAttribute('aria-pressed',String(w.favorite===a.id));
     const key=a.id+':'+w.births+':'+w.dead.at(-1)?.id+':'+a.meals;
     if (key===kinKey) return;
     kinKey=key;
@@ -294,6 +328,11 @@
     if(ui.follow) view.zoom(Math.max(1.8,view.cam.z));
     openPanel('inspect','动物手记');kinKey='';inspect();
   }
+  $('eco-remember').onclick=()=>{
+    if(w.favorite===ui.selected)delete w.favorite;
+    else w.favorite=ui.selected;
+    dirty=true;inspect();save();
+  };
   $('eco-follow').onclick=()=>{
     ui.follow=!ui.follow;
     if(ui.follow)view.zoom(Math.max(1.8,view.cam.z));
@@ -421,10 +460,11 @@
       return;
     }
     if(toolName==='plant'){
-      const added=E.plant(w,ui.pattern,x,y);
+      const source=origin==='lab'?'苗床':LifeGarden.progress.name;
+      const added=E.plant(w,ui.pattern,x,y,source);
       if(!added){hint('这里栽不下。试试平坦的草地。');return;}
       dirty=true;tool('look',false);
-      hint('种下 '+added+' 片。'+(paused?'点「继续」看它们发芽。':'金圈是新芽，兔子也会来吃。'),4300);
+      hint('从「'+source+'」种下 '+added+' 片。'+(paused?'点「继续」看它们发芽。':'看看哪只兔子先来吃草。'),1800);
       notes(440,587,784);save();return;
     }
     const result=E.intervene(w,toolName,x,y);

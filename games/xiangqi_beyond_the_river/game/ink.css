@@ -247,3 +247,27 @@
 @media(max-width:1500px){
  .title-actions:has([data-action="continue"]){display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
 }
+
+/* The opening points at one move, without changing which actions can be played. */
+.player-lamp summary{font-size:14px;color:#c3b48d;cursor:pointer;line-height:1.5;padding:4px 0}
+.player-lamp details[open] summary{color:#f8d88a}
+[data-opening="move-lamp"] .cell:has(.piece.beacon){background:#ffe095;outline:3px double #95421e;outline-offset:-4px}
+[data-opening="move-lamp"] [data-action="beaconMove"],
+[data-opening="summon"] [data-spirit="soul:knight"]{color:#192721;background:#f0c879;box-shadow:0 0 0 2px #ffdf9d44}
+[data-opening]:not([data-opening=""]) .first-move{border-left:2px solid #eebe6f;padding:6px 9px;background:#c1691b1a}
+.last-turn{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);align-items:center;gap:4vw;padding:2vh 6vw}
+.loss-board,.loss-notes{position:relative;z-index:1}
+.loss-board{display:grid;place-items:center}
+.loss-board .board{width:min(100%,calc((100dvh - 145px)*var(--ratio)))}
+.loss-board .review-from,.loss-board .review-to{z-index:3;border:4px solid #a14226;box-shadow:inset 0 0 9px #a1422640}
+.loss-board .review-to{border-color:#b22812;background:#c3351538;outline:2px solid #fff2c1;outline-offset:-6px;border-radius:50%}
+.loss-notes{display:grid;gap:clamp(12px,2.8vh,34px);padding:8px 0;max-height:100%;overflow:auto}
+.loss-notes h1{font-size:clamp(40px,5vw,88px);line-height:1.1;color:#edcf94}
+.loss-notes b{font-size:clamp(18px,1.55vw,27px);font-weight:500}
+.loss-notes p{font-size:clamp(15px,1.3vw,20px);color:#cbbf9f;line-height:1.6}
+.loss-notes .wound{color:#ffac76;margin:5px 0 0}
+.loss-notes nav,.loss-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.loss-notes small{font-size:14px;color:var(--muted)}
+.loss-notes .btn{padding:7px 12px;min-height:40px;font-size:16px}
+.loss-notes nav .btn{font-size:15px;color:#d6c398;border:1px solid #a48a655e}
+@media(max-height:600px){.loss-notes{gap:10px}.last-turn{padding-inline:4vw}}

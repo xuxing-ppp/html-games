@@ -128,6 +128,11 @@ def run(page):
         ask(first)
         if i == 0:
             matrix('visit')
+        if i == 3:
+            prior = state()
+            click('.town-aside summary')
+            assert '燕子' in page.locator('.town-aside').inner_text()
+            assert state() == prior
         click('[data-town-court]')
         click('[data-town-present]')
         click('[data-town-proof=' + first + ']')

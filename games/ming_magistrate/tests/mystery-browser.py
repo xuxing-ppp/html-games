@@ -96,6 +96,23 @@ with sync_playwright() as p:
  assert page.locator('.recap-copy section').count()==before['read']['life-0']
  page.keyboard.press('Escape');page.keyboard.press('Escape')
  assert state(page)==before
+ # Correction must not collapse the last note and displace the opposite column.
+ page.set_viewport_size({'width':1340,'height':850})
+ load(page,'tutorial-compare',22)
+ for side in [0,1]:
+  page.locator(f'[data-pair-side="{side}"][data-pair-field="person"]').click()
+ page.locator('.puzzle-footer .ink-action').click()
+ page.locator('.puzzle-feedback').wait_for()
+ page.wait_for_timeout(150)
+ right=page.locator('[data-pair-side="1"][data-pair-field="status"]')
+ y=right.bounding_box()['y']
+ page.locator('[data-pair-side="0"][data-pair-field="status"]').click()
+ page.wait_for_timeout(100)
+ assert abs(y-right.bounding_box()['y'])<3
+ assert page.locator('.previous-comparison').is_visible()
+ right.click()
+ page.locator('.puzzle-footer .ink-action').click()
+ assert state(page)['phase']=='result'
  # Partial puzzle work, originals, navigation stack, font and focus restore.
  load(page,'names-match');page.locator('[data-select-item="n-field"]').click();page.locator('[data-target="south"]').click();before=state(page)
  page.get_by_role('button',name='案卷',exact=True).click();assert page.locator('dialog').get_by_role('button',name='操作说明',exact=True).count()==0

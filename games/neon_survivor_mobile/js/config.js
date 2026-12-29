@@ -71,6 +71,7 @@
     SWARM_EVERY: 90, // 集群波间隔(秒)
     SWARM_COUNT: 7,
     // 武器/被动
+    OPENING_LEVELS: 6,       // 前几级保留一次武器或形态选择
     WEAPON_MAX: 8,           // 武器满级(进化阈值,不设溢出)
     PASSIVE_MAX: 5,          // 被动设计满级(进化阈值)
     PASSIVE_MAX_LEVEL: 99,   // 被动实际可升级上限(收益递减)
@@ -758,13 +759,13 @@
     return w;
   }
   const STAGES = {
-    rail: {name:"极光磁轨",goalMin:20*60,half:1620,palette:PAL.rail,weights:wRail,bgm:"ruins",
+    rail: { openingWeapons: ["tether", "prism", "chain"], name:"极光磁轨",goalMin:20*60,half:1620,palette:PAL.rail,weights:wRail,bgm:"ruins",
       bosses:[[["switchman","duke","bloodhunter"],300],[["kaleidoscope","wraith","twins"],570],[["loom","architect","eclipseeye"],810]],
       signature:true,envField:{type:"rail",interval:17,warm:2.25,dur:.48,width:44,damage:11,enemyFraction:.62}},
-    ruins: { name: "霓虹废墟", goalMin: 20 * 60, half: 1700, palette: PAL.ruins, weights: wRuins, bosses: [[['scavenger', 'duke', 'riftsentry'], 300], [['wraith', 'stormherald', 'magnetwarper'], 570], [['furnace', 'architect', 'inquisitor'], 810]], envField: null, bgm: "ruins" },
-    crimson: { name: "血色荒原", goalMin: 20 * 60, half: 1500, palette: PAL.crimson, weights: wCrimson, bosses: [[['scavenger', 'thornwarden', 'bloodhunter'], 300], [['wraith', 'queen', 'bloodoracle'], 570], [['furnace', 'colossus', 'eclipseeye'], 810]], envField: { type: "burn", interval: 12, dur: 4, r: 90, dps: 14, warm: 2 }, bgm: "crimson" },
-    frozen: { name: "冰封核心", goalMin: 20 * 60, half: 1600, palette: PAL.frozen, weights: wFrozen, bosses: [[['duke', 'thornwarden', 'frostwarden'], 300], [['stormherald', 'queen', 'twins'], 570], [['architect', 'colossus', 'voidseer'], 810]], envField: { type: "freeze", interval: 15, dur: 1.5, slowF: 0.35 }, bgm: "frozen" },
-    void: { name: "虚空深渊", goalMin: 20 * 60, half: 1900, palette: PAL.void, weights: wVoid, bosses: [[['riftsentry', 'bloodhunter', 'frostwarden'], 300], [['magnetwarper', 'bloodoracle', 'twins'], 570], [['inquisitor', 'eclipseeye', 'voidseer'], 810]], envField: { type: "gravity", interval: 18, dur: 1.0, pull: CONST.PLAYER_BASE_SPEED * 0.7 }, bgm: "void" }
+    ruins: { openingWeapons: ["boomerang", "aura", "frost"], name: "霓虹废墟", goalMin: 20 * 60, half: 1700, palette: PAL.ruins, weights: wRuins, bosses: [[['scavenger', 'duke', 'riftsentry'], 300], [['wraith', 'stormherald', 'magnetwarper'], 570], [['furnace', 'architect', 'inquisitor'], 810]], envField: null, bgm: "ruins" },
+    crimson: { openingWeapons: ["missile", "grenade", "meteor"], name: "血色荒原", goalMin: 20 * 60, half: 1500, palette: PAL.crimson, weights: wCrimson, bosses: [[['scavenger', 'thornwarden', 'bloodhunter'], 300], [['wraith', 'queen', 'bloodoracle'], 570], [['furnace', 'colossus', 'eclipseeye'], 810]], envField: { type: "burn", interval: 12, dur: 4, r: 90, dps: 14, warm: 2 }, bgm: "crimson" },
+    frozen: { openingWeapons: ["sentry", "shockwave", "blade"], name: "冰封核心", goalMin: 20 * 60, half: 1600, palette: PAL.frozen, weights: wFrozen, bosses: [[['duke', 'thornwarden', 'frostwarden'], 300], [['stormherald', 'queen', 'twins'], 570], [['architect', 'colossus', 'voidseer'], 810]], envField: { type: "freeze", interval: 15, dur: 1.5, slowF: 0.35 }, bgm: "frozen" },
+    void: { openingWeapons: ["vortex", "lance", "timestop"], name: "虚空深渊", goalMin: 20 * 60, half: 1900, palette: PAL.void, weights: wVoid, bosses: [[['riftsentry', 'bloodhunter', 'frostwarden'], 300], [['magnetwarper', 'bloodoracle', 'twins'], 570], [['inquisitor', 'eclipseeye', 'voidseer'], 810]], envField: { type: "gravity", interval: 18, dur: 1.0, pull: CONST.PLAYER_BASE_SPEED * 0.7 }, bgm: "void" }
   };
   const STAGE_ORDER = ["ruins", "crimson", "frozen", "void", "rail"];
 

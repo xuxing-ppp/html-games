@@ -16,6 +16,15 @@ function stateOf(ball){return ball.behavior.getArenaExtensionState();}
 function stunActive(ball){return [...ball.effects.values()].some(effect=>effect.visualType==='stun');}
 function wall(context={x:0,y:100,normalX:1,normalY:0}){return {bouncedX:true,bouncedY:false,wallContacts:[context]};}
 
+test('duel report uses actual deficits, peak one-second loss and ignores summons',()=>{
+ const teams=(a,b)=>[a,b].map(hp=>({balls:[{hp},{hp:200}]}));
+ const stats=new M.DuelStats(teams(100,100));
+ for(let i=1;i<=60;i++)stats.record(i,teams(100-i,100));
+ stats.record(61,teams(40,80));
+ assert.match(stats.describe(0),/1.0 秒.*红方落后 60 HP.*翻盘/);
+ assert.match(stats.describe(1),/0.0 秒 至 1.0 秒.*红方损失 60 HP/);
+});
+
 test('184 original definitions preserved plus 28 local characters',()=>{
  assert.equal(registry.list().length,212);assert.equal(M.ORIGINAL_IDS.length,28);
  const source=require('./original-roster.json');

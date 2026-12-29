@@ -11,7 +11,14 @@ with sync_playwright() as p:
     page.reload(wait_until='networkidle')
     page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.d=await import(new URL('src/world/driving.js',location.href).href);window.c=await import(new URL('src/world/course.js',location.href).href)}")
     assert '相位' not in page.locator('body').inner_text()
+    page.keyboard.press('Enter')
+    assert page.evaluate("g.state==='countdown'")
+    page.evaluate('g.backToMenu()')
     page.locator('#menuHelpBtn').click();assert page.locator('#drivingGuide').is_visible();page.keyboard.press('Escape');assert page.locator('#drivingGuide').is_hidden()
+    # Escape restores the invoking button. Enter must activate it, never start a race behind it.
+    page.keyboard.press('Enter');assert page.locator('#drivingGuide').is_visible()
+    page.keyboard.press('Escape');assert page.evaluate("g.state==='menu'")
+    page.locator('#setupOpen').click()
     page.locator('[data-event="time"]').click();assert page.locator('#record').inner_text()=='暂无纪录'
     # The opening right turn on the coast should teach both halves of the drift input.
     def drive(n):
@@ -27,6 +34,20 @@ with sync_playwright() as p:
     assert '松 Shift 喷射' in drive(19)
     page.keyboard.up('ShiftLeft');drive(1);assert page.evaluate('g.karts[0].boostTimer>0')
     page.keyboard.up('ArrowRight');page.keyboard.up('ArrowUp')
+    page.evaluate('''()=>{
+        const cc=g.world.course, branch=cc.routes.shortcut, k=g.karts[0];
+        d.resetDriver(k,cc,branch.entry-120,branch.side*3);
+        k.speed=76;g.updateKart(k,0);g.renderScene(1);
+    }''')
+    assert '右侧捷径' in page.locator('#cue1').inner_text()
+    page.evaluate('''()=>{
+        const cc=g.world.course, branch=cc.routes.shortcut, k=g.karts[0];
+        d.resetDriver(k,cc,branch.entry-1,branch.side*3);k.speed=76;
+        for(let n=0;n<75;n++)g.updateSimulation(1/120);
+        if(k.routeId!=='shortcut')throw Error('did not enter beach shortcut');
+        g.renderScene(1);
+    }''')
+    page.screenshot(path=str(OUTPUT/'beach-shortcut.png'))
     page.keyboard.press('Escape');page.locator('#toMenuBtn').click()
     assert not page.locator('#toast.show').count() and '道具' not in page.locator('#quickKeys').inner_text()
     page.locator('[data-event="race"]').click();page.evaluate('g.renderScene(1)');page.screenshot(path=str(OUTPUT/'menu.png'))

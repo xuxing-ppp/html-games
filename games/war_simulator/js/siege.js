@@ -7,7 +7,7 @@
   const groves=[{x:-365,y:-355,w:188,h:174},{x:-365,y:181,w:188,h:174},
     {x:22,y:-313,w:114,h:139},{x:22,y:174,w:114,h:139}];
   const walls=[],stones=[],fires=new Map();
-  let active=false,fort=null,gate=null,chosen='dawn',timer=0,stoneTimer=0,lane=0;
+  let active=false,fort=null,gate=null,chosen='watch',timer=0,stoneTimer=0,lane=0;
   const overlaps=(r,p,d=0)=>p.x>=r.x-d&&p.x<=r.x+r.w+d&&p.y>=r.y-d&&p.y<=r.y+r.h+d;
   const forests=()=>active?groves:W.Terrain.shapes.filter(r=>r.type==='forest');
   function structure(kind,x,y,w,h,max){
@@ -65,19 +65,21 @@
     return army?.find(u=>u.typeId===role&&u.team===team);
   }
   function rejoin(){
-    if(!active||chosen==='setup')return;
+    if(!active||chosen==='setup'||chosen==='watch')return;
     const unit=hero(W.Game.state.units,chosen);
     if(unit)W.Pilot.enter(unit);
   }
   function report(){
     const army=W.Game.state.setupSnapshot;
-    if(chosen==='setup')return;
+    const rematch=document.getElementById('btnRematch');
+    rematch.textContent='再看一局';
+    if(chosen==='setup'||chosen==='watch')return;
     const alternate=chosen==='ember'?'dawn':'ember';
     const change=document.getElementById('btnChangeSide');
-    if(hero(army,chosen))document.getElementById('btnRematch').textContent=chosen==='dawn'?'再攻一次':'再守一次';
+    if(hero(army,chosen))rematch.textContent=chosen==='dawn'?'红军再攻':'蓝军再守';
     change.hidden=!hero(army,alternate);
     change.dataset.role=alternate;
-    change.textContent=alternate==='dawn'?'换边攻城':'换边守城';
+    change.textContent=alternate==='dawn'?'红军攻城':'蓝军守城';
     change.onclick=()=>{
       chosen=alternate;
       document.getElementById('siegeRole').value=chosen;
@@ -118,13 +120,14 @@
   }
   function damage(b,amount){
     if(!b.hp)return;
+    if(b===fort&&b.hp===b.max&&amount>0)W.UI.flash('红军开始攻击主堡');
     b.hp=Math.max(0,b.hp-amount);b.flash=.12;
     const x=b.x+b.w/2,y=b.y+b.h/2;
     W.Sound?.cue('strike');W.Effects.hit(x,y,'#fce8b7');
     if(b.hp===0){
       W.Effects.explosion(x,y,83);
       W.Effects.pulse(x,y,96,'#ffebae',b===bridge?'断桥':b===fort?'王城陷落':b.kind==='tower'?'箭塔倒塌':'破城');
-      if(b!==fort)W.UI.flash(b===bridge?'桥面崩塌，涉水速度下降':b.kind==='tower'?'箭塔被摧毁':'城防出现缺口');
+      if(b!==fort)W.UI.flash(b===bridge?'桥面崩塌，涉水速度下降':b.kind==='tower'?'蓝军箭塔倒塌':b===gate?'城门已破，红军可以直攻主堡':'城墙被击穿');
     }
   }
   function strike(u,b){
@@ -259,6 +262,12 @@
     const action=team==='red'?'攻破主堡':team==='blue'?'守住主堡':'主堡耐久';
     return action+' '+Math.ceil(hp);
   }
+  function caption(){
+    if(fort.hp<fort.max)return '主堡受损 · 蓝军还要守住 '+Math.ceil(120-timer)+' 秒';
+    if(!gate.hp)return '城门已破 · 主堡仍完好';
+    if(gate.hp<gate.max)return '红军攻门 · 城门耐久 '+Math.ceil(gate.hp)+' / '+gate.max;
+    return '红军攻城 · 蓝军守住主堡或全歼红军即胜';
+  }
   function draw(c,replay,time){
     const view=replay?.siege;
     if(active)W.FortArt.draw(c,walls,river,bridge,view?.stones||stones,time,view);
@@ -272,6 +281,6 @@
     c.fillStyle='#6cadcf';c.fillRect(river.x,river.y,river.w,river.h);
     c.fillStyle='#f4e2c1';for(const b of walls)if(b.hp)c.fillRect(b.x,b.y,b.w,b.h);
   }
-  W.Siege={load,lead,leave,report,rejoin,reset,begin:reset,step,collide,solid,blockedBetween,damage,blast,ignite,projectile,
+  W.Siege={load,lead,leave,report,rejoin,reset,begin:reset,step,collide,solid,blockedBetween,damage,blast,ignite,projectile,caption,
     ground:(c,tree,rand)=>W.FortArt.ground(c,river,groves,tree,rand),speedAt,target,strike,snapshot,outcome,objective,draw,mini,get active(){return active;},get walls(){return walls;}};
 })();

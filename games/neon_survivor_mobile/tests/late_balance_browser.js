@@ -50,7 +50,7 @@ const { chromium, chromiumExecutable, indexURL } = require('./browser_helper');
         return {visible:pr.target===visible,time:s.time,level:s.level,pause:r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};
       });
       assert(result.visible&&result.pause);assert.equal(result.time,930);assert.equal(result.level,saved.state.level);
-      if(width===844||width===1280)await page.screenshot({path:path.join(__dirname,`late_balance_${width}.png`)});
+      if(width===844||width===1280)await page.screenshot({path:path.join(process.env.NEON_SHOTS || __dirname,`late_balance_${width}.png`)});
     }
     const endless=await page.evaluate(()=>{
       const s=SV.Game.state;s.endless=true;s.time=1230;s.endlessBossNext=1230;
@@ -77,7 +77,7 @@ const { chromium, chromiumExecutable, indexURL } = require('./browser_helper');
     assert(await page.evaluate(()=>SV.Game.state.player.x>20),'manual input moves the late-game player');
     for(const [width,height] of [[1280,720],[844,390]]) {
       await page.setViewportSize({width,height});await page.waitForTimeout(250);
-      await page.screenshot({path:path.join(__dirname,`late_combat_${width}.png`)});
+      await page.screenshot({path:path.join(process.env.NEON_SHOTS || __dirname,`late_combat_${width}.png`)});
     }
     await page.locator('#btnPause').click();
     const paused=await page.evaluate(()=>SV.Game.state.time);await page.waitForTimeout(80);

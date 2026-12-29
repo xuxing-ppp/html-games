@@ -113,6 +113,11 @@
   }
   const toMap = v => button('回县城',()=>v.townAct('map'),{'data-town-map':true});
   const toCourt = v => action('升堂',()=>v.townAct('court'),false,{'data-town-court':true});
+  function aside(site,key){
+    if(!site.talk)return null;
+    const [question,reply]=site.talk;
+    return el('details',{className:'town-aside','data-disclosure-key':key},el('summary',null,question),p(reply));
+  }
   function visit(v, book, r, month) {
     const id = v.town.location, site = book.visits[id], asked = r.asked.includes(id);
     const favor = !!site.favor, helped = favor && r.helped;
@@ -121,7 +126,7 @@
       art:site.art, where:'走访 · '+book.date, title:places[id], person:site.person,
       tag:el('span',null, asked ? favor ? helped?'此事已应':'一桩托付' : '证物已收' : T.status(v.town)[id]),
       key:[month,id,asked,helped].join('-'),
-      copy:asked ? [p(site.answer),reward] : p(site.words),
+      copy:asked ? [p(site.answer),reward,aside(site,'aside-'+month+'-'+id)] : p(site.words),
       footer:[toMap(v), !asked ? action(site.ask,()=>v.townAct('ask'),true,{'data-town-ask':true}) :
         favor&&!helped ? action(site.favor.name,()=>v.push('townErrand',{id}),true,{'data-town-aid':true}) :
         toCourt(v)]
@@ -227,7 +232,7 @@
             return el('details',{'data-disclosure-key':'town-talk-'+i+'-'+id},
               el('summary',null,places[id]+' · '+named(site.person)+'　'+(site.item?.name??'托付')),
               p(site.words),p('你追问 · '+site.ask,'town-reply'),p(site.answer),
-              site.item && itemLine(site.item));
+              site.item && itemLine(site.item),aside(site,'aside-log-'+i+'-'+id));
           })
         ];
         return el('details',{'data-disclosure-key':'town-log-'+i,open:i===T.month(g)?'':null},

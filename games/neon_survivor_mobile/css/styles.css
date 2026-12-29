@@ -539,3 +539,59 @@ body.touch .vol-slider{ width:120px; height:28px; }
 
 /* Release identity remains readable beside the author credit. */
 .author-row #titleVersion{font-size:14px;line-height:1.25;letter-spacing:0;white-space:nowrap}
+
+/* Keep the selected build and one character cue visible before launch. */
+#titleAbility{ margin-top:6px; color:var(--cyan); font-weight:600; }
+#titleSettings[aria-expanded="true"]{ border-color:var(--cyan); color:var(--cyan); }
+#titleOptions{ display:flex; flex-direction:column; gap:12px; }
+#titleScreen:has(#titleOptions:not(.hidden)) .title-status{display:none}
+#titleScreen .exit-btn{color:#c4bee8}
+#titleScreen .author-row{letter-spacing:0}
+@media(max-height:420px){
+  #titleScreen .settings-row .mini-btn{font-size:12px}
+  #titleOptions{gap:5px}
+  #titleScreen:has(#titleOptions:not(.hidden)) .author-row{display:none}
+}
+@media(max-width:560px){
+  #titleScreen .title-actions{display:grid;grid-template-columns:1fr 1fr}
+  #titleScreen #btnQuick,#titleScreen #btnContinueRun{grid-column:1/-1}
+  #titleScreen .title-actions .big-btn{padding:12px 5px;font-size:15px}
+  #titleOptions .vol-row{flex-wrap:wrap}
+}
+
+/* The recipe sheet replaces the three cards, keeping the same decisions. */
+#levelUp{
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  gap:clamp(8px,2vh,18px);
+}
+#lvCards{width:min(100%,760px);flex-wrap:nowrap;gap:clamp(8px,1.3vw,14px);min-height:0}
+#lvCards .card{flex:1;min-width:0;width:auto;padding:18px 14px 30px}
+#lvCards .card-syn{font-size:12px;letter-spacing:0}
+.level-actions{display:flex;align-items:center;justify-content:center;gap:18px}
+#levelUp.auto #evolutionGuide,#levelUp:has(#lvGuide:not(.hidden)) .lv-hint{display:none}
+#lvGuide{width:min(100%,740px);overflow:auto;touch-action:pan-y;padding:4px;outline:none}
+.recipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap;text-align:left;padding:12px 10px;border-bottom:1px solid var(--stroke);font-size:14px}
+.recipe span{color:#c9c3eb}
+.recipe strong{margin-left:auto;color:var(--cyan)}
+.recipe.fusion strong{color:var(--gold)}
+@media(max-height:500px){
+  #levelUp .lv-title{font-size:18px}
+  #lvCards .card{min-height:0;gap:4px;padding:9px 9px 12px;overflow:auto;touch-action:pan-y}
+  #lvCards .card-icon{font-size:30px;margin-top:12px}
+  #lvCards .card-name{font-size:15px}
+  #lvCards .card-desc{font-size:12px;line-height:1.3}
+  #lvCards .card-key{top:6px;left:8px;bottom:auto}
+  #lvCards .card-tag{font-size:10px}
+  #lvCards .card-trait{align-self:center}
+  #lvCards .card:hover,#lvCards .card:focus{transform:none}
+  #levelUp .mini-btn{padding:8px 12px}
+  .recipe{font-size:13px;padding:8px}
+}
+body.touch #evolutionGuide{min-height:44px}
+@media(max-width:550px) and (orientation:portrait){
+  #lvCards{flex-direction:column;overflow:auto;justify-content:flex-start;touch-action:pan-y}
+  #lvCards .card{flex:none;min-height:0;gap:4px;padding:15px}
+  #lvCards .card-icon{font-size:28px}
+  #lvCards .card-trait{align-self:center}
+  #levelUp .lv-title{font-size:18px}
+}

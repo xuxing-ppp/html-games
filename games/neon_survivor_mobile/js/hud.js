@@ -9,9 +9,52 @@
   let toastTimer = null;
   let keyHandler = null;
 
+  // Show the current kit and offered weapons without rolling again.
+  function recipeList(choices) {
+    const state = SV.Game.state, cfg = SV.Config, limits = cfg.CONST;
+    const offered = choices.filter(c => c.kind === "newweapon");
+    const inventory = state.weapons.concat(offered);
+    const paths = new Set();
+    let html = "";
+    for (const w of inventory) {
+      const def = cfg.weaponDef(w.id), evo = cfg.EVOLUTIONS[w.id];
+      if (def.kind === "fusion") continue;
+      paths.add(evo ? evo.to : w.id);
+      const level = (w.level ? "" : L(" (offered)", "（待选）")) + " Lv" + (w.level || 0) + "/" + limits.WEAPON_MAX;
+      html += '<div class="recipe"><b>' + def.name + (evo ? level : " ★") + "</b>";
+      if (evo) {
+        const id = evo.reqPassive;
+        const requirement = SV.Upgrades.passiveAllowed(state, id)
+          ? cfg.PASSIVES[id].name + " Lv" + (state.passives[id] || 0) + "/" + limits.PASSIVE_MAX
+          : L("Passive waived", "无需被动");
+        html += "<span> + " + requirement + "</span><strong> → " + evo.name + "</strong>";
+      }
+      html += "</div>";
+    }
+    for (const combo of cfg.FUSIONS) {
+      if (!paths.has(combo.w1) || !paths.has(combo.w2)) continue;
+      html += '<div class="recipe fusion"><b>' + cfg.weaponDef(combo.w1).name + " + " +
+        cfg.weaponDef(combo.w2).name + "</b><strong> → " + combo.name + "</strong></div>";
+    }
+    return html || L("No further evolutions for this loadout.", "当前装备没有后续进化。");
+  }
+
+  function guide(open) {
+    el.lvGuide.classList.toggle("hidden", !open);
+    el.lvCards.classList.toggle("hidden", open);
+    el.evolutionGuide.setAttribute("aria-expanded", String(open));
+    el.evolutionGuide.textContent = open ? L("Back to choices", "返回选卡") : L("Evolutions", "查看进化");
+    el.lvTitle.textContent = open ? L("EVOLUTIONS & FUSIONS", "进化与融合")
+      : L("LEVEL " + SV.Game.state.level + "! CHOOSE AN UPGRADE", "升到 " + SV.Game.state.level + " 级！选择一项强化");
+    if (open) {
+      el.lvGuide.scrollTop = 0;
+      el.lvGuide.focus();
+    }
+  }
+
   const HUD = {
     init: function () {
-      const ids = ["hpFill", "hpText", "xpFill", "lvText", "timerText", "killText", "weaponList", "bossBars", "lowHpWarn", "toast", "levelUp", "lvCards", "lvTitle", "stageTag"];
+      const ids = ["hpFill", "hpText", "xpFill", "lvText", "timerText", "killText", "weaponList", "bossBars", "lowHpWarn", "toast", "levelUp", "lvCards", "lvTitle", "stageTag", "lvGuide", "evolutionGuide"];
       for (let i = 0; i < ids.length; i++) el[ids[i]] = document.getElementById(ids[i]);
     },
 
@@ -83,7 +126,12 @@
     },
 
     showLevelUp: function (choices, onSelect) {
-      el.lvTitle.textContent = L("LEVEL " + SV.Game.state.level + "! CHOOSE AN UPGRADE", "升到 " + SV.Game.state.level + " 级!选择一项强化");
+      guide(false);
+      el.evolutionGuide.onclick = function () {
+        const open = el.lvGuide.classList.contains("hidden");
+        if (open) el.lvGuide.innerHTML = recipeList(choices);
+        guide(open);
+      };
       let html = "";
       for (let i = 0; i < choices.length; i++) {
         const c = choices[i];
@@ -107,9 +155,17 @@
       // 键盘 1/2/3 与回车
       keyHandler = function (ev) {
         const k = ev.key;
+        if (!el.lvGuide.classList.contains("hidden")) {
+          if (k === "Escape" || k.toLowerCase() === "p") { guide(false); el.evolutionGuide.focus(); }
+          return;
+        }
+        if ((k.toLowerCase() === "p" || k.toLowerCase() === "e") && !el.levelUp.classList.contains("auto")) {
+          el.evolutionGuide.click();
+          return;
+        }
         let idx = -1;
         if (k >= "1" && k <= "9") idx = parseInt(k, 10) - 1;
-        else if (k === "Enter") idx = 0;
+        else if (k === "Enter" && !ev.target.closest?.("button")) idx = 0;
         if (idx >= 0 && idx < choices.length) { HUD.hideLevelUp(); onSelect(choices[idx]); }
       };
       window.addEventListener("keydown", keyHandler);
@@ -117,6 +173,7 @@
 
     hideLevelUp: function () {
       el.levelUp.classList.add("hidden");
+      el.evolutionGuide.onclick = null;
       if (keyHandler) { window.removeEventListener("keydown", keyHandler); keyHandler = null; }
     }
   };

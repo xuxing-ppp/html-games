@@ -66,7 +66,7 @@
     if (state.phase==='battle') return;
     if(W.Campaign&&!W.Campaign.canStart())return;
     if (!['red','blue'].every(t=>state.units.some(u=>u.team===t))){ W.UI.flash('请为红蓝双方都部署士兵'); return; }
-    state.paused=false; state.input.mouseDown=false; W.Lab.begin();
+    state.paused=false; state.input.mouseDown=false; state.lastPilotTeam=null; W.Lab.begin();
     state.setupSnapshot = snapshot();
     for (const u of state.units){
       const cfg=TYPES[u.typeId];

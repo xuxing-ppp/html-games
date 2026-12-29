@@ -65,7 +65,14 @@ def run(page):
     sizes(page)
     shot(page,'profile')
     assert '跟随' in page.inner_text('#eco-follow')
+    page.click('#eco-remember')
+    assert stored(page)['favorite']>0
     page.click('#eco-follow')
+    page.click('#eco-close')
+    page.click('#eco-sprouts')
+    assert page.get_attribute('#eco-remember','aria-pressed')=='true'
+    page.click('#eco-remember')
+    assert 'favorite' not in stored(page)
     page.click('#eco-close')
     page.click('[data-pick="climate"]')
     page.click('[data-weather="37,3"]')

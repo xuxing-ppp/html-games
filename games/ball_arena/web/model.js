@@ -120,6 +120,29 @@ function installWheelSkillCleanup(engine,state){
   }
  };
 }
+// Observe the two starters shown in a duel report. Keep one second of HP only.
+class DuelStats{
+ constructor(teams){
+  this.sides=teams.map(t=>({hp:new Float64Array(60).fill(t.balls[0].hp),deficit:0,loss:0}));
+ }
+ record(step,teams){
+  const lead=Math.max(0,teams[0].balls[0].hp)-Math.max(0,teams[1].balls[0].hp);
+  for(let i=0;i<2;i++){
+   const side=this.sides[i],hp=Math.max(0,teams[i].balls[0].hp),slot=step%60;
+   const deficit=i?lead:-lead,loss=side.hp[slot]-hp;
+   if(deficit>side.deficit){side.deficit=deficit;side.behindAt=step;}
+   if(loss>side.loss){side.loss=loss;side.hitAt=step;}
+   side.hp[slot]=hp;
+  }
+ }
+ describe(winner){
+  const win=this.sides[winner],lose=this.sides[1-winner],team=winner?'蓝方':'红方';
+  const at=step=>(step/60).toFixed(1)+' 秒';
+  if(win.deficit>=1)return at(win.behindAt)+' 时'+team+'落后 '+Math.round(win.deficit)+' HP，最终翻盘';
+  if(lose.loss>=1)return at(Math.max(0,lose.hitAt-60))+' 至 '+at(lose.hitAt)+'，'+(winner?'红方':'蓝方')+'损失 '+Math.round(lose.loss)+' HP';
+  return '';
+ }
+}
 class Series{
  constructor(length=1){this.length=[1,3,5].includes(length)?length:1;this.scores=[0,0];this.draws=0;this.round=1;this.history=[];this.complete=false;}
  record(winner){
@@ -131,5 +154,5 @@ class Series{
  }
  next(){if(this.complete||!this.history.some(r=>r.round===this.round))return false;this.round++;return true;}
 }
-return {MODES,TYPE_NAMES,ORIGINAL_IDS,TIME_LIMITS,MAP_PRESETS,MAP_LIMITS,timeLimit,mapSettings,standardMapSide,mapDimensions,hasDynamicCamera,cameraFrame,defaults,sanitize,eligible,validate,configFor,installWheelSkillCleanup,Series,clone};
+return {MODES,TYPE_NAMES,ORIGINAL_IDS,TIME_LIMITS,MAP_PRESETS,MAP_LIMITS,timeLimit,mapSettings,standardMapSide,mapDimensions,hasDynamicCamera,cameraFrame,defaults,sanitize,eligible,validate,configFor,installWheelSkillCleanup,DuelStats,Series,clone};
 });

@@ -6,7 +6,7 @@
   const rules = core.validate({mode:'classic', cols:11, rows:7, pbc:false, rule:'B3/S23'});
   const levels = [
     { name:'初醒', turns:3, plants:[37,39], seeds:[38], buds:[27,49],
-      tip:'点光圈播种，让叶子唤醒两个花苞。' },
+      tip:'两片叶子中间的位置，两个花苞都挨得着。' },
     { name:'两岸', turns:4, plants:[34,36,40,42], seeds:[35,41], buds:[24,46,30,52],
       tip:'每个花苞周围凑齐三片叶子，就会开花。' },
     { name:'涟漪', turns:7, plants:[36,37,39,40], seeds:[38], buds:[16,60,35,41],
@@ -48,6 +48,37 @@
     return frames;
   }
 
-  root.GardenLevels = {rules, levels, simulate};
+  // Explain one transition that really happened, without comparing a player's
+  // route to the reference solution. A missed bud may have several near misses.
+  function diagnose(level, frames) {
+    const last=frames.at(-1), before=frames.length-2;
+    function inspect(turn, pos) {
+      const neighbors=[];
+      frames[turn].cells.forEach((alive,i)=>{
+        if(alive && i!==pos && Math.abs(i%rules.cols-pos%rules.cols)<=1 &&
+          Math.abs(Math.floor(i/rules.cols)-Math.floor(pos/rules.cols))<=1) neighbors.push(i);
+      });
+      return {turn,pos,neighbors};
+    }
+    if(last.thorn!==null) {
+      return {...inspect(before,last.thorn),text:'红刺旁正好有三片叶，下一代就会碰刺。'};
+    }
+    if(!last.cells.some(Boolean)) {
+      const lost=inspect(before,frames[before].cells.indexOf(1));
+      const n=lost.neighbors.length;
+      return {...lost,text:'圈里的叶子有 '+n+' 个邻居，要两三个才能留下。'};
+    }
+    let best, diff=Infinity;
+    for (const pos of level.buds) {
+      if(last.flowers.includes(pos)) continue;
+      for(let turn=0;turn<=before;turn++) {
+        const spot=inspect(turn,pos), gap=Math.abs(3-spot.neighbors.length);
+        if(gap<diff) {best=spot;diff=gap;}
+      }
+    }
+    return {...best,text:'圈里的花苞旁有 '+best.neighbors.length+' 片叶，正好 3 片才会开。'};
+  }
+
+  root.GardenLevels = {rules, levels, simulate, diagnose};
   if (typeof module !== 'undefined') module.exports = root.GardenLevels;
 })(globalThis);

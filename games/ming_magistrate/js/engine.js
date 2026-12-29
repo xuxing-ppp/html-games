@@ -5,7 +5,11 @@
  const current=g=>M.sceneById[g.node];
  const visit=g=>g.explorationFocus?M.explorationVisits[g.explorationFocus]:null;
  function node(g){const v=visit(g);return v?{...v,id:`visit-${g.explorationFocus}`,type:'visit',chapter:3,date:'九月',goal:'听完原话，再回舆图选择下一步'}:current(g);}
- function beats(g){const n=node(g),reply=n.options?.find(o=>o.value===g.answers[n.id])?.reply??[];return [...(n.beats??[]),...reply.map(b=>({speaker:b[0],text:b[1]}))].map(b=>({...b,text:b.variable==='receipt'?M.receiptReplies[g.choices.receipt]:b.choiceEcho?M.sideConsequences[b.choiceEcho][g.choices[b.choiceEcho]]:b.text}));}
+ function beats(g){
+  const n=node(g),lead=M.firstInquiries[g.firstInquiry];
+  if(lead&&n.id==='arrival')return [n.beats[0],{speaker:'narrator',text:lead.arrival}];
+  if(lead&&n.id==='yamen')return [{speaker:'narrator',text:lead.yamen}];
+  const reply=n.options?.find(o=>o.value===g.answers[n.id])?.reply??[];return [...(n.beats??[]),...reply.map(b=>({speaker:b[0],text:b[1]}))].map(b=>({...b,text:b.variable==='receipt'?M.receiptReplies[g.choices.receipt]:b.choiceEcho?M.sideConsequences[b.choiceEcho][g.choices[b.choiceEcho]]:b.text}));}
  function record(g){const n=node(g),b=beats(g)[g.beat];if(!b)return;g.read[n.id]=Math.max(g.read[n.id]??0,g.beat+1);if(b.speaker&&b.speaker!=='narrator'&&!g.people.includes(b.speaker))g.people.push(b.speaker);}
  function grant(g,ids=[],via){for(const id of ids)if(!own(g,id))g.documents[id]={chapter:g.chapter,via,acquired:node(g).date};}
  function enter(g,id){
@@ -41,6 +45,11 @@
   if(a.type==='advance'){
    const h=copy(g);
    if(g.phase==='result'){advance(h);return h;}
+   if(n.id==='arrival'&&g.beat===0&&!g.firstInquiry&&a.inquiry){
+    if(!Object.hasOwn(M.firstInquiries,a.inquiry))return g;
+    h.firstInquiry=a.inquiry;
+    log(h,n.title,M.firstInquiries[a.inquiry].label);
+   }
    if(n.type==='map'){if(!h.visitedPlaces.includes(n.target))h.visitedPlaces.push(n.target);advance(h);return h;}
    if(!['scene','choice','visit'].includes(n.type))return g;
    if(g.beat<beats(g).length-1){h.beat++;record(h);return h;}
@@ -111,6 +120,7 @@
   function chapter(g, index = month(g)) {
     const h = past(g, index);
     const book = M.townBook.months[index](h);
+    if(index>0&&g.records[0].asked.includes('dock'))book.visits.dock.talk=M.townBook.dockTalk(index,h);
     // A light and a night school make new, independent evidence possible.
     if (index === 3 && h.light && h.april === 'open') {
       book.visits.village = {

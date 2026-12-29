@@ -340,12 +340,15 @@
           p.bulwarkCd = (mech.interval || 2.5) * m.cdMul;
           const R = (mech.radius || 95) * m.areaMul;
           const near = SV.Spatial.queryCircle(p.x, p.y, R + 55);
+          let pushed = 0;
           for (let i = 0; i < near.length; i++) {
             const e = near[i];
             if (e.hp <= 0 || U.dist2(p.x, p.y, e.x, e.y) > (R + e.r) * (R + e.r)) continue;
             const a = U.angleTo(p.x, p.y, e.x, e.y), kb = (mech.knock || 95) / Math.max(1, e.mass || 1);
             e.x += Math.cos(a) * kb; e.y += Math.sin(a) * kb;
+            pushed++;
           }
+          if (pushed) SV.Effects.text(p.x, p.y - 35, L("Repelled ×", "击退 ×") + pushed, "#b8dfff", 14);
           SV.Effects.ring(p.x, p.y, "#aab4ff", 10, R, 0.4, 4);
           SV.Effects.shake(4, 0.2);
         }

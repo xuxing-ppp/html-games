@@ -66,6 +66,11 @@
       p.young++;q.young++;
       a.face=p.face;
       record(w,named(p)+' 家添了'+(a.mutant?'新毛色的':'')+'小'+(kind?'狐狸':'兔')+'「'+named(a)+'」',id);
+      const plot=w.plot;
+      if(plot?.guest && !plot.child && (plot.guest===p.id || plot.guest===q.id)) {
+        plot.child=id;
+        record(w,'最先来「'+plot.source+'」吃草的'+named({id:plot.guest})+'有了小兔「'+named(a)+'」。',id);
+      }
     }
     return a;
   }
@@ -187,6 +192,16 @@
           w.grass[i]-=bite;
           a.energy=clamp(a.energy+37*bite,0,100);
           a.meals++;a.rest=10; a.state='eat';
+          // Track visits to the ground the pattern actually reached, even
+          // after its last generation. Never alter the animals' choices.
+          const plot=w.plot;
+          if(plot?.tiles.includes(i)) {
+            plot.meals++;
+            if(!plot.guest) {
+              plot.guest=a.id;plot.first=w.tick;
+              record(w,named(a)+'第一个在你移栽的「'+plot.source+'」吃到了草。',a.id);
+            }
+          }
         } else aim(a,dx,dy,'forage');
         return;
       }
@@ -323,7 +338,7 @@
   // The patch produces grass. Grazing, fire, and changes of land can break it.
   const core=typeof module==='undefined'?root.LifeCore:require('./core.js');
   const rules=core.validate({cols:W,rows:H,mode:'classic',rule:'B3/S23',pbc:false});
-  function plant(w,points,x,y) {
+  function plant(w,points,x,y,source='苗床') {
     const cells=new Set();
     for(const [dy,dx] of points) {
       if(!inside(x+dx,y+dy))continue;
@@ -336,7 +351,8 @@
       w.moisture[i]=Math.max(w.moisture[i],.55);
     }
     w.patch={planted:w.tick,cells:[...cells]};
-    record(w,'从苗床移栽了 '+cells.size+' 片叶子。');
+    w.plot={source,tiles:[...cells],meals:0,guest:0,first:0,child:0};
+    record(w,'从「'+source+'」移栽了 '+cells.size+' 片叶子。');
     sample(w);
     return cells.size;
   }
@@ -360,6 +376,7 @@
         cells.push(i);w.grass[i]=Math.max(w.grass[i],.75);
       }
     });
+    if(w.plot)w.plot.tiles=[...new Set([...w.plot.tiles,...cells])];
     if(!cells.length || age>=DAY){
       record(w,!cells.length?'移栽的叶子停止繁衍，留下的草仍能喂兔子。':'移栽的叶子长过十二代，融入了草地。');
       delete w.patch;

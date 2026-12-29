@@ -99,9 +99,36 @@ def test_journey(browser, mobile):
     page.close()
 
 
+def test_guest(browser):
+    page=browser.new_page(viewport={'width':1120,'height':700})
+    page.goto(URL,wait_until='networkidle')
+    for selector in ['#title-start','#field','#one','#eco-open','#eco-map']:
+        page.click(selector)
+    for _ in range(3):
+        page.click('#eco-speed')
+    page.wait_for_selector('#eco-sprouts:enabled',timeout=15000)
+    page.click('#eco-pause')
+    assert '初醒' in page.inner_text('#eco-sprouts')
+    shot(page,'guest')
+    page.set_viewport_size({'width':390,'height':844})
+    shot(page,'guest-phone')
+    page.click('#eco-sprouts')
+    assert '初醒' in page.inner_text('#eco-memory')
+    visitor=page.inner_text('#eco-name')
+    page.click('#eco-remember')
+    shot(page,'guest-family')
+    page.reload(wait_until='networkidle')
+    page.click('#title-river')
+    page.click('#eco-sprouts')
+    assert visitor==page.inner_text('#eco-name')
+    assert page.get_attribute('#eco-remember','aria-pressed')=='true'
+    page.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     try:
+        test_guest(browser)
         test_journey(browser, False)
         test_journey(browser, True)
         print('PASS: guided seed, live shape, wild transplant, grazing crop, sampling and safe return.')

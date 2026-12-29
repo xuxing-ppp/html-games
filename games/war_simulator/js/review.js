@@ -41,10 +41,12 @@
     }
     frames.push({time,marks:W.Combat.snapshot(),siege:W.Siege?.snapshot(),scores:{...scores},red,blue,pose,arrows});
   }
-  function chart(){
+  function chart(showHighlight){
     const canvas=$('balanceChart'),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
     c.clearRect(0,0,w,h);
-    c.fillStyle='#edca80';c.fillRect(w*highlight/(frames.length-1),0,w*Math.min(1,3*fps/(frames.length-1)),h);
+    if(showHighlight){
+      c.fillStyle='#edca80';c.fillRect(w*highlight/(frames.length-1),0,w*Math.min(1,3*fps/(frames.length-1)),h);
+    }
     for(const team of ['red','blue']){
       c.strokeStyle=team==='red'?'#cd382a':'#1663b8';c.lineWidth=4;c.beginPath();
       for(let i=0;i<frames.length;i++){
@@ -63,8 +65,14 @@
       const delta=start.red+start.blue-end.red-end.blue;
       if(delta>best){best=delta;highlight=i;}
     }
-    chart();
-    $('balanceText').textContent=best>0?'双方剩余生命 · '+frames[highlight].time.toFixed(1)+' 秒起损失最重':'双方剩余生命';
+    chart(best>0);
+    const start=frames[highlight],end=frames[Math.min(frames.length-1,highlight+fps*3)];
+    const delta=team=>{
+      const change=Math.round(100*(end[team]-start[team])/frames[0][team]);
+      return (change>0?'+':'')+change+'%';
+    };
+    $('balanceText').textContent=best>0?
+      start.time.toFixed(1)+'–'+end.time.toFixed(1)+' 秒激战 · 红军生命 '+delta('red')+'　蓝军 '+delta('blue'):'双方剩余生命';
     $('btnReview').textContent=best>0?'回看激战':'回看全场';
     $('seekReview').max=String(frames.length-1);
   }

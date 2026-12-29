@@ -1,7 +1,19 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const core = require('../web/core.js');
-const {simulate,levels,rules} = require('../web/garden-levels.js');
+const {simulate,levels,rules,diagnose} = require('../web/garden-levels.js');
+
+test('Failure explanations point to the live neighbors before the missed bloom, thorn or loss',()=>{
+  for(const [id,pos,n] of [[0,26,1],[3,24,2],[8,25,3]]) {
+    const frames=simulate(levels[id],[pos]);
+    const review=diagnose(levels[id],frames);
+    assert.equal(review.neighbors.length,n);
+    assert.ok(review.neighbors.every(i=>frames[review.turn].cells[i]));
+    assert.equal(frames[review.turn+1].cells[review.pos],Number(n===3));
+    if(id===8)assert.equal(review.pos,frames.at(-1).thorn);
+    if(id===3)assert.equal(review.turn,8);
+  }
+});
 
 test('Every garden has a legal, complete solution and needs player input', () => {
   assert.equal(levels.length,12);

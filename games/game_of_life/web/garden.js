@@ -49,12 +49,14 @@
   }
   refreshSound();
   let index=Math.min(cleared,levels.length-1), level=levels[index], seeds=[], frames;
-  let turn=0, furthest=0, timer=null, hint=false, cursor=-1, focus=-1;
+  let turn=0, furthest=0, timer=null, hint=0, review=null, cursor=-1, focus=-1;
   let transposed=false, motion, startTime=0;
   const visible=()=>!$('garden').hidden;
   const won=()=>frames[turn].thorn===null && frames[turn].flowers.length===level.buds.length;
   const ended=()=>turn===frames.length-1;
-  const guiding=()=>turn===0 && !timer && (hint || index===0 && !seeds.length);
+  const guiding=()=>turn===0 && !timer && (hint===2 || index===0 && !seeds.length);
+  const failed=()=>ended()&&!won();
+  function clearHint(){hint=0;review=null;}
   function pause() {clearTimeout(timer);timer=null;}
 
   // Only the player's unfinished moves are persisted. The old completion
@@ -121,12 +123,13 @@
   };
 
   function enter(i) {
-    index=i; level=levels[i]; seeds=[]; hint=false; cursor=focus=-1;
+    index=i; level=levels[i]; seeds=[]; clearHint(); cursor=focus=-1;
     $('select-level').querySelector('span').textContent='第 '+(i+1)+' 关 · '+level.name;
     updateSeeds(); resize();
   }
   function updateSeeds() {
-    pause();
+    pause();review=null;
+    if(!index&&!seeds.length)clearHint();
     frames=simulate(level,seeds);
     turn=furthest=0;
     refresh(true);
@@ -178,7 +181,7 @@
   document.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   $('one').onclick=()=>{
     if(ended() || timer || !seeds.length)return;
-    hint=false;cursor=focus=-1;step(true);
+    clearHint();cursor=focus=-1;step(true);
   };
   $('grow').onclick=()=>{
     if (timer) pause();
@@ -186,22 +189,36 @@
       if (index+1===levels.length) book();
       else {enter(index+1);notes(523,784);}
       return;
-    } else if (ended()) {updateSeeds();return;}
+    } else if (ended()) {turn=0;clearHint();}
     else {
-      hint=false;cursor=focus=-1;
+      clearHint();cursor=focus=-1;
       timer=setTimeout(step,415);
       notes(392);
     }
     refresh();
   };
   $('reset-garden').onclick=()=>{
-    if (!turn && !timer) seeds=[];
-    updateSeeds();
+    if (turn || timer) {
+      pause();clearHint();turn=0;refresh();
+    } else {
+      seeds=[];updateSeeds();
+    }
     notes(330);
   };
-  $('tip').onclick=()=>{hint=!hint; refresh();};
+  $('tip').onclick=()=>{
+    if(failed()) {
+      review=GardenLevels.diagnose(level,frames);
+      turn=review.turn;
+    } else {
+      review=null;
+      turn=0;
+      hint=(hint+1)%3;
+    }
+    cursor=focus=-1;
+    refresh();
+  };
   $('timeline').oninput=()=>{
-    pause(); turn=Number($('timeline').value);
+    pause();clearHint();turn=Number($('timeline').value);
     refresh();
   };
   document.addEventListener('visibilitychange',()=>{
@@ -220,17 +237,23 @@
   }
   function message() {
     const frame=frames[turn];
+    if(review)return review.text;
+    if(hint && !turn) {
+      if(level.seeds.every(i=>seeds.includes(i)))return '种好了，开始生长吧！';
+      if(hint===2)return '点 ＋ 播种。种子用完了，可以点旧位置收回。';
+      return transposed?level.tip.replace('一排','一列'):level.tip;
+    }
     if (won()) {
-      if (index===0) return LifeApp.config?'两朵都开了！下一关试着分两边种。':'花开了！点「自由生长」看叶子转向。';
+      if (index===0) return '两朵都开了！点「河湾」把这三片叶种给小兔。';
       if (index===3) return '五片叶子会自己走！试试把它移栽到河湾。';
       if (index===levels.length-1) return '十二关全开花了！把这簇叶子带去河湾吧。';
       return '花开齐了！用了 '+turn+' 代。';
     }
-    if (frame.thorn!==null) return '碰到红刺了。拖回上一代，看它周围的叶子。';
+    if (frame.thorn!==null) return '碰到红刺了。点「看原因」回到上一代。';
     if (ended()) {
       if (!frame.cells.some(Boolean)) return '叶子消失了。下次让每片叶子挨着两三片。';
       if(frame.cells.every((v,i)=>v===frames[turn-1].cells[i]))return '叶子不再变化了。重摆一颗，打破平衡。';
-      return '还差 '+(level.buds.length-frame.flowers.length)+' 朵。重摆种子试试。';
+      return '还差 '+(level.buds.length-frame.flowers.length)+' 朵。点「看原因」回看花苞旁的叶子。';
     }
     if (timer) return '空地周围正好有三片叶子，就会发芽。';
     if (turn) return '已暂停。拖动进度条回看，或只走下一代。';
@@ -239,7 +262,6 @@
       if(seeds[0]===38)return '花苞都挨着三片叶子了！点「开始生长」。';
       return '这里没让两朵同时亮起。点两片叶子中间，挪动种子。';
     }
-    if (guiding()) return level.seeds.every(i=>seeds.includes(i))?'种好了，开始生长吧！':level.tip;
     if (frames[1].thorn!==null) return '红刺也要发芽了，试着挪一颗种子。';
     if (frames[1].flowers.length===level.buds.length) return '花苞亮了！点「开始生长」看它们开花。';
     if (index===1) return (transposed?'上下':'左右')+'各种一颗。花苞的数字凑到 3 就能开花。';
@@ -266,8 +288,9 @@
     $('extend').querySelector('span').textContent=LifeApp.config?'带入苗床':'自由生长';
     $('eco-open').classList.toggle('ready',won());
     $('timeline').parentElement.classList.toggle('unused',!furthest);
-    $('tip').disabled=!!timer || turn!==0 || index===0 && !seeds.length;
-    $('tip').setAttribute('aria-pressed',String(hint));
+    $('tip').disabled=!!timer || won() || index===0 && !seeds.length;
+    $('tip').lastChild.textContent=failed()?'看原因':review?'看思路':hint===1?'看落点':hint?'收起':'提示';
+    $('tip').setAttribute('aria-pressed',String(!!(review||hint)));
     $('reset-garden').disabled=!seeds.length;
     $('reset-garden').lastChild.textContent=turn || timer?'重摆':'清空';
     field.style.cursor=timer || turn?'default':'pointer';
@@ -320,7 +343,7 @@
   field.onblur=()=>{focus=-1;if(visible()&&!turn&&!timer)draw(1);};
   document.addEventListener('keydown',e=>{
     if (!visible() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key==='Escape') {if(timer){pause();refresh();}else if(hint){hint=false;refresh();}else $('go-home').click();return;}
+    if (e.key==='Escape') {if(timer){pause();refresh();}else if(hint||review){clearHint();refresh();}else $('go-home').click();return;}
     if (e.key.toLowerCase()==='n') {$('one').click();return;}
     if (e.key.toLowerCase()==='r') {$('reset-garden').click();return;}
     if (e.key===' ') {e.preventDefault();if(!e.repeat)$('grow').click();return;}
@@ -443,6 +466,14 @@
         }
       }
       ctx.restore();
+    }
+    if(review) {
+      for (const i of [review.pos,...review.neighbors]) {
+        const [x,y]=coordinates(i);
+        ctx.save();ctx.translate(x+.5,y+.5);
+        ring(.45,i===review.pos?'#bd4321':'#15765b',i!==review.pos);
+        ctx.restore();
+      }
     }
   }
   resume();

@@ -338,6 +338,27 @@
         beam(g,x+3,y+.4,4,'#255a4421');
       }
 
+      if(w.plot && ui.tool==='look'){
+        const sprouts=new Set(w.patch?.cells);
+        for(const i of w.plot.tiles) {
+          if(!w.grass[i] || sprouts.has(i))continue;
+          const [x,y]=coord(i);
+          disk(g,x,y,.25,.25,'#fce185bd');
+          disk(g,x,y,.12,.12,'#f38136');
+        }
+      }
+      if(w.patch){
+        for(const i of w.patch.cells) {
+          if(w.grass[i]<=.2)continue;
+          const [x,y]=coord(i);
+          g.save();g.translate(x,y);g.scale(1.08,1.08);
+          disk(g,0,0,.535,.535,'#fff59dda');
+          g.strokeStyle='#ffe464';g.lineWidth=.077;g.stroke();
+          Pond.sprout(g,i);
+          g.restore();
+        }
+      }
+
       const active=w.animals.map(a=>{
         const [x,y]=point(a.x+a.vx*blend/FPS,a.y+a.vy*blend/FPS);
         return {a,x,y};
@@ -347,9 +368,10 @@
         const age=(w.tick-a.born)/DAY;
         const face=rot && Math.abs(a.vy)>.1?Math.sign(a.vy):a.face;
         const related=selected && (selected.parent===a.id || selected.mate===a.id || a.parent===selected.id || a.mate===selected.id);
-        if (a===selected || ui.hover===a.id || related) {
+        const hungry=ui.tool==='plant'&&!a.kind&&a.energy<81;
+        if (a===selected || ui.hover===a.id || related || hungry || a.id===w.favorite) {
           disk(g,0,0,1.24,.49,'#ffe47c55');
-          g.strokeStyle=a===selected?'#fff3a6':related?'#a8fafa':'#fffdf1';g.lineWidth=.097;
+          g.strokeStyle=a===selected||hungry?'#fff3a6':related?'#a8fafa':a.id===w.favorite?'#ffafca':'#fffdf1';g.lineWidth=.097;
           g.beginPath();g.ellipse(0,0,1.24,.49,0,0,TAU);g.stroke();
         }
         animal(g,a,age,time,face,false,blend);
@@ -408,17 +430,6 @@
           beam(g,x,y,3+age*.15,'#fff6a6cd');
           if (age<3) disk(g,x,y,1.6,1.6,'#ffe08e');
           for(let i=0;i<26;i++) disk(g,x+Math.sin(i)*age*.21,y+Math.cos(i)*age*.21,.12,.14,'#fff4ca');
-        }
-      }
-      if(w.patch){
-        for(const i of w.patch.cells) {
-          if(w.grass[i]<=.2)continue;
-          const [x,y]=coord(i);
-          g.save();g.translate(x,y);g.scale(1.08,1.08);
-          disk(g,0,0,.535,.535,'#fff59dda');
-          g.strokeStyle='#ffe464';g.lineWidth=.077;g.stroke();
-          Pond.sprout(g,i);
-          g.restore();
         }
       }
       if(ui.pointer && (ui.tool==='plant'||ui.tool==='cut')){

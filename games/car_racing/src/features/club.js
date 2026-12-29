@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { GAME, SETTINGS, CARS, CFG, racing } from '../config.js';
 import { THEMES, TRACKS, TAU } from '../world/tracks.js';
 import { M } from '../world/kart.js';
-import { sampleRoute, roadPoint, roadQuaternion } from '../world/course.js';
+import { sampleRoute, roadPoint, roadQuaternion, projectRoute } from '../world/course.js';
 import { driftTier } from '../world/driving.js';
-import { CUPS, loadProfile, scoreStage, series, pendingCup } from './career.js';
+import { MODELS, CUPS, loadProfile, scoreStage, series, pendingCup } from './career.js';
 import { showroom } from './showroom.js';
 
 export function createClub(ctx) {
@@ -67,12 +67,14 @@ function makeBuilding(x,z) {
   g.add(M(new THREE.BoxGeometry(w+.5,.25,w+.5),lit,0,h+.2,0)); return g;
 }
 function addTrackDetails(def) {
+  const fork=ctx.course.routes.shortcut;
+  const onFork=point=>fork&&projectRoute(fork,point).distance<fork.width+7;
   // Frequent edge markers make direction readable at speed.
   const poleMat=new THREE.MeshLambertMaterial({color:0x313c42});
   const lightMat=new THREE.MeshBasicMaterial({color:def.theme==='city'?0x75f7d3:0xffce88});
   for(let i=0;i<N;i+=20) {
-    const p=ctx.clVec[i], n=perpAt(i), sign=(i/20)%2?1:-1;
-    const f=sampleRoute(ctx.course.main,i/N*ctx.course.length);if(f.up.y<.7)continue;
+    const sign=(i/20)%2?1:-1;
+    const f=sampleRoute(ctx.course.main,i/N*ctx.course.length);if(f.up.y<.7||onFork(roadPoint(f,sign*13)))continue;
     const g=new THREE.Group();g.position.copy(roadPoint(f,sign*13));g.quaternion.copy(roadQuaternion(f));
     g.add(M(new THREE.CylinderGeometry(.14,.2,7,5),poleMat,0,3.5,0));
     g.add(M(new THREE.BoxGeometry(1.8,.25,.9),lightMat,0,7,0)); decorGroup.add(g);
@@ -81,6 +83,7 @@ function addTrackDetails(def) {
     for(let i=0;i<38;i++){
       const f=sampleRoute(ctx.course.main,(i+.45)/38*ctx.course.length);
       const p=roadPoint(f,(i%2===0?1:-1)*(16+Math.random()*7));
+      if(onFork(p))continue;
       const island=M(new THREE.CylinderGeometry(5,8,4,8),new THREE.MeshLambertMaterial({color:0xffdf9b}),p.x,1.9,p.z);
       const palm=makePalm(p.x,p.z);palm.position.y=3.8;palm.scale.setScalar(1.2);
       decorGroup.add(island,palm);
@@ -99,9 +102,21 @@ function buildLobby() {
   $('trackGrid').innerHTML=order.map(i=>`<button class="trackBtn ${i===GAME.track?'on':''}" data-track="${i}" style="--track:${hex(THEMES[TRACKS[i].theme].curbA)}">${trackSVG(TRACKS[i])}<span><b>${TRACKS[i].name}</b></span></button>`).join('');
   $('garage').innerHTML=CARS.map((c,i)=>`<button class="garage-btn ${i===0?'on':''}" data-car="${i}">${c.label}</button>`).join('');
   shop.init();
+  function setup(open){
+    $('menu').classList.toggle('quick-grid',!open);
+    $('setupOpen').setAttribute('aria-expanded',String(open));
+    const trackTab=document.querySelector('.setup-tabs [data-page="track"]');
+    trackTab.click();
+    refreshBriefing();
+    (open?trackTab:$('setupOpen')).focus();
+  }
+  $('setupOpen').onclick=()=>setup(true);
+  $('setupClose').onclick=()=>setup(false);
+
   $('resumeCup').onclick=()=>{
     const pending=pendingCup(profile,GAME.mode);
     if(!pending)return;
+    setup(true);
     profile.cup=pending.cup;save();
     document.querySelector('[data-mode="'+pending.players+'"]').click();
     document.querySelector('[data-event=cup]').click();
@@ -123,9 +138,9 @@ function buildLobby() {
   $('trackPrev').onclick=()=>chooseTrack(-1); $('trackNext').onclick=()=>chooseTrack(1);
   $('trackPagination').innerHTML=order.map((id,i)=>`<button data-track-jump="${id}" aria-label="赛道 ${i+1}">${String(i+1).padStart(2,'0')}</button>`).join('');
   document.querySelectorAll('[data-track-jump]').forEach(b=>b.onclick=()=>document.querySelector(`[data-track="${b.dataset.trackJump}"]`).click());
-  document.querySelectorAll('.setup-tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.setup-tabs button[data-page]').forEach(b=>b.onclick=()=>{
     $('menu').dataset.page=b.dataset.page;
-    document.querySelectorAll('.setup-tabs button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});
+    document.querySelectorAll('.setup-tabs button[data-page]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});
     document.querySelectorAll('[data-config]').forEach(x=>x.hidden=x.dataset.config!==b.dataset.page);
   });
   refreshTrackInfo();
@@ -145,7 +160,7 @@ function previewCar() {
   sparks.length=0;
 }
 function refreshTrackInfo() {
-  const t=TRACKS[GAME.track]; $('previewName').textContent=t.name;
+  const t=TRACKS[GAME.track];
   document.querySelectorAll('[data-track-jump]').forEach(b=>{b.classList.toggle('on',+b.dataset.trackJump===GAME.track);b.setAttribute('aria-pressed',String(+b.dataset.trackJump===GAME.track));});
   const length=ctx.course?.index===GAME.track?ctx.course.length:t.verts.reduce((sum,p,i)=>sum+Math.hypot(p[0]-t.verts[(i+1)%t.verts.length][0],p[1]-t.verts[(i+1)%t.verts.length][1]),0);
   $('trackInfo').textContent=`${(length/1000).toFixed(1)} km · ${t.feature}`;refreshRecord();
@@ -167,6 +182,9 @@ function refreshBriefing(){
   const keys=duo?
     'P1　方向键　转向 + 右 Shift 漂移'+(items?'　Enter 道具':'')+'\nP2　WASD　转向 + 左 Shift 漂移'+(items?'　空格 道具':''):
     '↑ 加速　↓ 刹车　← → 转向　转向 + Shift 漂移'+(items?'　空格 道具':'');
+  const quick=$('menu').classList.contains('quick-grid');
+  $('previewName').textContent=quick&&GAME.event!=='cup'?MODELS[profile.model].name:TRACKS[GAME.track].name;
+  $('raceKind').textContent=quick?(duo?'双人':'单人')+title:'选择赛道';
   const pending=GAME.event==='race'&&pendingCup(profile,GAME.mode);
   $('resumeCup').hidden=!pending;
   $('trackGoal').hidden=!!pending;
@@ -178,7 +196,7 @@ function refreshBriefing(){
   $('guideKeys').textContent=keys+(duo?'\n↑ / W 加速，↓ / S 刹车。':'\n也可用 WASD 驾驶'+(items?'，Enter 使用道具。':'。'));
   $('guideSpeed').textContent=(CFG.driftMinSpeed*3.6).toFixed(1)+' km/h';
   if($('showroom').hidden){
-    $('quickKeys').textContent=keys;
+    $('quickKeys').textContent=quick&&!duo?'按住 ↑ 加速　← → 转向　回车发车':keys;
     $('launchLabel').textContent=GAME.event==='cup'&&series(profile,GAME.mode).stage?'继续'+launch:launch;
   }
 }

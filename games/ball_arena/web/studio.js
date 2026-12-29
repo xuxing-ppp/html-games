@@ -6,7 +6,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)'),key='ball-arena-stud
 const clone=ArenaModel.clone,roles=B.ballRegistry.listByRosterType('normal');
 const initial={orb:F.base,layout:G.preset('双子星')};
 function parseProject(p){return {orb:F.blueprint(p.orb),layout:G.read(p.layout)};}
-let saved,fromSelection=false;
+let saved,returnTo=null;
 try{saved=JSON.parse(localStorage.getItem(key));}catch{}
 const library=Array.isArray(saved?.library)?saved.library.slice(0,12).filter(p=>p?.orb).map(parseProject).filter(p=>F.cost(p.orb)<=100&&!unpaired(p.layout)):[];
 let project=parseProject(saved?.draft?.orb?saved.draft:initial),slot=-1,dirty=false;
@@ -219,10 +219,10 @@ function frame(t){
  }
  raf=requestAnimationFrame(frame);
 }
-function challenge(id){
+function challenge(id,back=A.enterFree){
  // This shortcut only changes the test opponent. The original teams stay intact.
  if(!roles.some(d=>d.id===id))return;
- fromSelection=true;opponent=id;
+ returnTo=back;opponent=id;
  A.showScreen('studio');changeMode('orb');
  if(!$('forge-play').disabled)begin();
 }
@@ -231,13 +231,13 @@ addEventListener('arena:navigate',e=>{
  cancelAnimationFrame(raf);
  if(e.detail.screen!=='studio'){
   pause(true);
-  if(fromSelection){
+  if(returnTo){
    if(trial)changeMode(trial.previous);
-   $('home-back').textContent='‹ 主界面';fromSelection=false;
+   $('home-back').textContent='‹ 主界面';returnTo=null;
   }
   return;
  }
- if(fromSelection)$('home-back').textContent='‹ 返回选人';
+ if(returnTo)$('home-back').textContent=returnTo===A.enterFree?'‹ 返回选人':'‹ 返回战报';
  opponents();refresh();last=performance.now();raf=requestAnimationFrame(frame);
 });
 addEventListener('blur',()=>pause(true));
@@ -309,5 +309,5 @@ $('field-rotate').onclick=()=>{remember();const p=project.layout[selected];p.rot
 $('field-delete').onclick=()=>{remember();project.layout.splice(selected,1);selected=-1;$('field-preset').value='';edit();};
 $('field-preset').value=Object.keys(G.layouts).find(name=>JSON.stringify(G.preset(name))===JSON.stringify(project.layout))||'';
 changeMode('orb');
-root.ArenaStudio={challenge,get fromSelection(){return fromSelection;},paint(pixels){project.orb.paint=pixels;part='shell';renderParts();edit();},get project(){return clone(project);},get trial(){return trial;},get library(){return clone(library);}};
+root.ArenaStudio={challenge,get returnTo(){return returnTo;},paint(pixels){project.orb.paint=pixels;part='shell';renderParts();edit();},get project(){return clone(project);},get trial(){return trial;},get library(){return clone(library);}};
 })(globalThis);

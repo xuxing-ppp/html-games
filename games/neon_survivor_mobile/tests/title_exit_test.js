@@ -25,6 +25,11 @@ function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
     ok(m.actionsSame&&m.settingsSame,`${v.w}x${v.h} actions and settings remain single-row`);
     ok(m.minAction>=44&&m.minSetting>=44,`${v.w}x${v.h} controls retain 44px touch height`);
   }
+  ok(await page.locator("#titleOptions").isHidden(),"secondary settings start collapsed");
+  await page.tap("#titleSettings");
+  ok(await page.locator("#titleFx").isVisible(),"settings expose effects");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#titleOptions",{state:"hidden"});
   await page.getByRole("button",{name:"CUSTOM RUN"}).focus();
   await page.keyboard.press("Enter");
   await page.waitForSelector('#selectScreen:not(.hidden)');
@@ -42,6 +47,21 @@ function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
   await page.reload();
   await page.keyboard.press("Enter");
   await page.waitForFunction(()=>SV.Game.mode==="playing");
+  await page.reload();
+  await page.tap("#btnQuick");
+  await page.evaluate(()=>{const s=SV.Game.state;s.xp=s.xpNext;SV.Game.onXP();});
+  const offers=await page.locator("#lvCards").innerText();
+  await page.tap("#evolutionGuide");
+  ok((await page.innerText("#lvGuide")).includes("Lv1/8"),"evolution view shows current weapon progress");
+  await page.keyboard.press("1");
+  ok(await page.evaluate(()=>SV.Game.mode==="levelup"),"guide does not spend an upgrade");
+  await page.tap("#evolutionGuide");
+  ok((await page.innerText("#lvCards"))===offers,"guide closes without rerolling");
+  await page.keyboard.press("p");
+  ok(await page.locator("#lvGuide").isVisible(),"pause shortcut opens evolution routes during selection");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  ok(await page.evaluate(()=>SV.Game.mode==="playing"&&SV.Game.state.level===2),"numeric choice returns to play");
   await page.reload();
   await page.evaluate(()=>{localStorage.setItem('exit-test-marker','kept');window.__stopCalls=0;const old=SV.Audio.stopBgm;SV.Audio.stopBgm=()=>{window.__stopCalls++;old();};});
   await page.locator('[data-act="exitGame"]').click();

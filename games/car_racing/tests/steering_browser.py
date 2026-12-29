@@ -7,6 +7,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1280,'height':720});page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(os.environ.get('KART_TEST_URL','http://127.0.0.1:8000'),wait_until='networkidle')
     page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.d=await import(new URL('src/world/driving.js',location.href).href);window.c=await import(new URL('src/world/course.js',location.href).href);window.T=await import(new URL('lib/three.module.js',location.href).href)}")
+    page.locator('#setupOpen').click()
     page.locator('[data-track-jump="0"]').click();page.locator('[data-event="time"]').click()
     for mode in ['1p','2p']:
         page.locator(f'[data-mode="{mode}"]').click();page.locator('#startBtn').click();page.evaluate('for(let n=0;n<240;n++)g.updateSimulation(1/60)')

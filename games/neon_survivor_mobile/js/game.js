@@ -367,6 +367,10 @@
     else if (act === "saveExit") saveAndExit();
     else if (act === "exitGame") exitGame();
     else if (act === "menu") { Game.mode = "menu"; reset(); SV.Audio.startBgm(SV.Config.MENU_BGM); refreshTitleBest(); SV.Menus.show("title"); showHud(false); }
+    else if (act === "titleSettings") {
+      const open = !document.getElementById("titleOptions").classList.toggle("hidden");
+      el.setAttribute("aria-expanded", String(open));
+    }
     else if (act === "toggleSound") { const m = !SV.Audio.isMuted(); SV.Audio.setMuted(m); SV.Menus.setSoundToggle(m); }
     else if (act === "setLanguage") {
       const lang = el.getAttribute("data-lang");
@@ -406,6 +410,7 @@
     const wid = resolveStartWeapon();
     const names = [ch.name, SV.Config.WEAPONS[wid].name, st.name, df.name];
     document.getElementById("titleLoadout").textContent = names.join(" · ");
+    document.getElementById("titleAbility").textContent = SV.I18n.t("title.ability." + selChar);
     tb.textContent = best > 0 ? " · " + SV.I18n.t("title.best") + " " + U.fmtTime(best)
       : L(" · Survive ", " · 生存 ") + Math.round(st.goalMin / 60) + L(" min", " 分钟");
     const btn = document.getElementById("btnContinueRun"), progress = document.getElementById("savedRunProgress");
@@ -424,6 +429,10 @@
   function handleInputs() {
     if (SV.Input.consumePause()) {
       if (Game.mode === "playing" || Game.mode === "paused") togglePause();
+      else if (Game.mode === "menu" && document.getElementById("titleSettings").getAttribute("aria-expanded") === "true") {
+        document.getElementById("titleSettings").click();
+        document.getElementById("titleSettings").focus();
+      }
       else if (Game.mode === "restartconfirm") cancelRestart();
       else if (Game.mode === "newgameconfirm") showWeaponSelect();
     }

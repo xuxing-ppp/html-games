@@ -115,3 +115,25 @@ test('Controlled drift charges and releases a burst with no residual spin',()=>{
   assert.equal(k.driftCharge,0);assert.ok(k.boostTimer>0 && k.speed>58);
   assert.ok(Math.abs(k.yaw)<.06);
 });
+
+test('Coast shortcut stays near the main road height while their lanes overlap',()=>{
+  const c=courses[8],branch=c.routes.shortcut;
+  for(const f of branch.samples){
+    for(const lane of [-4,0,4]){
+      const near=projectRoute(c.main,roadPoint(f,lane),branch.entry+f.s);
+      if(Math.abs(near.lateral)<c.main.width)
+        assert.ok(Math.abs(near.height)<.65,'overlapping deck at '+f.s+' / '+lane);
+    }
+  }
+});
+test('A straightened drift exit extends the same tier without stacking boosts',()=>{
+  const c=courses[0];
+  function exit(steer,boostTimer=0){
+    const k=make(c);
+    Object.assign(k,{speed:45,drifting:true,driftCharge:.55,slide:.3,steer:1,boostTimer});
+    drive(k,c,{steer,throttle:1,drift:false});
+    return k.boostTimer;
+  }
+  assert.ok(exit(0)>exit(1));
+  assert.ok(exit(0,1.6)<1.6);
+});

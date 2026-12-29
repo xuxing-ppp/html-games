@@ -1,45 +1,69 @@
-/* The live arena doubles as the primary action. */
-#home-duel{background:transparent;border:0;padding:0;gap:18px;container-type:size;width:100%}
-#home-duel .home-arena{flex:none;display:block;width:min(600px,100cqw - 12px,100cqh - 68px);height:auto;max-height:none}
-.home-ticket{z-index:1;display:flex;gap:16px;align-items:center;font-size:clamp(14px,1.2vw,19px)}
-.home-ticket strong{color:#231c16;background:var(--amber);padding:8px 15px;transform:skew(-6deg);box-shadow:0 3px #976635}
-#home-duel:hover strong,#home-duel:focus-visible strong{background:#ffd991}
-#home-demo-label b:first-child,.duel-result #result-score div:first-child{color:var(--red)}
-#home-demo-label b:last-child,.duel-result #result-score div:last-child{color:var(--blue)}
-#home-demo-label i{margin:0 5px;color:var(--muted);font:italic bold 14px Georgia,serif}
+/* Fight poster: the live preview and the amber ticket start the same match. */
+.home-screen{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:6%;align-items:center;padding:4vh 6% 6vh}
+#home-duel{position:relative;display:grid;place-items:center;min-width:0;min-height:0;height:100%;padding:0;background:none;border:0;container-type:size}
+.home-arena{display:block;width:min(630px,100cqw - 25px,100cqh - 25px);aspect-ratio:1;background:#000;border:2px solid #92784c;box-shadow:0 0 0 7px #29292a,0 22px 55px #0007;transform:rotate(-2deg);overflow:hidden}
+.home-arena canvas{display:block;width:100%;height:100%}
+#home-duel:hover .home-arena{border-color:var(--amber)}
+.home-menu{max-width:468px;min-width:0}
+.home-menu h2{font-size:clamp(46px,5.7vw,88px);font-weight:900;letter-spacing:.02em;line-height:1.12;transform:skew(-7deg)}
+.home-menu h2 span{color:var(--amber)}
+#home-demo-label{display:flex;align-items:center;gap:12px;margin:clamp(16px,4vh,42px) 0 20px;font-size:clamp(17px,1.65vw,25px)}
+#home-demo-label span{flex:1;min-width:0;line-height:1.35}
+#home-demo-label span:first-child,.duel-result #result-score div:first-child{color:var(--red)}
+#home-demo-label span:last-child,.duel-result #result-score div:last-child{color:var(--blue);text-align:right}
+#home-demo-label small{display:block;color:#ccc9c0;font-size:clamp(12px,1.04vw,15px);margin-top:5px}
+#home-demo-label i{font:italic bold 19px Georgia,serif;color:var(--muted)}
+.home-ticket{display:flex;gap:10px}
+.home-ticket button{font-size:16px;padding:12px 18px}
+.home-ticket .primary{flex:1;font-size:clamp(18px,1.45vw,24px);border-radius:4px;box-shadow:0 3px #9a6b32}
+#home-shuffle{background:none;color:var(--ink)}
+#home-shuffle:hover{background:#302e2b}
+.home-buttons{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-top:clamp(16px,3.5vh,42px)}
+.home-buttons button{display:flex;align-items:center;justify-content:space-between;border:0;border-top:1px solid #494749;border-radius:0;background:none;padding:14px 3px;font-size:17px}
+.home-buttons button:hover{background:#29282a}
+.home-buttons button span{color:#d2a966}
+#home-continue-tournament{grid-column:1/-1;color:var(--amber);font-size:15px}
+@media(max-width:960px),(max-height:620px){
+ .home-screen{padding:2vh 3% 3vh;gap:4%}
+ .home-menu h2{font-size:clamp(35px,8vh,56px)}
+ #home-demo-label{margin:14px 0;gap:7px}
+ .home-ticket button,.home-buttons button{font-size:15px;padding:9px 8px}
+ .home-ticket .primary{font-size:17px}
+ .home-buttons{margin-top:15px}
+}
+@media(max-width:600px) and (min-height:521px){
+ .home-screen{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:10px;padding:12px 5% max(14px,env(safe-area-inset-bottom))}
+ .home-menu{display:contents}
+ .home-menu h2{grid-row:1;text-align:center;font-size:clamp(34px,6vh,56px)}
+ #home-demo-label,.home-buttons{margin:0}
+ .home-buttons{margin-top:7px}
+ #home-demo-label{font-size:19px}
+}
+@media(max-height:460px){
+ .home-screen{grid-template-columns:minmax(0,1fr) minmax(243px,1fr);padding:8px 4%;gap:3%}
+ .home-menu h2{font-size:33px}
+ #home-demo-label{margin:8px 0;gap:5px;font-size:16px}
+ #home-demo-label small{margin:0;font-size:12px}
+ .home-ticket button,.home-buttons button,#home-continue-tournament{font-size:14px;padding:5px 6px}
+ .home-buttons{margin-top:10px}
+}
 #result.duel-result{padding:22px}
 .duel-result .result-emblem{display:none}
 .duel-result #result-score{display:flex;align-items:center;justify-content:space-between;font-size:17px;letter-spacing:0}
-.duel-result #result-score div{flex:1}
+.duel-result #result-score div{flex:1;text-align:left}
 .duel-result #result-score strong{display:block;font-size:24px}
 .duel-result #result-score i{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
-.duel-result #reverse-result,#defend{display:block;width:100%;margin-top:8px;white-space:normal}
+#defend{display:block;width:100%;margin-top:8px;white-space:normal}
+.result-extras{display:flex;gap:7px}
+.result-extras button{flex:1;white-space:normal;margin-top:8px;padding:9px 5px}
 @media(max-width:600px),(max-height:460px){
- #home-duel{gap:13px}
- .home-ticket{gap:10px;font-size:14px;white-space:normal}
- .home-ticket strong{flex:none;padding:7px 10px}
- #result.duel-result{padding:14px}
+ #result.duel-result{padding:12px 14px}
+ #result.duel-result h2{font-size:22px}
+ .duel-result #result-subtitle{margin:3px 0;font-size:13px}
  .duel-result #result-score{margin:4px 0 10px}
+ .duel-result #result-score strong{font-size:20px}
  .duel-result .result-actions{margin-top:8px}
-}
-
-.home-menu{max-width:460px}
-.home-buttons{display:grid;grid-template-columns:1fr 1fr}
-.home-buttons>button{gap:12px;font-size:17px}
-.home-buttons>button[id^=home-continue]{grid-column:1/-1}
-.home-buttons>button span{color:#ecc576}
-
-@media(max-width:600px){
- .home-menu{display:block}
- .home-menu h2 br{display:none}
- .home-menu h2{font-size:38px;display:inline}
- .home-description{margin-top:6px}
- .home-buttons{margin-top:10px}
- .home-buttons>button{padding:9px;min-height:40px;font-size:14px}
-}
-@media(max-height:620px) and (min-width:601px){
- .home-menu h2 br{display:none}
- .home-buttons>button{font-size:14px;padding:8px 10px}
+ .duel-result .result-actions button,.result-extras button{padding:7px 5px;font-size:12px}
 }
 .studio,#club{width:min(100%,1210px);min-height:0;flex:1;align-self:center;display:flex;flex-direction:column}
 .forge-top,.forge-bottom,.forge-mode,.forge-name,.forge-row,.forge-budget,.forge-name label,.forge-bottom label{display:flex;align-items:center;gap:12px;min-width:0}
@@ -161,7 +185,8 @@
 .dual-views canvas{position:absolute;inset:0;width:100%;height:100%}
 #reverse-ink{touch-action:none}
 [data-phase=edit] #reverse-ink{cursor:crosshair}
-#reverse-status{min-height:3em;text-align:center;color:#dad6c9;font-size:14px;padding:0 14px 9px}
+#reverse-status{min-height:3em;text-align:center;color:#dad6c9;font-size:14px;padding:0 14px 9px;white-space:pre-line;font-variant-numeric:tabular-nums}
+#reverse-dialog[data-phase=done] #reverse-status{color:var(--ink);font-weight:700}
 @media(max-width:600px){
  .dual-views{flex-direction:column;align-items:center;gap:7px;padding:6px}
  .dual-views figure{width:min(74vw,calc(50dvh - 138px))}
@@ -174,8 +199,9 @@
  #reverse-dialog .dialog-head,#reverse-dialog .dialog-actions{padding:6px 12px}
  #reverse-dialog .dialog-head h2{font-size:16px}
  .dual-views{padding:5px}
- .dual-views figure{width:min(44vw,calc(100dvh - 170px))}
- .dual-views figure>div{max-height:calc(100dvh - 164px)}
+ .dual-views figure{width:min(44vw,calc(100dvh - 210px))}
+ .dual-views figure>div{max-height:calc(100dvh - 210px)}
+ .dual-views figcaption,.dual-views figcaption output{font-size:12px}
  #reverse-status{min-height:2em;font-size:12px;padding-bottom:4px}
  #reverse-dialog .dialog-actions button{padding:6px 10px;font-size:12px}
 }

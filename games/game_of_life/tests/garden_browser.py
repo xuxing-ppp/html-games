@@ -70,6 +70,28 @@ def play(page):
         if n==2:
             page.set_viewport_size({'width':1120,'height':700})
             page.wait_for_timeout(100)
+        if n==3:
+            plant(page,24)
+            page.click('#grow')
+            page.wait_for_function("document.querySelector('#tip').innerText.includes('看原因')")
+            page.click('#tip')
+            assert '2 片叶' in page.inner_text('#garden-text')
+            assert page.input_value('#timeline')=='8'
+            assert page.get_attribute('#timeline','max')=='13'
+            for width,height in [(390,844),(844,390),(1120,700)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                page.wait_for_timeout(100)
+                check_layout(page)
+                capture(page,f'review-{width}')
+            page.click('#tip')
+            assert '右下' in page.inner_text('#garden-text')
+            assert page.input_value('#timeline')=='0'
+            assert '看落点' in page.inner_text('#tip')
+            page.locator('#timeline').press('End')
+            page.click('#reset-garden')
+            assert page.input_value('#timeline')=='0'
+            assert page.get_attribute('#timeline','max')=='13'
+            page.click('#tip')
         if n==11:
             capture(page,'last')
         if n:

@@ -261,3 +261,6 @@
   .town-actions .ink-icon{display:none}
   .town-document{display:block}
 }
+.town-aside{margin-top:.7em;border-top:1px solid var(--rule);padding-top:.4em;color:#435d51}
+.town-aside>summary{font-size:var(--ui);cursor:pointer;line-height:1.6;padding-block:.3em}
+.town-aside>p{font-size:inherit;line-height:1.65}

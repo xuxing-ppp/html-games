@@ -10,11 +10,11 @@ export function driftTier(charge) {
 }
 
 export function resetDriver(k,course,s=0,lateral=0){
-  Object.assign(k,{routeId:'main',roadS:s,lateral,yaw:0,motion:'grounded',airTime:0,trick:false,trickAngle:0,driftHeld:false,jumpLock:0,rescueTimer:0,feedback:'',feedbackTimer:0,travel:0,lastMainProgress:wrap(s,course.length),checkpoint:1,lastSafe:{routeId:'main',s,lateral},landingCount:0,trickCount:0,rescues:0,scoredJumps:new Set(),
+  Object.assign(k,{routeId:'main',roadS:s,lateral,yaw:0,motion:'grounded',airTime:0,trick:false,trickAngle:0,driftHeld:false,jumpLock:0,rescueTimer:0,feedback:'',feedbackTimer:0,impactLoss:0,landingPoints:0,travel:0,lastMainProgress:wrap(s,course.length),checkpoint:1,lastSafe:{routeId:'main',s,lateral},landingCount:0,trickCount:0,rescues:0,scoredJumps:new Set(),
     driftCharge:0,drifting:false,slide:0,railTimer:0,steer:0,completedLap:false,progress:s/course.length*500});
   k.velocity=new THREE.Vector3();k.frame=sampleRoute(course.main,s);k.pos.copy(roadPoint(k.frame,lateral));
 }
-export function setFeedback(k,text){k.feedback=text;k.feedbackTimer=1.2;}
+export function setFeedback(k,text,points=0){k.feedback=text;k.feedbackTimer=1.2;k.landingPoints=points;}
 export function rescueDriver(k){
   if(k.motion==='rescue')return;
   k.motion='rescue';k.rescueTimer=.85;k.speed=0;k.boostTimer=0;k.trick=false;k.drifting=false;k.driftCharge=0;k.chain=0;k.combo=1;k.rescues++;
@@ -25,10 +25,11 @@ function awardLanding(k,alignment){
   k.landingCount++;
   if(alignment>.8){
     k.speed=Math.max(0,k.speed);k.boostTimer=Math.max(k.boostTimer,k.trick?1.15:.35);
-    if(scoreEligible)k.driftScore+=(k.trick?180:60)*(k.combo||1);
+    const points=scoreEligible?(k.trick?180:60)*(k.combo||1):0;
+    k.driftScore+=points;
     k.chain=(k.chain||0)+.8;k.combo=Math.min(4,1+Math.floor(k.chain/1.5));
     if(k.trick)k.trickCount++;
-    setFeedback(k,k.trick?'特技落地 · 加速':'平稳落地');
+    setFeedback(k,k.trick?'特技落地 · 加速':'平稳落地',points);
   }else{k.speed*=.72;k.chain=0;k.combo=1;setFeedback(k,'落地偏斜');}
   k.trick=false;k.trickAngle=0;k.airTime=0;k.motion='grounded';k.jumpLock=.65;
 }
@@ -48,8 +49,11 @@ function slideKart(k, input, dt, CFG, car, turn) {
   } else if(k.drifting) {
     const tier = driftTier(k.driftCharge);
     if (tier) {
-      k.boostTimer = Math.max(k.boostTimer,CFG.boostTime[tier]*(car.boost??1));
-      setFeedback(k,['','甩尾加速','双段加速','满蓄喷射'][tier]);
+      // Releasing after straightening the wheel rewards a clean exit.
+      const clean=!input.steer && k.railTimer<=0 && Math.abs(k.slide)>.09;
+      const burst=CFG.boostTime[tier]*(car.boost??1)+(clean?.18:0);
+      k.boostTimer=Math.max(k.boostTimer,burst);
+      setFeedback(k,(clean?'出弯喷射':'漂移喷射')+' · '+tier+' 档');
     }
     k.drifting=false;
     k.driftCharge=0;
@@ -68,6 +72,7 @@ function rails(k, route) {
   if(Math.abs(k.lateral)<=edge)return;
   const side = Math.sign(k.lateral);
   if (k.railTimer<=0 && k.speed>15 && side*k.yaw<-.045) {
+    k.impactLoss=Math.round(k.speed*.18*3.6);
     k.speed*=.82;k.boostTimer=0;k.driftCharge=0;k.chain=0;k.slide=0;
     k.railTimer=.55;
     setFeedback(k,'擦碰护栏');
@@ -110,7 +115,9 @@ export function stepDriver(k,course,input,dt,settings){
     k.stunTimer=Math.max(0,k.stunTimer-dt);k.speed*=Math.exp(-1.35*dt);
     input={throttle:0,brake:0,steer:0,drift:false};
   }
-  k.steer=approach(k.steer,input.steer,CFG.steerLerp,dt);
+  // Release or countersteer promptly without making initial turn-in twitchy.
+  const correcting=!input.steer||input.steer*k.steer<0;
+  k.steer=approach(k.steer,input.steer,CFG.steerLerp*(correcting?1.45:1),dt);
   if(k.motion==='airborne'){
     airborne(k,route,pressed,dt);
   }else{

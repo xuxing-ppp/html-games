@@ -37,7 +37,10 @@ function buildStructures() {
   const arrowMat=new THREE.MeshBasicMaterial({color:0xffdc57,side:THREE.DoubleSide});
   const magnetMat=new THREE.MeshBasicMaterial({color:0x65e7ec});
   const fork=course.routes.shortcut;
-  if(fork)course.main.forkZones=[[fork.entry-6,fork.entry+38],[fork.exit-38,fork.exit+6]];
+  if(fork){
+    const opening=course.index===8?56:38;
+    course.main.forkZones=[[fork.entry-6,fork.entry+opening],[fork.exit-opening,fork.exit+6]];
+  }
   for(const route of Object.values(course.routes)) {
     borders(route,trackGroup,currentTheme);
     if(route.closed)cornerSigns(route,trackGroup);
@@ -78,11 +81,20 @@ function buildStructures() {
     }
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();const banks=new THREE.Mesh(geo,rock);decorGroup.add(banks);
   }
-  const branch=course.routes.shortcut;
-  if(branch){
-    const f=sampleRoute(course.main,branch.entry-12),g=new THREE.Group();g.position.copy(roadPoint(f,branch.side*5,.15));g.quaternion.copy(roadQuaternion(f));
-    const shape=new THREE.Shape();shape.moveTo(-1,-2);shape.lineTo(1,-2);shape.lineTo(1,0);shape.lineTo(3,0);shape.lineTo(0,3);shape.lineTo(-3,0);shape.lineTo(-1,0);shape.closePath();
-    const arrow=new THREE.Mesh(new THREE.ShapeGeometry(shape),arrowMat);arrow.rotation.x=-Math.PI/2;arrow.rotation.z=branch.side*.6;g.add(arrow);trackGroup.add(g);
+  if(fork){
+    const shape=new THREE.Shape();
+    shape.moveTo(-1,-2);shape.lineTo(1,-2);shape.lineTo(1,0);shape.lineTo(3,0);
+    shape.lineTo(0,3);shape.lineTo(-3,0);shape.lineTo(-1,0);shape.closePath();
+    const arrowGeo=new THREE.ShapeGeometry(shape);
+    for(const distance of [60,36,12]){
+      const f=sampleRoute(course.main,fork.entry-distance);
+      const arrow=new THREE.Mesh(arrowGeo,arrowMat);
+      arrow.position.copy(roadPoint(f,fork.side*5,.15));
+      arrow.quaternion.copy(roadQuaternion(f));
+      arrow.rotateX(Math.PI/2);
+      arrow.rotateZ(-fork.side*.6);
+      trackGroup.add(arrow);
+    }
   }
 }
 

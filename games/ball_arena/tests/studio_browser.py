@@ -127,13 +127,20 @@ def reverse():
     page.click('#reverse-pause')
     page.click('#reverse-skip')
     page.wait_for_function("ArenaReverse.phase==='done'")
+    result = page.inner_text('#reverse-status')
+    assert '反弹' in result and '不计分' in result
+    for team, pair in zip(['红方','蓝方'],page.evaluate('''()=>[0,1].map(i=>
+      [ArenaReverse.original,ArenaReverse.branch].map(s=>Math.ceil(s.engine.teamHpScore(s.engine.game.teams[i]).hp)))''')):
+        assert f'{team} {pair[0]} → {pair[1]} HP' in result
+    for label in ['#reverse-original','#reverse-changed']:
+        assert '秒' in page.inner_text(label)
     assert page.evaluate('''()=>{
         const s=ArenaStudio.trial?.sim || ArenaApp, a=ArenaReverse.original;
         return a.session.steps===s.session.steps &&
           a.engine.game.winnerTeam?.id===s.engine.game.winnerTeam?.id &&
           a.engine.game.teams.every((t,i)=>a.engine.teamHpScore(t).hp===s.engine.teamHpScore(s.engine.game.teams[i]).hp);
     }''')
-    snap('reverse-done')
+    shots('#reverse-dialog','reverse-done')
     page.click('#reverse-reset')
     page.wait_for_function("ArenaReverse.phase==='edit'")
     page.click('#reverse-exit')
@@ -212,6 +219,7 @@ def free():
 
 with tempfile.TemporaryDirectory(prefix='ball-studio-') as tmp, sync_playwright() as pw:
     out = Path(os.environ.get('BALL_ARENA_TEST_OUTPUT', tmp))
+    out.mkdir(parents=True,exist_ok=True)
     browser = pw.chromium.launch(headless=True)
     page = browser.new_page(reduced_motion='reduce')
     errors = []

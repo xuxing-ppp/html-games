@@ -58,6 +58,7 @@ with sync_playwright() as pw:
         assert fit(),(w,h)
         if w<900: shot('garage-small'+str(w))
     click('#garageClose')
+    click('#setupOpen')
     click('[data-event=cup]')
     assert fit()
     page.set_viewport_size({'width':1120,'height':700})
@@ -105,6 +106,7 @@ with sync_playwright() as pw:
     load()
     assert page.evaluate('g.karts[0].color')==0x298aff
     page.evaluate("async()=>{window.driving=await import(new URL('src/world/driving.js',location.href).href)}")
+    click('#setupOpen')
     for track,label in [(10,'碰到路障'),(9,'碰到慢车')]:
         click(f'[data-track-jump="{track}"]')
         click('#startBtn')

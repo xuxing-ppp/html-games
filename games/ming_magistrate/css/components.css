@@ -78,7 +78,7 @@ button[aria-pressed=true]:not(.inline-term){border-color:var(--red);background:#
 @media(max-width:600px){.library-term .library-body{padding:18px}.library-term .library-header h2{min-width:50px}}
 
 /* One local cue for each new operation, with no teaching panel. */
-.operation-cue{max-width:1150px;margin:0 auto 10px;color:var(--red-dark);font-size:var(--ui)}
+.operation-cue,.comparison-cue{max-width:1150px;margin:0 auto 10px;color:var(--red-dark);font-size:var(--ui)}
 .operation-reference{margin:0 0 20px;padding:0;max-width:30em}
 .operation-reference>div{display:grid;grid-template-columns:4em 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--rule)}
 .operation-reference dt{font-weight:600;color:var(--red-dark)}
@@ -161,3 +161,9 @@ button[aria-pressed=true]:not(.inline-term){border-color:var(--red);background:#
 .case-bookmark .case-last{color:#575145;font-size:var(--ui)}
 .case-bookmark>nav{display:flex;flex-wrap:wrap;gap:3px 14px}
 .case-bookmark button{min-height:40px;padding:3px 0;border-bottom:1px solid #9d896c;background:none;font-size:var(--ui);color:#295453}
+.dialogue-footer.first-inquiry{justify-content:flex-end;gap:clamp(7px,1.5vw,22px)}
+.dialogue-footer.first-inquiry .ink-action{min-width:0;margin:0;padding-inline:clamp(8px,1.6vw,28px)}
+.dialogue-footer.first-inquiry .ink-action:last-child{color:#3b513f;background:transparent;box-shadow:inset 0 0 0 1px #667856}
+@media(max-width:520px){.dialogue-footer.first-inquiry .ink-action{flex:1;font-size:16px}.first-inquiry .ink-action svg{display:none}}
+.comparison-cue,.previous-comparison{color:#615948}
+.previous-comparison{border-color:#ab9873;background:#f4eddc}

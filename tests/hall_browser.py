@@ -73,7 +73,7 @@ try:
   with sync_playwright() as p:
     browser = p.chromium.launch(headless=True,args=['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     for prefix in ([] if os.environ.get('GAMES_TEST_SECTION')=='retirement' else ['/', '/Games/']):
-      context = browser.new_context(viewport={'width':1440,'height':900}, reduced_motion='reduce')
+      context = browser.new_context(viewport={'width':1440,'height':900}, reduced_motion='reduce', locale='zh-CN')
       page = context.new_page()
       errors=[];missing=[]
       page.on('pageerror',lambda error:errors.append(str(error)))
@@ -139,14 +139,28 @@ try:
           page.wait_for_function('LifeApp.population===3')
         elif game=='ming_magistrate':
           page.get_by_role('button',name='开始游戏',exact=True).click();page.locator('.story-stage').wait_for(state='visible')
+          page.locator('[data-inquiry="child"]').click()
+          assert '收据' in page.locator('.dialogue-reading').inner_text()
+        elif game=='neon_survivor_mobile' and prefix=='/':
+          assert '快速开始' in page.locator('#btnQuick').inner_text()
+          page.locator('#btnQuick').click()
+          page.wait_for_function('SV.Game.mode==="playing"')
         elif game=='neon_survivor_mobile':
           for selector in ['[data-act=start]', '[data-stage=rail]', '[data-act=toChar]', '[data-char=spark]',
                            '[data-act=toWeapon]', '[data-weapon=tether]', '[data-act=beginRun]']:
             page.locator(selector).click()
           page.wait_for_function('SV.Game.mode==="playing" && SV.Game.state.stageId==="rail"')
+        elif game=='ball_arena' and prefix=='/':
+          page.locator('#home-play').click()
+          page.locator('#pause').wait_for(state='visible')
+          assert page.evaluate('ArenaApp.engine.game.teams.length===2')
         elif game=='ball_arena':
           page.locator('#home-studio').click()
           page.locator('#forge-stage').wait_for(state='visible')
+        elif game=='war_simulator' and prefix=='/':
+          assert page.locator('#siegeRole').input_value()=='watch'
+          page.locator('#btnEnter').click()
+          page.wait_for_function('W.Siege.active && !W.Pilot.unit && W.Lab.time>.2')
         elif game=='war_simulator':
           page.locator('#modeSandbox').click();page.locator('#btnEnter').click();page.locator('#app').wait_for(state='visible')
         elif game=='xiangqi_beyond_the_river':

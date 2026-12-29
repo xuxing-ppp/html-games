@@ -78,7 +78,11 @@
   <div id="levelUp" class="levelup hidden">
     <div id="lvTitle" class="lv-title">LEVEL UP!</div>
     <div id="lvCards" class="lv-cards"></div>
-    <div class="lv-hint" data-i18n="level.hint">Click a card or press 1 / 2 / 3</div>
+    <div id="lvGuide" class="hidden" tabindex="0"></div>
+    <div class="level-actions">
+      <div class="lv-hint" data-i18n="level.hint">Click a card or press 1 / 2 / 3</div>
+      <button id="evolutionGuide" class="mini-btn" aria-controls="lvGuide" aria-expanded="false"></button>
+    </div>
   </div>
 
   <!-- 标题界面 -->
@@ -93,25 +97,29 @@
       </div>
       <div class="title-status">
         <div id="savedRunProgress" class="save-progress hidden"></div>
-        <div class="best-row" id="quickSummary"><span id="titleLoadout"></span><span id="titleBest"></span></div>
-      </div>
-      <div class="hint-row">
-        <span data-i18n="title.move">Move: WASD / Arrow Keys / Joystick</span>
-        <span class="kbd-only" data-i18n="title.pause">Pause: P</span>
-        <span class="kbd-only" data-i18n="title.mute">Mute: M</span>
-        <span class="kbd-only" data-i18n="title.auto">Auto: O</span>
+        <div class="best-row" id="quickSummary"><span id="titleLoadout"></span><span id="titleBest"></span><div id="titleAbility"></div></div>
       </div>
       <div class="control-deck">
         <div class="settings-row" data-i18n-aria="settings.language" aria-label="Language">
-          <span class="language-label" data-i18n="settings.language">Language</span>
           <button class="language-btn active" data-act="setLanguage" data-lang="en">English</button>
           <button class="language-btn" data-act="setLanguage" data-lang="zh-CN">中文</button>
-          <button class="mini-btn" id="titleSound" data-act="toggleSound">🔊 SFX: ON</button>
-          <button class="mini-btn" id="titleFx" data-act="toggleFx">⚡ SAVER: OFF</button>
+          <button class="mini-btn" id="titleSettings" data-act="titleSettings" data-i18n="settings.open" aria-expanded="false" aria-controls="titleOptions">⚙ Settings</button>
         </div>
-        <div class="vol-row">
-          <label class="vol-cell"><span data-i18n="settings.music">🎵 Music</span><input type="range" class="vol-slider vol-music" min="0" max="100" value="100"></label>
-          <label class="vol-cell"><span data-i18n="settings.sfx">🔊 SFX</span><input type="range" class="vol-slider vol-sfx" min="0" max="100" value="100"></label>
+        <div id="titleOptions" class="hidden">
+          <div class="settings-row">
+            <button class="mini-btn" id="titleSound" data-act="toggleSound">🔊 SFX: ON</button>
+            <button class="mini-btn" id="titleFx" data-act="toggleFx">⚡ SAVER: OFF</button>
+          </div>
+          <div class="vol-row">
+            <label class="vol-cell"><span data-i18n="settings.music">🎵 Music</span><input type="range" class="vol-slider vol-music" min="0" max="100" value="100"></label>
+            <label class="vol-cell"><span data-i18n="settings.sfx">🔊 SFX</span><input type="range" class="vol-slider vol-sfx" min="0" max="100" value="100"></label>
+          </div>
+          <div class="hint-row">
+            <span data-i18n="title.move">Move: WASD / Arrow Keys / Joystick</span>
+            <span class="kbd-only" data-i18n="title.pause">Pause: P</span>
+            <span class="kbd-only" data-i18n="title.mute">Mute: M</span>
+            <span class="kbd-only" data-i18n="title.auto">Auto: O</span>
+          </div>
         </div>
       </div>
       <div class="author-row">by XuXing &amp; GLM &amp; GPT · <span id="titleVersion" data-game-version="neon_survivor_mobile"></span></div>

@@ -12,6 +12,19 @@
       "meta.description": "Survive the endless horde, collect XP, and evolve your weapons.",
       "rotate.title": "Landscape recommended", "rotate.sub": "Rotate your device for the best experience",
       "hud.pause": "Pause (P)", "hud.low": "⚠ CRITICAL HEALTH!", "level.hint": "Click a card or press 1 / 2 / 3",
+      "settings.open": "⚙ Settings",
+      "title.ability.bulwark": "Stand still to reduce damage and push enemies back. Move to collect crystals.",
+      "title.ability.spark": "Keep moving to charge an electric pulse.",
+      "title.ability.mirror": "Block a regular hit and blast nearby enemies. Boss hits bypass the shield.",
+      "title.ability.arcanist": "Spells hit harder and cover more ground.",
+      "title.ability.ranger": "Ranged weapons hit harder and fire faster.",
+      "title.ability.assassin": "Finish weakened enemies with double damage.",
+      "title.ability.collector": "Collect XP to charge a volley of six crystals.",
+      "title.ability.berserker": "Lower health means stronger attacks and more protection.",
+      "title.ability.lingerer": "Enemies and bullets slow down in periodic bursts.",
+      "title.ability.overclocker": "Overclock fires faster and harder, but you take more damage.",
+      "title.ability.phantom": "Keep moving to leave exploding afterimages behind.",
+      "title.ability.allrounder": "Start with one level in every passive.",
       "title.logo": "Neon <span>Survivor</span>",
       "title.start": "▶ START GAME", "title.quick": "▶ QUICK START", "title.new": "CUSTOM RUN", "title.continue": "▶ CONTINUE GAME", "title.exit": "× EXIT GAME", "title.best": "BEST:", "title.move": "Move: WASD / Arrow Keys / Joystick",
       "title.pause": "Pause: P", "title.mute": "Mute: M", "title.auto": "Auto: O",
@@ -39,6 +52,19 @@
       "meta.description": "在潮水般的敌人中存活，收集经验，进化你的武器。",
       "rotate.title": "建议横屏游玩", "rotate.sub": "旋转设备以获得最佳体验",
       "hud.pause": "暂停 (P)", "hud.low": "⚠ 生命危急!", "level.hint": "点击卡片 或 按 1 / 2 / 3",
+      "settings.open": "⚙ 设置",
+      "title.ability.bulwark": "站定时减伤并定期击退敌人，趁空隙移动拾取晶体。",
+      "title.ability.spark": "持续移动充能，蓄满后向四周放电。",
+      "title.ability.mirror": "格挡普通攻击时反击周围敌人，首领攻击需要躲避。",
+      "title.ability.arcanist": "法术武器范围更大，伤害更高。",
+      "title.ability.ranger": "远程武器攻速更快，伤害更高。",
+      "title.ability.assassin": "对残血敌人造成双倍伤害。",
+      "title.ability.collector": "拾取经验蓄积磁晶，集满六枚自动齐射。",
+      "title.ability.berserker": "生命越低，攻击和减伤越强。",
+      "title.ability.lingerer": "定期让敌人和敌弹减速，抓住机会突围。",
+      "title.ability.overclocker": "过载时攻击更快更强，受到的伤害也会增加。",
+      "title.ability.phantom": "跑动时留下残像，片刻后在原地爆发。",
+      "title.ability.allrounder": "起手拥有全部被动各一级。",
       "title.logo": "霓虹<span>幸存者</span>",
       "title.start": "▶ 开始游戏", "title.quick": "▶ 快速开始", "title.new": "自选开局", "title.continue": "▶ 继续游戏", "title.exit": "× 退出游戏", "title.best": "最佳记录:", "title.move": "移动:WASD / 方向键 / 摇杆",
       "title.pause": "暂停:P", "title.mute": "静音:M", "title.auto": "全自动:O",
@@ -174,6 +200,10 @@
     }
     return language;
   }
-  function init(){const saved=SV.Storage&&SV.Storage.get?SV.Storage.get("language"):"en";return setLanguage(saved,false);}
+  function init(){
+    const saved=SV.Storage && SV.Storage.get("language");
+    const system=typeof navigator!=="undefined" && /^zh(?:-|$)/i.test(navigator.language);
+    return setLanguage(saved==="en" || saved==="zh-CN" ? saved : system ? "zh-CN" : "en", false);
+  }
   SV.I18n={init:init,getLanguage:function(){return language;},setLanguage:setLanguage,t:t,pick:pick,applyDocument:applyDocument};
 })();

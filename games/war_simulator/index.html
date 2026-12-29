@@ -63,10 +63,10 @@
     </svg>
     <div class="home-title"><h1>战争<span>沙盘</span></h1></div>
     <div class="toy-army red" aria-hidden="true">
-      <img data-unit-art="archer" data-team="red" alt=""><img data-unit-art="roman_swordsman" data-team="red" alt=""><img data-unit-art="mage" data-team="red" alt="">
+      <img data-unit-art="archer" data-team="red" alt=""><img data-unit-art="dawn" data-team="red" alt=""><img data-unit-art="ram" data-team="red" alt="">
     </div>
     <div class="toy-army blue" aria-hidden="true">
-      <img data-unit-art="frost_mage" data-team="blue" alt=""><img data-unit-art="hammerer" data-team="blue" alt=""><img data-unit-art="shielder" data-team="blue" alt="">
+      <img data-unit-art="frost_mage" data-team="blue" alt=""><img data-unit-art="ember" data-team="blue" alt=""><img data-unit-art="shielder" data-team="blue" alt="">
     </div>
   </section>
   <div class="mode-grid" role="group" aria-label="选择游戏模式">
@@ -76,16 +76,17 @@
     <button id="modeExperiment" class="mode-card" aria-pressed="false"><span class="mode-number">⚔</span><b>战役实验</b></button>
   </div>
   <section class="launch-panel" aria-label="战场设置">
-    <div id="homeSiege"><label>选择身份<select id="siegeRole">
+    <div id="siegeBrief" aria-live="polite"><b id="siegeGoal"></b><p id="siegeTip"></p></div>
+    <div id="homeSiege"><label>开局方式<select id="siegeRole">
+      <option value="watch">自动交战 · 可随时附身</option>
       <option value="dawn">红军攻城 · 曙光领主</option><option value="ember">蓝军守城 · 星火女巫</option><option value="setup">全局指挥 · 先布阵</option>
     </select></label></div>
-    <div id="siegeBrief" aria-live="polite"><b id="siegeGoal"></b><p id="siegeTip"></p></div>
     <div id="homeCampaign" hidden><section id="campaignPanel"><div class="campaign-heading">选择关卡</div><select id="levelSelect" aria-label="选择关卡"></select><div class="tool-row"><button id="btnCampaign">进入关卡</button><button id="btnLeaveCampaign" hidden>自由沙盘</button></div></section></div>
     <div id="campaignGoal" hidden aria-live="polite"><b id="missionGoal"></b><p id="missionTip"></p></div>
     <div id="homeScenario" hidden><label>战役实验<select id="scenario"><option value="legion">军团会战</option><option value="balanced">均衡交锋</option><option value="swarm">巨人与蜂群</option><option value="arrows">盾墙与箭雨</option><option value="arcane">奥术混战</option></select></label><button id="btnScenario" class="wide">载入战役 ↗</button><p id="scenarioDesc">双方各二十人。红军突骑绕阵，蓝军长戟护住弩炮。</p></div>
     <div id="homeRules" hidden><label>胜利规则<select id="battleMode"><option value="classic">歼灭战</option><option value="control">据点争夺</option><option value="storm">风暴决战</option></select></label><p id="modeDesc">击败全部敌军；180 秒后按剩余生命比例结算。</p></div>
     <div id="homeMap" hidden><label>选择地图<select id="mapSelect" aria-label="选择地图"></select></label><div class="map-preview"><canvas id="mapPreview" width="192" height="144" aria-label="地图预览"></canvas><p id="mapDesc"></p></div></div>
-    <div class="launch-action"><p id="launchHint" hidden></p><button id="btnEnter" class="wide">附身上阵 →</button></div>
+    <div class="launch-action"><p id="launchHint" hidden></p><button id="btnWatchScenario" class="wide" hidden>开始观战 ▶</button><button id="btnEnter" class="wide">开始观战 ▶</button></div>
   </section>
   
 </main>
@@ -169,7 +170,7 @@
     </details>
     <details data-topic="pilot">
       <summary>附身与换人</summary>
-      <p>开战后点「附身」或按 F，选任一存活士兵。按 Q 换人，按 Esc 脱离。阵亡后可再次附身。</p>
+      <p>开战后点「附身」或按 F，红蓝双方都能选。按 Q 换人，按 Esc 回到观战。阵亡后可再次附身。</p>
       <p>WASD 或方向键移动，鼠标瞄准，按住左键连击，右键、E 或 K 放技能。按住 J 自动瞄准并攻击，滚轮调节远近。</p>
       <p>触屏在左侧拖动移动，右侧按住瞄准攻击。按住普攻可自动瞄准。点技能释放，数字表示冷却秒数。选人时按住放大，滑到目标后松手。</p>
     </details>

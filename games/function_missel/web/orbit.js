@@ -30,12 +30,36 @@
 
   function create(index) {
     const level = levels[index], goal = curve(level, level.solution);
+    const x=index===5?4.45:5.5;
+    const patrol=index<5?null:{x,center:goal.value(x),period:6-(index-5)*.45,
+      radius:1.3,span:5.8,time:0,down:false};
     return {
-      index, level, selected:0, handles:level.initial.slice(), attempts:0,
+      index, level, patrol, selected:0, handles:level.initial.slice(), attempts:0,
       stars:level.stars.map(x => ({x, y:goal.value(x)})),
       rocks:level.rocks.map(([x,y,r]) => ({x,y,r})),
       shot:null, result:null
     };
+  }
+
+  // The patrol crosses the route after the second star. Both the optional
+  // sight and the actual shot use time of arrival, not the drone's initial pose.
+  const speed=29;
+  function position(patrol,distance=0) {
+    const phase=2*Math.PI*(patrol.time+distance/speed)/patrol.period;
+    return {x:patrol.x,y:patrol.center+patrol.span*Math.sin(phase),direction:Math.sign(Math.cos(phase))};
+  }
+  function advance(game,seconds) {
+    const p=game.patrol;
+    if(p&&!p.down)p.time=(p.time+seconds)%p.period;
+  }
+  function intercept(game) {
+    const p=game.patrol;
+    if(!p || p.down)return null;
+    for(const point of game.plan.crossing) {
+      const drone=position(p,point.distance);
+      if(Math.hypot(point.x-drone.x,point.y-drone.y)<=p.radius+.16)return point;
+    }
+    return null;
   }
 
   // The preview uses the very same samples as flight. Each segment is shorter than
@@ -65,26 +89,41 @@
       x += step;
       y = next;
     }
-    game.plan = {points, anchors:path.anchors, pickups, blocked, distance, collected};
+    const patrol=game.patrol;
+    const crossing=patrol&&!patrol.down?points.filter(p=>Math.abs(p.x-patrol.x)<=patrol.radius+.16):[];
+    const forecast=crossing.length?new Set(pickups.filter(p=>p.distance<crossing[0].distance).map(p=>p.star)):collected;
+    game.plan = {points, anchors:path.anchors, pickups, blocked, distance, collected, crossing, forecast};
   }
 
   function launch(game) {
     game.result = null;
     game.attempts++;
-    game.shot = {index:0, distance:0, stars:0};
+    game.shot = {index:0, distance:0, stars:0, impact:intercept(game)};
   }
 
   function tick(game, seconds, emit) {
     const {shot, plan, level} = game;
     if (!shot) return;
-    shot.distance += seconds * 29;
+    const finish=shot.impact?.distance??plan.distance;
+    const travel=Math.min(seconds*speed,finish-shot.distance);
+    advance(game,travel/speed);
+    shot.distance=Math.min(finish,shot.distance+seconds*speed);
     while (shot.index+1 < plan.points.length && plan.points[shot.index+1].distance <= shot.distance) shot.index++;
     while (plan.pickups[shot.stars]?.distance <= shot.distance) {
       emit('star', plan.pickups[shot.stars++].star, shot.stars);
     }
-    if (shot.distance < plan.distance) return;
+    if (shot.distance < finish) return;
     const end = plan.points.at(-1);
-    if (plan.blocked) {
+    if (shot.impact) {
+      if(shot.stars>=2) {
+        game.patrol.down=true;
+        emit('repel',shot.impact);
+        game.result='曙光号用两星击退了巡逻机，再发一枚！';
+      } else {
+        emit('shield',shot.impact);
+        game.result='被巡逻机拦下了。错开发射，或先集两星反击';
+      }
+    } else if (plan.blocked) {
       if (plan.blocked === 'edge') {
         emit('miss', end);
         game.result = '飞出航道了，试试让弯道平缓一点';
@@ -104,6 +143,6 @@
     game.shot = null;
   }
 
-  root.Orbit = {levels, create, curve, plan, launch, tick};
+  root.Orbit = {levels, create, curve, plan, launch, tick, position, advance, intercept};
   if (typeof module !== 'undefined') module.exports = root.Orbit;
 })(globalThis);

@@ -383,7 +383,7 @@
         const lt = levelText(state, w);
         if (!lt.text) continue; // 融合武器/满级武器无收益卡
         const rar = lt.milestone ? (w.level >= 5 ? "epic" : "rare") : (w.level >= 6 ? "rare" : "common");
-        pool.push({ c: { kind: "weapon", id: w.id, name: def.name + " Lv" + (w.level + 1) + (lt.milestone ? " ✦" : ""), desc: lt.text, trait: traitLabel(w.id), icon: def.icon, color: def.color, rarity: rar }, weight: Math.max(2, 26 - w.level) });
+        pool.push({ c: { kind: "weapon", id: w.id, name: def.name + " Lv" + (w.level + 1) + (lt.milestone ? " ✦" : ""), desc: lt.text, trait: traitLabel(w.id), icon: def.icon, color: def.color, rarity: rar, milestone: lt.milestone }, weight: Math.max(2, 26 - w.level) });
       }
     }
     // 3) 新武器(只发从未获得过的——融合/进化移除的成分武器不再重发)
@@ -404,19 +404,37 @@
       if (lvl < C.PASSIVE_MAX_LEVEL) {
         const def = CFG.PASSIVES[id];
         const inc = passiveLevelText(state, id) || magnetLevelText(state, id);
-        pool.push({ c: { kind: "passive", id: id, name: def.name + " Lv" + (lvl + 1), desc: inc ? (L("This level: ", "本次:") + inc + (lvl >= 1 ? L(" (diminishing)", "(递减中)") : "")) : (def.desc + " (" + def.per + ")"), icon: def.icon, color: def.color, rarity: lvl >= 3 ? "rare" : "common" }, weight: Math.max(2, 22 - lvl) });
+        const match = lvl < C.PASSIVE_MAX && state.weapons.find(w => CFG.EVOLUTIONS[w.id]?.reqPassive === id);
+        const synergy = match ? L("Evolution · ", "进化搭配 · ") + CFG.weaponDef(match.id).name : null;
+        pool.push({ c: { kind: "passive", id: id, name: def.name + " Lv" + (lvl + 1), desc: inc ? (L("This level: ", "本次:") + inc + (lvl >= 1 ? L(" (diminishing)", "(递减中)") : "")) : (def.desc + " (" + def.per + ")"), icon: def.icon, color: def.color, rarity: lvl >= 3 ? "rare" : "common", synergy }, weight: Math.max(2, 22 - lvl) });
       }
     }
     return pool;
   }
 
   function rollChoices(state) {
-    let pool = buildPool(state);
+    const pool = buildPool(state);
     const out = [];
     const take = Math.min(3, pool.length);
     for (let n = 0; n < take; n++) {
       if (!pool.length) break;
-      const pick = U.weighted(pool);
+      // Only reserve the first offer. Later draws keep the full weighted pool,
+      // including luck, character exemptions and weapons already used in fusions.
+      let candidates = pool;
+      if (n === 0 && state.level <= C.OPENING_LEVELS) {
+        const stage = CFG.STAGES[state.stageId] || state.stage;
+        const themed = stage && stage.openingWeapons || [];
+        const growth = pool.filter(({ c }) => c.kind !== "passive");
+        const priority = growth.filter(({ c }) => c.kind === "evolve" || c.kind === "fuse" || c.milestone);
+        const featured = growth.filter(({ c }) => state.level === 2
+          ? c.kind === "newweapon" && themed.includes(c.id)
+          : c.kind === "weapon");
+        if (state.level === 2 && featured.length) candidates = featured;
+        else if (priority.length) candidates = priority;
+        else if (featured.length && state.level === 3) candidates = featured;
+        else if (growth.length) candidates = growth;
+      }
+      const pick = U.weighted(candidates);
       out.push(pick.c);
       // 从池中移除该项(按引用)
       for (let i = 0; i < pool.length; i++) { if (pool[i].c === pick.c) { pool.splice(i, 1); break; } }

@@ -32,7 +32,7 @@ export function mountLayout() {
 <button id="pauseBtn" class="hidden" title="暂停 (Esc)" aria-label="暂停比赛"><span class="bars"><span></span><span></span></span></button>
 
 <!-- Menu -->
-<div id="menu" class="overlay" data-page="track">
+<div id="menu" class="overlay quick-grid" data-page="track">
   <header class="club-header"><span class="game-version" data-game-version="car_racing">v${globalThis.GAME_VERSION}</span><div class="menu-tools"><button id="garageOpen" class="utility" aria-expanded="false">车库</button><button id="menuHelpBtn" class="utility">驾驶手册</button><button id="menuSettingsBtn" class="utility">设置</button></div></header>
   <main class="lobby">
     <section class="hero-copy"><h1>街机<em>赛车</em></h1><div class="preview-label"><strong id="previewName">蔚蓝海岸</strong><small id="trackInfo"></small></div><div id="garagePreview" class="garage-preview" role="slider" tabindex="0" aria-label="旋转赛车预览" aria-valuemin="0" aria-valuemax="360" aria-valuenow="52"><span>↔ 拖动看车</span></div></section>
@@ -47,14 +47,15 @@ export function mountLayout() {
         <div id="partNames"></div><p id="partNote"></p>
         <button id="buyPart"></button>
       </section>
-      <nav class="setup-tabs" aria-label="配置分类"><button data-page="track" class="on" aria-pressed="true">赛道</button><button data-page="car" aria-pressed="false">座驾</button><button data-page="rules" aria-pressed="false">规则</button></nav>
-      <div class="config-pages">
+      <nav class="setup-tabs" aria-label="配置分类"><button data-page="track" class="on" aria-pressed="true">赛道</button><button data-page="car" aria-pressed="false">座驾</button><button data-page="rules" aria-pressed="false">规则</button><button id="setupClose" aria-label="收起比赛选项">×</button></nav>
+      <div class="config-pages" id="racePages">
         <section class="config-page" data-config="track"><div id="cupSelection" hidden>
           <div id="cupList"></div><div id="itinerary"></div><div id="cupProgress"></div>
-        </div><div class="section-label">选择赛道<span id="trackGoal"></span><button id="resumeCup" hidden></button></div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
+        </div><div class="section-label"><span id="raceKind">选择赛道</span><span id="trackGoal"></span><button id="resumeCup" hidden></button></div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
         <section class="config-page" data-config="car" hidden><div class="section-label">选择调校<button id="tuneModel"></button></div><div id="garage" class="garage"></div><div class="setup-bottom"><div id="paintPicker"></div><span id="carInfo"></span></div></section>
         <section class="config-page" data-config="rules" hidden><div class="section-label" id="ruleTitle"></div><p class="driving-summary" id="ruleSummary"></p><button id="weatherBtn" class="utility">天气：晴朗 ↻</button></section>
       </div>
+      <button id="setupOpen" aria-expanded="false" aria-controls="racePages">比赛模式、双人和座驾 <span>❯</span></button>
       <div class="event-grid" aria-label="比赛模式"><button class="event on" data-event="race"><b>竞速</b></button><button class="event" data-event="cup"><b>巡回杯</b></button><button class="event" data-event="time"><b>计时</b></button><button class="event" data-event="drift"><b>技巧</b></button></div>
       <div class="players-row"><span>上场人数</span><div class="seg"><button class="segbtn on" data-mode="1p">单人</button><button class="segbtn" data-mode="2p">双人</button></div></div>
     </section>
@@ -85,16 +86,8 @@ export function mountLayout() {
       <div class="ctl"><input type="range" id="volMaster" aria-label="主音量" min="0" max="100" value="50"><div class="val" id="volMasterVal">50</div></div>
     </div>
     <div class="settingRow">
-      <div class="label">音乐音量</div>
-      <div class="ctl"><input type="range" id="volMusic" aria-label="音乐音量" min="0" max="100" value="40"><div class="val" id="volMusicVal">40</div></div>
-    </div>
-    <div class="settingRow">
-      <div class="label">音效音量</div>
-      <div class="ctl"><input type="range" id="volSfx" aria-label="音效音量" min="0" max="100" value="70"><div class="val" id="volSfxVal">70</div></div>
-    </div>
-    <div class="settingRow">
       <div class="label">静音</div>
-      <div class="ctl"><div class="toggleSw" id="muteToggle"></div></div>
+      <div class="ctl"><button class="toggleSw" id="muteToggle" aria-label="静音" aria-pressed="false"></button></div>
     </div>
     <div class="settingRow">
       <div class="label">圈数 <span id="lapsLock" class="hidden" style="color:#ff9090;font-size:11px;">(比赛中锁定)</span></div>
@@ -120,6 +113,16 @@ export function mountLayout() {
         </div>
       </div>
     </div>
+    <details id="advancedSettings">
+      <summary>分项音量、画质与动态效果</summary>
+    <div class="settingRow">
+      <div class="label">音乐音量</div>
+      <div class="ctl"><input type="range" id="volMusic" aria-label="音乐音量" min="0" max="100" value="40"><div class="val" id="volMusicVal">40</div></div>
+    </div>
+    <div class="settingRow">
+      <div class="label">音效音量</div>
+      <div class="ctl"><input type="range" id="volSfx" aria-label="音效音量" min="0" max="100" value="70"><div class="val" id="volSfxVal">70</div></div>
+    </div>
     <div class="settingRow">
       <div class="label">画质</div>
       <div class="ctl">
@@ -131,6 +134,7 @@ export function mountLayout() {
       </div>
     </div>
     <div class="settingRow"><label for="motionToggle">减少动态效果</label><input type="checkbox" id="motionToggle"></div>
+    </details>
     <div class="backRow">
       <button class="menuBtn primary" id="settingsBackBtn" style="min-width:200px"><span class="ic">✓</span>返回</button>
     </div>
@@ -158,7 +162,7 @@ export function mountLayout() {
 <div id="drivingGuide" class="overlay small hidden"><div class="card"><h1>驾驶手册</h1><div class="driving-instructions">
 <p><b id="guideTitle"></b><br><span id="guideGoal"></span></p>
 <p><b>起步</b><br><span id="guideKeys"></span><br>按住油门加速，松开方向键就会顺着赛道回正。</p>
-<p><b>过弯</b><br>车速超过 <span id="guideSpeed"></span> 后，按住转向键和漂移键。看车速表下的蓄力条，变蓝后松开漂移键就能喷射。擦到护栏会丢失蓄力。</p>
+<p><b>过弯</b><br>车速超过 <span id="guideSpeed"></span> 后，按住转向键和漂移键。看车速表下的蓄力条，变蓝后松开漂移键就能喷射。出弯时先松方向键，趁车尾还在滑动时松开漂移键，喷射会更久。擦到护栏会丢失蓄力。</p>
 <p><b>飞跃</b><br>冲上黄色跳台，腾空后重新按一下漂移键翻转。顺着道路落地可加速。</p>
 <details><summary>选路与车库</summary><p>黄色岔道通向捷径，青色路缘能吸住车辆通过倒挂路段。雨雪天路面更滑。金色圆环能短时加速，完赛后金币可用于购买车型和改装件。双人共用车库与调校。</p></details>
 <p>C 切换视角　Esc 暂停　R 重开　M 静音</p>

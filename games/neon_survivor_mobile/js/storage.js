@@ -11,7 +11,7 @@
     autoMode: false,                 // 全自动模式开关(SV.Auto)
     eshotMark: false,                // 敌方子弹标红(边缘描红,便于与己方弹幕区分)
     musicVol: 1.0, sfxVol: 1.0,   // 音乐/音效音量(0..1);默认均满档
-    language: "en",              // 界面语言: en | zh-CN（旧存档缺失时默认英文）
+    language: null,              // 未手动指定时跟随浏览器，保留旧存档的明确选择
     savedRun: null,               // 单槽局内快照（由 Game 负责版本与内容校验）
     lastStage: "ruins", lastDiff: "normal", lastChar: "bulwark",
     lastStartWeapons: {}       // charId -> 最近一次合法起手武器

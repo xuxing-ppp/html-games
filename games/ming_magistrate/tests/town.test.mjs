@@ -160,3 +160,15 @@ test('bounded saves reject unearned items, contradictory sentences, damaged arch
   assert.throws(()=>S.parse(M.initial()));
   assert.throws(()=>M.parseState(T.initial()));
 });
+
+test('dockside conversations follow earlier rulings and never add evidence',()=>{
+ const may=play(['borrow']);
+ assert.match(T.chapter(may).visits.dock.talk[1],/换了米/);
+ const july=play(['open','recover','report']);
+ const dock=T.chapter(july).visits.dock;
+ assert.match(dock.talk[0],/小鞋/);
+ assert.equal(T.items(july).length,0);
+ const sept=play(['borrow','toll','report','public','lamps']);
+ assert.match(T.chapter(sept).visits.dock.talk[1],/掏钱/);
+ assert.equal(T.chapter(sept,3).visits.dock.talk[0],dock.talk[0]);
+});

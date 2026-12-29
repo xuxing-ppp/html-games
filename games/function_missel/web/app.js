@@ -110,7 +110,8 @@
     $('dispatch').textContent=ending?'十八段航道重新连通。舷窗里的小猫看见了家里的灯。':
       next===Voyage.total?'全部航道已打通。回到星图，试试收集全部星星。':
       next<n?'曙光号还在等待通行。回到「'+Voyage.title(next)+'」补上未完成的航段。':Voyage.briefings[next];
-    $('overlay-text').textContent=ending?'本关 '+game.attempts+' 发 · '+game.score+' 星\n全程 '+itinerary.stars+' / '+Voyage.total*3+' 星 · '+(itinerary.stars===Voyage.total*3?'完美护航':'全线通航'):
+    const escort=game.patrol?(game.patrol.down?'曙光号击退了巡逻机':'曙光号避开了巡逻机')+' · ':'';
+    $('overlay-text').textContent=ending?'本关 '+game.attempts+' 发 · '+game.score+' 星\n全程 '+itinerary.stars+' / '+Voyage.total*3+' 星 · '+(itinerary.stars===Voyage.total*3?'完美护航':'全线通航'):escort+
       (game.rift?'':'一发收集 '+game.score+' 颗星 · ')+'共发射 '+game.attempts+' 次 · 最佳 '+itinerary.scores[n]+' 星';
     $('next').textContent=ending?'返回主界面':next===Voyage.total?'返回星图':
       next===levels.length?'进入裂隙远征 ➜':'下一站 · '+Voyage.title(next)+' ➜';
@@ -366,7 +367,6 @@
     if(!Voyage.restore(game,resume)) Orbit.plan(game);
     $('mission-no').textContent=(i+1)+' / '+Voyage.total;
     $('mission-name').textContent=game.level.name;
-    $('objective').textContent='一发至少 '+game.level.required+' 星，击穿右侧护盾';
     $('handles').replaceChildren(...game.handles.map((y,i)=>{
       const label=document.createElement('label'), slider=document.createElement('input');
       label.textContent=game.handles.length===1?'高度':(i+1)+' 号';
@@ -381,6 +381,9 @@
   function flightUI() {
     if(game.rift) return rifts.render(game,state==='input'&&!frozen());
     const {plan,level,result,shot}=game;
+    const patrolling=game.patrol&&!game.patrol.down;
+    const unknown=plan.crossing.length&&!game.guide&&!shot&&result!=='win';
+    $('objective').textContent='一发至少 '+level.required+' 星，'+(patrolling?'避开紫色巡逻机':'击穿右侧护盾');
     const ready=state==='input'&&!frozen();
     $('launch').disabled=!ready;
     $('orbit-guide').hidden=game.index===0;
@@ -393,11 +396,11 @@
     });
     const n=shot?shot.stars:plan.pickups.length;
     const clear=!plan.blocked&&n>=level.required;
-    $('launch').classList.toggle('on-target',ready&&clear);
-    $('mission-stars').textContent=stars(n);
-    $('launch').textContent=shot?'飞行中':clear?'破盾发射 ↗':plan.blocked&&plan.blocked!=='edge'?'炸开陨石':'试射 ↗';
+    $('launch').classList.toggle('on-target',!!(ready&&clear&&!patrolling));
+    $('mission-stars').textContent=unknown?'★'.repeat(plan.forecast.size)+'?'.repeat(3-plan.forecast.size):stars(n);
+    $('launch').textContent=shot?'飞行中':plan.crossing.length?'护航发射':clear?'破盾发射 ↗':plan.blocked&&plan.blocked!=='edge'?'炸开陨石':'试射 ↗';
     let hint;
-    if(shot) hint=clear?'集星达标，护盾解除':'飞行中 · 已收集 '+n+' 颗星';
+    if(shot) hint=patrolling&&n>=2?'曙光号已充满电 · '+n+' 星':clear?'集星达标，护盾解除':'飞行中 · 已收集 '+n+' 颗星';
     else if(result==='win') hint='航道安全，曙光号通过！';
     else if(game.index===0&&!clear) {
       const dir=game.handles[0]<level.solution[0]?'上':'下';
@@ -408,9 +411,18 @@
       const i=game.handles.findIndex((y,i)=>Math.abs(y-level.solution[i])>.25);
       hint='把'+(game.handles.length>1?(i+1)+' 号':'')+'青点向'+(game.handles[i]<level.solution[i]?'上':'下')+'拖到虚圈，描出三星航线';
     }
-    else if(result&&game.rockHit) hint='陨石已碎，'+(clear?'沿原路再发射就能破盾':plan.blocked==='edge'?'调平弯道，避免越界':plan.blocked?'再炸开下一颗':'调整青点再集星');
+    else if(result&&game.rockHit) {
+      let next=clear?'沿原路再发射就能破盾':'调整青点再集星';
+      if(plan.blocked==='edge')next='调平弯道，避免越界';
+      else if(game.index===1&&!clear&&game.handles[0]>level.solution[0])
+        next=plan.blocked?'向下拖青点绕行，也可继续炸':'向下拖青点，穿过星星';
+      else if(plan.blocked)next='可以再炸一颗或绕行';
+      else if(patrolling&&clear)next='看准巡逻机再发射';
+      hint='陨石已碎，'+next;
+    }
     else if(result) hint=result;
     else if(plan.blocked==='edge') hint='弹道越界，调低弯曲幅度';
+    else if(plan.crossing.length) hint=game.guide?'看虚影，等「可穿过」时发射':plan.blocked?'巡逻机后还有陨石，炸碎它或绕行':'预报到紫线为止。先集两星给曙光号充电';
     else if(plan.blocked) hint='前方有陨石，炸碎它或绕过去';
     else if(clear) hint='预计收集 '+n+' 星，发射即可破盾';
     else hint=(game.handles.length>1?'分别拖动青点':'上下拖动青点')+'，还差 '+(level.required-n)+' 颗星';
@@ -459,7 +471,8 @@
   }
   function flightFrame(dt) {
     if(game.rift&&state!=='celebrate') return riftFrame(dt);
-    if(state==='firing') {
+    if(state==='input') Orbit.advance(game,dt/1000);
+    else if(state==='firing') {
       const before=game.shot.stars;
       Orbit.tick(game,dt/1000,effect);
       if(!game.shot) {
@@ -469,7 +482,7 @@
           scores[game.index]=Math.max(scores[game.index],game.score);
           store(progressKey,scores);victory();acc=0;
         } else {
-          game.rockHit=!!game.plan.blocked&&game.plan.blocked!=='edge';
+          game.rockHit=!!game.plan.blocked?.broken;
           Orbit.plan(game);savePoint();
         }
         flightUI();

@@ -22,6 +22,15 @@
       check(int(p?.planted,Math.max(0,w.tick-E.DAY+1),w.tick) && array(p.cells,E.N) &&
         p.cells.length>0 && p.cells.every(i=>int(i,0,E.N-1)) && new Set(p.cells).size===p.cells.length);
     }
+    if(w.plot!==undefined) {
+      const p=w.plot;
+      check(typeof p?.source==='string' && /^[\u4e00-\u9fff]{1,8}$/.test(p.source) &&
+        array(p.tiles,E.N) && p.tiles.length>0 && p.tiles.every(i=>int(i,0,E.N-1)) &&
+        new Set(p.tiles).size===p.tiles.length && int(p.meals) && int(p.first,0,w.tick) &&
+        int(p.guest,0,w.next-1) && int(p.child,0,w.next-1) && !!p.guest===!!p.meals &&
+        (!p.child || p.guest>0 && p.child>p.guest));
+    }
+    if(w.favorite!==undefined)check(int(w.favorite,1,w.next-1));
     check(array(w.animals,E.MAX) && array(w.dead,E.ARCHIVE) && array(w.history,E.HISTORY) && w.history.length>0);
     const ids=new Set();
     const object=(a,alive)=>{

@@ -174,8 +174,13 @@
 }
 @container(max-width:510px){#eco-bar #eco-pop{margin-inline:auto}}
 @container(max-width:520px){#eco-dock button{min-width:12.75cqw;padding-inline:3px}}
-#eco-sprouts{background:var(--forest);padding:6px 12px;border-radius:18px;color:#ffdc75;font-size:15px;font-weight:600}
+#eco-tools #eco-sprouts{background:var(--forest);pointer-events:auto;max-width:100%;width:max-content;color:#ffdc75;box-shadow:var(--soft-shadow);text-wrap:balance}
+#eco-tools #eco-sprouts:disabled{opacity:1;pointer-events:none}
+#eco-tools #eco-sprouts:hover{background:#25604a}
+#eco-inspect #eco-remember[aria-pressed=true]{background:#ffd6cc}
+#eco-inspect #eco-memory{color:#634520;border-left:3px solid #eca94f;padding-left:9px}
 #eco-tools:has(#eco-message:not([hidden])) #eco-sprouts{display:none}
 @container(max-width:735px){
-  #eco-tools #eco-message{max-width:calc(100cqw - 114px);text-align:center}
+  #eco-tools #eco-message,#eco-tools #eco-sprouts{max-width:calc(100cqw - 114px);text-align:center}
+  #eco-tools #eco-sprouts{font-size:14px}
 }

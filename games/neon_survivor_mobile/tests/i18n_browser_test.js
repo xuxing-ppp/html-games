@@ -1,8 +1,16 @@
 "use strict";
 const {chromium,chromiumExecutable,indexURL}=require("./browser_helper");
-(async()=>{const browser=await chromium.launch({headless:true,executablePath:chromiumExecutable()});const page=await browser.newPage({viewport:{width:844,height:390}});const errs=[];page.on("pageerror",e=>errs.push(String(e)));await page.goto(indexURL);await page.waitForTimeout(300);
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:chromiumExecutable()});const page=await browser.newPage({locale:"en-US",viewport:{width:844,height:390}});const errs=[];page.on("pageerror",e=>errs.push(String(e)));await page.goto(indexURL);await page.waitForTimeout(300);
 function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
-ok(await page.locator("html").getAttribute("lang")==="en","first launch is English");
+const chinese=await browser.newPage({locale:"zh-CN",viewport:{width:844,height:390}});
+await chinese.goto(indexURL);
+ok(await chinese.locator("html").getAttribute("lang")==="zh-CN","first launch follows Chinese system language");
+ok((await chinese.innerText("#titleAbility")).includes("站定"),"quick start describes the selected character");
+await chinese.click('[data-lang=en]');
+await chinese.reload();
+ok(await chinese.locator("html").getAttribute("lang")==="en","saved choice overrides Chinese system language");
+await chinese.close();
+ok(await page.locator("html").getAttribute("lang")==="en","first launch follows English system language");
 ok((await page.locator("[data-act=start]").innerText()).includes("CUSTOM RUN"),"English title action rendered");
 ok(await page.evaluate(()=>SV.Config.WEAPONS.blade.name)==="Orbiting Blades","English config active");
 const box=await page.locator("#titleScreen .screen-card").boundingBox();

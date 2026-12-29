@@ -1,8 +1,10 @@
 """Play the full campaign offline, check progress and visual battle aiming."""
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright
 
 url = (Path(__file__).resolve().parents[1] / 'index.html').as_uri()
+out=os.getenv('MISSILE_SHOTS')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(headless=True)
     page = browser.new_page(viewport={'width': 1120, 'height': 700}, reduced_motion='reduce')
@@ -59,15 +61,35 @@ with sync_playwright() as pw:
     page.locator('#campaign').click()
     assert page.evaluate('MissileApp.game.index') == 1
     for level in range(1, 9):
+        if level==1:
+            page.click('#launch')
+            page.clock.run_for(1800)
+            assert '向下拖' in page.inner_text('#flight-hint') and '绕行' in page.inner_text('#flight-hint')
         values = page.evaluate('MissileApp.game.level.solution')
         for i, value in enumerate(values):
             page.locator('#handles input').nth(i).fill(str(value))
+        if level==6:
+            assert page.inner_text('#mission-stars')=='★★?'
+            page.click('#help')
+            phase=page.evaluate('MissileApp.game.patrol.time')
+            page.clock.run_for(700)
+            assert page.evaluate('MissileApp.game.patrol.time')==phase
+            page.click('#help-dialog [data-close]')
+            page.click('#orbit-guide')
+            assert '可穿过' in page.inner_text('#flight-hint')
         for w, h in [(844, 390), (390, 844), (1120, 700)]:
             page.set_viewport_size({'width': w, 'height': h})
             page.clock.run_for(50)
             assert page.evaluate('MissileApp.game.handles') == values
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             assert page.evaluate('document.documentElement.scrollHeight<=innerHeight')
+            if level==6 and out:
+                Path(out).mkdir(exist_ok=True)
+                page.screenshot(path=str(Path(out)/f'patrol-{w}.png'))
+        if level==6:
+            page.click('#orbit-guide')
+            page.clock.run_for(80)
+            if out: page.screenshot(path=str(Path(out)/'patrol.png'))
         for _ in range(4):
             page.locator('#launch').click()
             page.clock.run_for(4500)

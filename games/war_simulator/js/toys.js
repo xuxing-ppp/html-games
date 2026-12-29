@@ -199,7 +199,7 @@
       c.translate(10,2);c.rotate(id==='ballista'||id==='ram'?0:T[id].weapon==='bow'?-.26:-1.14);
       if(id==='pikeman')c.scale(.66,.85);
       weapon(c,T[id],team);
-    },60,56,26,36,scale).toDataURL();
+    },id==='ram'?68:60,56,26,36,scale).toDataURL();
   }
   function draw(c,u,time,motion){
     const cfg=T[u.typeId],s=set(u.typeId,u.team),r=u.radius;

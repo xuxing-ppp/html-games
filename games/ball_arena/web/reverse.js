@@ -30,7 +30,17 @@ function mode(name){
  $('reverse-run').textContent=phase==='done'?'重播对比':'播放对比';
 }
 function status(sim){
- return sim.done?({left:'红方胜',right:'蓝方胜',draw:'平局'})[sim.winner]:(sim.session.steps/60).toFixed(1)+' 秒';
+ const time=(sim.session.steps/60).toFixed(1)+' 秒';
+ return sim.done?({left:'红方胜',right:'蓝方胜',draw:'平局'})[sim.winner]+' · '+time:time;
+}
+function comparison(){
+ const hp=(sim,i)=>Math.ceil(sim.engine.teamHpScore(sim.engine.game.teams[i]).hp);
+ const change=i=>hp(left,i)+' → '+hp(right,i)+' HP';
+ const delta=right.session.steps-left.session.steps;
+ const time=delta?(delta<0?'快 ':'慢 ')+(Math.abs(delta)/60).toFixed(2)+' 秒':'用时相同';
+ const result=left.winner!==right.winner?'胜负改变':'胜负未变';
+ return result+' · '+time+' · 弹墙反弹 '+right.mechanisms.workshop.hits+' 次 · 不计分\n'+
+  '红方 '+change(0)+'　　 蓝方 '+change(1);
 }
 function render(){
  left.view();right.view();
@@ -82,8 +92,7 @@ function frame(t){
   render();
   if(left.done&&right.done){
    mode('done');
-   const outcome=left.winner!==right.winner?'结局改变了！':'胜负未变。';
-   message(outcome+' 弹墙生效 '+right.mechanisms.workshop.hits+' 次，原有比分不变。');
+   message(comparison());
    return;
   }
   const wall=right.mechanisms.workshop.stroke;

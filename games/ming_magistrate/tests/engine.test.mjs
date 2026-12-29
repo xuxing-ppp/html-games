@@ -72,3 +72,21 @@ test('v1.1 content is retained until explicit restart and v1.2 state continues',
  globalThis.localStorage={getItem:()=>raw,setItem:(k,v)=>raw=v};
  try{assert(M.readSave().replaceRequired);assert.equal(JSON.parse(raw).contentRevision,'mystery-expanded');assert.equal(M.writeSave(M.initial()),'');assert.equal(M.readSave().saved.contentRevision,'mystery-expanded.2');}finally{globalThis.localStorage=local;}
 });
+
+test('the two wharf enquiries differ at the hearing but supply the same papers',()=>{
+ for(const inquiry of ['child','papers']){
+  let g=reload(act(M.initial(),{type:'advance',inquiry}));
+  assert.equal(g.firstInquiry,inquiry);
+  assert.equal(M.sceneBeats(g)[1].text,M.firstInquiries[inquiry].arrival);
+  g=act(g,{type:'previousBeat'});
+  g=act(g,{type:'advance',inquiry:inquiry==='child'?'papers':'child'});
+  assert.equal(g.firstInquiry,inquiry);
+  g=reload(act(g,{type:'advance'}));
+  assert.equal(g.node,'yamen');
+  assert.equal(M.sceneBeats(g)[0].text,M.firstInquiries[inquiry].yamen);
+  for(let i=0;i<5;i++)g=act(g,{type:'advance'});
+  assert.equal(g.node,'tutorial-compare');
+  assert.deepEqual(Object.keys(g.documents),['t_notice','t_receipt']);
+  assert.equal(reload(solve(g)).phase,'result');
+ }
+});

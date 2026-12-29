@@ -4,7 +4,7 @@
   const state=W.Game.state,keys=new Set();
   let unit=null,picking=false,lens=null,hover=null,aim=null,stick=null,fire=null,attack=false,skill=false;
   const touch=window.matchMedia?.('(pointer: coarse)');
-  const pickHint=()=>touch?.matches?'按住放大，滑至士兵松手 · 战场已定格':'点选任意存活士兵 · 战场已定格';
+  const pickHint=()=>touch?.matches?'红蓝都能选 · 按住放大，滑至士兵松手':'红蓝都能选 · 战场已定格，点选一名士兵';
   let lastAngle=0,lastRange=0,hitTimer=0,focusScale=1;
   const pan={KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
   const live=()=>state.phase==='battle'&&!state.winner&&!W.Review.current;
@@ -60,6 +60,7 @@
     if(unit)release();
     W.Interaction.deselect();
     reset();picking=false;unit=target;unit.manual=true;unit.navigation=null;unit.angularVel=0;
+    state.lastPilotTeam=unit.team;
     if(W.Lab.time<1&&unit.abilityCd<=1)unit.abilityCd=0;
     lastAngle=unit.desiredAngle;lastRange=T[unit.typeId].range;
     state.input.panMode=false;$('btnPan').classList.remove('active');

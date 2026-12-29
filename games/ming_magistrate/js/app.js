@@ -23,6 +23,7 @@
   const game=currentGame();if(!game)return;snapshot();const previousError=state.error,next=M.reduce(game,action);if(next===game)return;
   const moved=next.node!==game.node||next.phase!==game.phase||next.explorationFocus!==game.explorationFocus;
   if(['place','pair','order'].includes(action.type)){
+   if(action.type==='pair'&&game.feedback?.kind==='wrong')state.ui.lastComparison=game.feedback.text;
    state.ui.guidesDone.add(M.puzzles[M.currentNode(game).puzzle]?.kind);
    M.sound.play({place:'slip',pair:'select',order:'sort'}[action.type]);
   }
@@ -31,11 +32,15 @@
    if(next.feedback?.kind==='wrong')M.sound.play('retry');
   }
   if(state.replay)state.replay=next;else{state.game=next;state.saved=next;state.error=M.writeSave(next);}
-  if(moved){state.ui.selectedItem=null;state.ui.pages=[];}
+  if(moved){state.ui.selectedItem=null;state.ui.lastComparison=null;state.ui.pages=[];}
   const surfaceChanged=!['hint','note','editNote','removeNote'].includes(action.type)||previousError!==state.error;
   gameDirty=gameDirty||surfaceChanged;
   if(redraw){
+   const offset=action.type==='pair'?gameRoot?.querySelector('.puzzle-reading')?.scrollTop:null;
    render({game:!state.ui.pages.length&&surfaceChanged,motion:moved||['advance','previousBeat'].includes(action.type)});
+   // The two columns are the same height before and after a selection.
+   // Keep the next row at the exact same pointer position, even mid-correction.
+   if(offset!=null)gameRoot.querySelector('.puzzle-reading').scrollTop=offset;
    if(action.type==='submitPuzzle'&&next.feedback?.kind==='wrong')requestAnimationFrame(()=>{const feedback=gameRoot?.querySelector('.puzzle-feedback');feedback?.focus({preventScroll:true});feedback?.scrollIntoView({block:'nearest'});});
   }
  }

@@ -59,3 +59,19 @@ test('invalid checkpoints cannot inject a stage, score, target set or unsafe tra
   const orbit=Orbit.create(4);
   assert.equal(Voyage.restore(orbit,{...Voyage.checkpoint(orbit),broken:[true]}),false);
 });
+
+test('An old checkpoint still opens and a repelled patrol stays down on return',()=>{
+  const g=Orbit.create(6);
+  const old=Voyage.checkpoint(g);
+  delete old.patrolTime;delete old.repelled;
+  assert.equal(Voyage.restore(g,old),true);
+  assert.equal(Voyage.restore(g,{...old,patrolTime:Infinity,repelled:false}),false);
+  g.handles=g.level.solution;
+  Orbit.advance(g,1.35);Orbit.plan(g);Orbit.launch(g);Orbit.tick(g,10,()=>{});
+  const h=Orbit.create(6);
+  assert.equal(Voyage.restore(h,Voyage.checkpoint(g)),true);
+  assert.equal(h.patrol.down,true);
+  assert.equal(h.patrol.time,g.patrol.time);
+  Orbit.launch(h);Orbit.tick(h,10,()=>{});
+  assert.equal(h.score,3);
+});

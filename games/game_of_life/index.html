@@ -86,7 +86,8 @@
     <div class="reading">
       <p>点空地播种，再点一次收回。种满后点新位置，可移动最后一颗。让叶子长到所有花苞上，不必同时开花。花下有叶子才算活着。红刺要避开。</p>
       <p>看一个格子周围的八格。刚好有三片叶子，空格就发芽。已有的叶子要挨着两三片才能留下。小绿点预告新芽。</p>
-      <p>点「下一代」慢慢看，拖动进度条回看。点关名换关。「自由生长」带走此刻的叶子，已有苗床时点「带入苗床」作图章。点「河湾」移栽，或直接点草地上的动物。</p>
+      <p>点「下一代」慢慢看，拖动进度条回看。失败后点「看原因」，红圈标出要看的格子，绿圈标出它的邻叶。点「看思路」回到开头，再点「看落点」才会标出种子的位置。</p>
+      <p>点关名换关。「自由生长」带走此刻的叶子，已有苗床时点「带入苗床」作图章。点「河湾」移栽，或直接点草地上的动物。</p>
       <p>方向键移动，回车播种。空格播放或暂停，N 下一代，R 重摆。</p>
     </div>
     <button class="primary" data-dismiss>回到花圃</button>
@@ -117,7 +118,7 @@
       </div>
     </div>
     <div id="eco-tools">
-      <div id="eco-sprouts" hidden></div>
+      <button id="eco-sprouts" hidden></button>
       <div id="eco-message" role="status" hidden></div>
       <div id="eco-picker" hidden></div>
       <div id="eco-dock">
@@ -154,6 +155,8 @@
         </div>
         <div class="eco-line"><span id="eco-age"></span><span id="eco-food"></span></div>
         <progress id="eco-energy" max="100" aria-label="剩余能量"></progress>
+        <p id="eco-memory" hidden></p>
+        <button id="eco-remember">记住它</button>
         <h3>遗传特征</h3>
         <div id="eco-genes"></div>
         <h3 id="eco-generation"></h3>
@@ -189,6 +192,7 @@
     <div id="eco-notes">
       <h3>移栽与采样</h3>
       <p>选「移栽」，点草地放下刚才的叶子。每两秒按经典规则长一代，最多十二代。再次移栽，上一簇会留作普通草。石坡和湖泊不长草，兔子也会吃掉新芽。</p>
+      <p>黄圈标出有胃口的野兔。叶子走过的草地留下金点，点第一位食客的名字就能去看它。手记里点「记住它」，会用粉圈标记这只动物，下次回来还找得到它。</p>
       <p>「取样到苗床」把一小片草地变成能继续演化的图案，只取草量过半的格子。</p>
       <h3>河湾观察手册</h3>
       <p>点一只兔子或狐狸，查看它的家族、毛色和生活习性。点上方的数量看种群变化。拖动平移，滚轮或双指缩放，空格暂停。</p>

@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   let home=true,choice='siege',hasSession=false,sessionMode='campaign',savedSettings=null;
   const modes={
-    siege:['modeSiege','王城攻防','附身上阵'],
+    siege:['modeSiege','王城攻防','开始观战'],
     campaign:['modeCampaign','征途闯关','进入征途'],
     sandbox:['modeSandbox','自由沙盘','创建沙盘'],
     experiment:['modeExperiment','战役实验','查看布阵']
@@ -13,7 +13,7 @@
     for(const [key,[id]]of Object.entries(modes))$(id).setAttribute('aria-pressed',String(key===mode));
     $('homeSiege').hidden=$('siegeBrief').hidden=mode!=='siege';
     $('campaignGoal').hidden=$('homeCampaign').hidden=mode!=='campaign';
-    $('homeScenario').hidden=mode!=='experiment';
+    $('btnWatchScenario').hidden=$('homeScenario').hidden=mode!=='experiment';
     $('homeRules').hidden=$('homeMap').hidden=mode==='campaign'||mode==='siege';
     $('btnEnter').textContent=modes[mode][2]+' →';
     if(mode==='campaign')W.Campaign.preview();
@@ -24,9 +24,15 @@
         ember:['守住主堡 120 秒，或歼灭红军',touch?'在右侧按住瞄准桥头，点技能召唤陨星。':'瞄准桥头，按住左键攻击，按 E 召唤陨星。','附身守城'],
         setup:['红军攻城，蓝军坚守 120 秒','双方已布阵。可调整兵力，开战后点「附身」亲自上阵。','进入布阵']
       };
-      const [goal,tip,action]=roles[$('siegeRole').value]||roles.dawn;
-      $('siegeGoal').textContent=goal;$('siegeTip').textContent=tip;
-      $('btnEnter').textContent=action+' →';
+      const role=roles[$('siegeRole').value];
+      if(role){
+        $('siegeGoal').textContent=role[0];$('siegeTip').textContent=role[1];
+        $('btnEnter').textContent=role[2]+' →';
+      }else{
+        $('siegeGoal').innerHTML='<span>破城车强攻</span> 对阵 <span>女巫守城</span>';
+        $('siegeTip').textContent='红军要在 120 秒内攻破蓝军主堡。';
+        $('btnEnter').textContent='开始观战 ▶';
+      }
     }
     const occupied=hasSession&&W.Game.state.units.length>0;
     $('launchHint').hidden=!occupied;
@@ -85,6 +91,7 @@
   function init(){
     for(const [mode,[id]]of Object.entries(modes))$(id).onclick=()=>select(mode);
     $('siegeRole').onchange=()=>select('siege');
+    $('btnWatchScenario').onclick=()=>{enter();W.Game.startBattle();W.UI.updatePhaseUI();W.Lab.hud(true);};
     $('levelSelect').onchange=W.Campaign.preview;
     $('btnEnter').onclick=enter;$('btnResume').onclick=()=>resume();$('btnHome').onclick=open;open();
   }

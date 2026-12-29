@@ -383,6 +383,21 @@
           ctx.restore();
         }
       }
+      if(state.special==="bulwark") {
+        const mods=SV.Entities.mods(state), ch=SV.Config.CHARACTERS.bulwark;
+        const still=Math.hypot(p.vx,p.vy)<p.speed*mods.speedMul*.25;
+        if(still){
+          const ready=U.clamp(1-(p.bulwarkCd||0)/(ch.mechanics.interval*mods.cdMul),0,1);
+          ctx.strokeStyle=ch.color;
+          for(let side=0;side<2;side++){
+            const start=Math.PI*side-.86;
+            ctx.lineWidth=4;ctx.globalAlpha=.38;
+            ctx.beginPath();ctx.arc(p.x,p.y,p.r+12,start,start+1.72);ctx.stroke();
+            ctx.lineWidth=3;ctx.globalAlpha=.98;
+            ctx.beginPath();ctx.arc(p.x,p.y,p.r+12,start,start+1.72*ready);ctx.stroke();
+          }
+        }
+      }
       if(state.special==="spark"||state.special==="mirror") {
         const ch=SV.Config.CHARACTERS[state.charId], m=ch.mechanics;
         const shield=state.special==="mirror";

@@ -3,11 +3,23 @@
 <body><main id="app">
 <header class="masthead"><button id="home-back" hidden>‹ 主界面</button><h1>小球<span>擂台</span></h1><div class="header-actions"><span id="version" data-game-version="ball_arena"></span><button id="help" aria-label="玩法帮助与致谢">?</button><button id="sound" aria-pressed="true">声音开</button></div></header>
 <section id="home" class="home-screen" aria-label="主界面">
- <button id="home-duel" class="home-art">
+ <button id="home-duel" class="home-art" aria-labelledby="home-demo-label home-play">
   <span class="home-arena"><canvas id="home-arena" width="640" height="640" aria-hidden="true"></canvas></span>
-  <span class="home-ticket"><span id="home-demo-label"></span><strong id="home-play">立即开战 ▶</strong><strong id="home-continue-free" hidden>继续当前对战 ▶</strong></span>
  </button>
- <div class="home-menu"><h2>小球<br><span>擂台</span></h2><p class="home-description">点擂台看这两球自动交手，或自己选人。</p><div class="home-buttons"><button id="home-free">自由选人 <span>↗</span></button><button id="home-studio">创造模式 <span>✦</span></button><button id="home-club">俱乐部联赛 <span>⚑</span></button><button id="home-tournament">锦标赛 <span>♜</span></button><button id="home-continue-tournament" hidden>继续锦标赛</button></div></div>
+ <div class="home-menu">
+  <h2>小球<span>擂台</span></h2>
+  <div id="home-demo-label"></div>
+  <div class="home-ticket">
+   <button id="home-play" class="primary">开始观战 ▶</button>
+   <button id="home-continue-free" class="primary" hidden>继续当前对战 ▶</button>
+   <button id="home-shuffle">换一组 ↻</button>
+  </div>
+  <div class="home-buttons">
+   <button id="home-free">自由选人 <span>↗</span></button><button id="home-studio">创造模式 <span>✦</span></button>
+   <button id="home-club">俱乐部联赛 <span>⚑</span></button><button id="home-tournament">锦标赛 <span>♜</span></button>
+   <button id="home-continue-tournament" hidden>继续锦标赛</button>
+  </div>
+ </div>
 </section>
 <section id="studio" class="studio" aria-label="创造模式" hidden>
  <header class="forge-top">
@@ -126,7 +138,7 @@
 <dialog id="help-dialog"><div class="dialog-head"><h2>怎么玩</h2><button data-close aria-label="关闭帮助">×</button></div><div class="dialog-body help-copy">
  <details data-screen="selection">
   <summary>自由对战 · 换人和开战</summary>
-  <p>点首页擂台可直接开战，胜者可继续迎战新球。想换人，点「自由选人」，先点红方或蓝方的阵容位置，再点下方角色。普通球的「技能」页还可以用自创球挑战它。</p>
+  <p>点首页擂台可直接观战，点「换一组」从普通球中随机抽取对手。单挑胜者可以继续守擂，也可以让自创球来挑战它。想自己配对，点「自由选人」，先点红方或蓝方的位置，再点下方角色。</p>
   <p>团战同时上场，车轮战按顺序接力并保留胜者生命。自由混战各自为战。Boss 挑战中红方为 Boss，蓝方为挑战者，运动固定为直线。</p>
   <p>随机对阵默认只抽普通球。开启特殊角色后可抽到杂鱼、精英和规格外，联赛和锦标赛抽签不受影响。收藏、设置和最近阵容保存在本机。</p>
  </details>
@@ -163,7 +175,16 @@
 <dialog id="tournament-reset-dialog"><div class="dialog-head"><h2>重新抽签？</h2><button data-close aria-label="取消重新抽签">×</button></div><div class="dialog-body"><p>本届赛程和比赛结果将被清除，返回开赛设置。自由对战的阵容和收藏会保留。</p></div><div class="dialog-actions"><button data-close>保留赛程</button><button id="tournament-reset-confirm" class="primary">重新设置</button></div></dialog>
 <dialog id="tournament-match-detail"><div class="dialog-head"><h2 id="tournament-detail-title">比赛详情</h2><button data-close aria-label="关闭比赛详情">×</button></div><div id="tournament-detail-body" class="dialog-body"></div><div class="dialog-actions"><button id="tournament-detail-watch" class="primary">观看比赛</button></div></dialog>
 <dialog id="skills-dialog"><div class="dialog-head"><h2>角色技能</h2><button data-close aria-label="关闭角色技能">×</button></div><div id="skills-body" class="dialog-body skills-body"></div><div class="dialog-actions"><button data-close class="primary">关闭</button></div></dialog>
-<dialog id="result"><div class="result-emblem" aria-hidden="true">★</div><h2 id="result-title"></h2><p id="result-subtitle"></p><div id="result-score"></div><button id="next-round" class="primary">下一局</button><button id="defend" class="primary" hidden></button><button id="reverse-result" class="reverse-button" hidden>逆转一笔 · 改写最后 5 秒</button><div class="result-actions"><button id="replay-result">原种子重放</button><button id="rematch">换种子再战</button><button id="edit-result">调整阵容</button></div></dialog>
+<dialog id="result">
+ <div class="result-emblem" aria-hidden="true">★</div><h2 id="result-title"></h2><p id="result-subtitle"></p>
+ <div id="result-score"></div>
+ <button id="next-round" class="primary">下一局</button><button id="defend" class="primary" hidden></button>
+ <div class="result-extras">
+  <button id="challenge-champion" hidden>用自创球挑战擂主</button>
+  <button id="reverse-result" class="reverse-button" hidden>逆转一笔 · 改写最后 5 秒</button>
+ </div>
+ <div class="result-actions"><button id="replay-result">原种子重放</button><button id="rematch">换种子再战</button><button id="edit-result">调整阵容</button></div>
+</dialog>
 <script defer src="src/core/ball-registry.js"></script>
 <script defer src="src/core/effects.js"></script>
 <script defer src="src/core/knockback.js"></script>

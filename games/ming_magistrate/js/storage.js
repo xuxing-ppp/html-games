@@ -5,6 +5,7 @@
  function parseState(g){
   const fail=()=>{throw Error('当前进度无法继续，请重新开始游戏。');};
   if(!object(g)||g.version!==3||g.contentRevision!=='mystery-expanded.2'||g.ruleset!=='scene-mystery'||!M.sceneById[g.node]||g.chapter!==M.sceneById[g.node].chapter||!['node','result','ending'].includes(g.phase)||!ints(g.beat,0,30))fail();
+  if(g.firstInquiry!==undefined&&!Object.hasOwn(M.firstInquiries,g.firstInquiry))fail();
   for(const k of ['documents','facts','puzzleWork','hints','answers','choices','read','map'])if(!object(g[k]))fail();
   for(const k of ['solved','life','trial','outcomes','completed','history','seenNodes','people','terms','knownPlaces','visitedPlaces','explored','notes'])if(!Array.isArray(g[k]))fail();
   const max=M.sceneById[g.node].index;if(!unique(g.seenNodes)||g.seenNodes.length!==max+1||g.seenNodes.some((id,i)=>id!==M.sceneNodes[i].id)||g.seenNodes.some(id=>!M.sceneById[id]||M.sceneById[id].index>max)||!g.seenNodes.includes(g.node))fail();

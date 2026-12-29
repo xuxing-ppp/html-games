@@ -21,6 +21,17 @@ with sync_playwright() as p:
     page.locator('#menuHelpBtn').click();assert page.locator('#drivingGuide').is_visible()
     page.keyboard.press('Escape');assert page.locator('#drivingGuide').is_hidden()
     assert page.locator('#menuHelpBtn').evaluate('(e)=>e===document.activeElement')
+    for w,h in SIZES:
+        page.set_viewport_size({'width':w,'height':h})
+        fit(page,'#menu')
+        assert page.locator('#startBtn').is_visible() and page.locator('#setupOpen').is_visible()
+        assert not page.locator('.event-grid').is_visible()
+    page.locator('#setupOpen').click()
+    page.locator('[data-event=time]').click()
+    page.locator('#setupClose').click()
+    assert page.locator('#launchLabel').inner_text()=='单圈计时'
+    page.locator('#setupOpen').click()
+    page.set_viewport_size({'width':1280,'height':720})
     for mode in ['2p','1p']:
         page.locator(f'[data-mode="{mode}"]').click()
         for event in ['time','drift','race']:

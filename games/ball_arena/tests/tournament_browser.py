@@ -26,13 +26,19 @@ try:
   for prefix in ['/', '/Games/']:
    context=browser.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce');page=context.new_page();errors=[];missing=[]
    page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:missing.append(r.url) if r.status>=400 else None)
-   page.goto(BASE+prefix+'games/ball_arena/',wait_until='networkidle');assert page.locator('#home').is_visible();assert page.locator('#version').inner_text()=='v1.2.2';assert page.locator('.hall-link').count()==0
+   page.goto(BASE+prefix+'games/ball_arena/',wait_until='networkidle');assert page.locator('#home').is_visible();assert page.locator('#version').inner_text()=='v1.3.0';assert page.locator('.hall-link').count()==0
    for w,h in SIZES:
     page.set_viewport_size({'width':w,'height':h});fit(page,['#home-duel','.home-arena','.home-ticket','#home-play','#home-studio','#home-club','#home-free','#home-tournament','#version','#help','#sound']);assert page.evaluate("(()=>{const e=document.querySelector('.home-arena');return Math.abs(e.clientWidth-e.clientHeight)<2})()");snap(page,f'home-{prefix.strip("/") or "root"}-{w}x{h}')
    # Start the featured duel, restore the exact paused session, then keep its winner.
    page.set_viewport_size({'width':844,'height':390})
    before=page.evaluate('JSON.stringify(ArenaApp.state)')
    pair=page.evaluate("Object.values(document.querySelector('#home-arena').dataset)")
+   assert page.locator('#home-demo-label small').count()==2
+   if prefix!='/':
+    page.click('#home-shuffle')
+    previous=pair
+    pair=page.evaluate("Object.values(document.querySelector('#home-arena').dataset)")
+    assert sorted(previous)!=sorted(pair)
    page.click('#home-duel');page.click('#pause')
    # Match the starters only. Some fighters add summons to game.balls at spawn.
    assert page.evaluate('ArenaApp.engine.game.teams.map(team=>team.balls[0].id)')==pair
@@ -44,12 +50,32 @@ try:
    settle(page,1)
    for w,h in [(844,390),(390,844)]:
     page.set_viewport_size({'width':w,'height':h});fit(page,['#defend','#edit-result','#reverse-result','#rematch']);snap(page,'duel-end-'+str(w))
+   page.click('#challenge-champion')
+   page.wait_for_function("ArenaStudio.trial?.sim.session.steps>3")
+   assert page.input_value('#forge-opponent')==pair[1]
+   page.click('#home-back')
+   assert page.is_visible('#result') and page.evaluate('ArenaApp.seed')==seed
    page.click('#defend');page.click('#pause')
    newpair=page.evaluate('ArenaApp.engine.game.teams.map(team=>team.balls[0].id)')
    assert newpair[1]==pair[1] and newpair[0] not in pair
    page.click('#back')
    assert page.evaluate('JSON.stringify(ArenaApp.state)')==before
    page.click('#home-back')
+   if prefix=='/':
+    # Play to the actual finish as well. Resizing should preserve the selected pair.
+    pair=page.evaluate("Object.values(document.querySelector('#home-arena').dataset)")
+    for i in range(17):
+     page.set_viewport_size({'width':390+66*i,'height':844-28*i})
+     fit(page,['#home-duel','.home-arena','#home-demo-label','#home-play','#home-shuffle','#home-free','#home-studio','#home-club','#home-tournament'])
+    assert page.evaluate("Object.values(document.querySelector('#home-arena').dataset)")==pair
+    page.click('#home-play')
+    page.evaluate('ArenaApp.advanceSteps(14400)')
+    assert page.is_visible('#result') and page.inner_text('#result-subtitle')
+    for w,h in SIZES:
+     page.set_viewport_size({'width':w,'height':h})
+     fit(page,['#result-subtitle','#defend','#challenge-champion','#edit-result','#reverse-result','#rematch'])
+     snap(page,f'featured-end-{w}')
+    page.click('#edit-result');page.click('#home-back')
    page.click('#home-tournament');assert page.locator('[data-tournament-size]').count()==6
    assert page.locator('#random-setting').is_hidden();page.select_option('#physics','bounce');assert page.evaluate('ArenaApp.state.physics')=='bounce'
    page.click('[data-tournament-size="64"]');page.click('[data-team-size="3"]');assert page.locator('[data-tournament-size="64"]').is_enabled();assert page.locator('[data-tournament-size="128"]').is_disabled();assert page.locator('#tournament-play').is_enabled();assert '67 队' in page.locator('#tournament-capacity').inner_text()

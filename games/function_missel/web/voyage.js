@@ -8,10 +8,10 @@
     '守门者挡住了去路，集齐三颗星才能击破它。',
     '穿过日冕之门。两个控制点能让导弹连续转弯。',
     '矿石堵死了航道。先炸开缺口，再发一枚导弹。',
-    '曙光号正在冲出风暴，击破风眼中的守门者。',
-    '进入内环。用三个控制点从陨石之间穿过去。',
-    '彗星扫过航道，绕开碎石或先把它们炸碎。',
-    '星环之主守着裂隙入口，击破它的三重护盾。',
+    '风眼有巡逻机！避开它，或先集两星让曙光号反击。',
+    '进入内环。拖动三个青点，带曙光号绕开巡逻机。',
+    '彗星切断了航线。清开碎石，等巡逻机飞远。',
+    '曙光号准备好掩护了。集齐三星打开裂隙入口。',
     '星环已突破。换上分裂弹，清除所有金色靶机。',
     '曙光号被困在矿井口。钻地弹可以连续穿透陨石。',
     '敌人躲在镜面背后。借反弹改变导弹方向。',
@@ -41,7 +41,10 @@
     const data={stage:number(g),attempts:g.attempts,handles:g.handles.slice()};
     if(g.rift) Object.assign(data,{phase:g.phase,ammo:g.ammo,forms:g.forms.slice(),timing:g.timing,
       remaining:g.items.map(o=>o.id)});
-    else data.broken=g.rocks.map(o=>!!o.broken);
+    else {
+      data.broken=g.rocks.map(o=>!!o.broken);
+      if(g.patrol) Object.assign(data,{patrolTime:g.patrol.time,repelled:g.patrol.down});
+    }
     return data;
   }
   function restore(g,data) {
@@ -61,6 +64,11 @@
       Object.assign(g,{phase:data.phase,ammo:data.ammo,timing:data.timing,forms:data.forms.slice(),items:left});
     } else {
       if(!list(data.broken,g.rocks.length,b=>typeof b==='boolean')) return false;
+      if(g.patrol && data.patrolTime!==undefined) {
+        if(!Number.isFinite(data.patrolTime)||data.patrolTime<0||data.patrolTime>=g.patrol.period||
+          typeof data.repelled!=='boolean'||(data.repelled&&!data.attempts))return false;
+        g.patrol.time=data.patrolTime;g.patrol.down=data.repelled;
+      }
       g.rocks.forEach((rock,i)=>rock.broken=data.broken[i]);
     }
     g.handles=data.handles.slice();

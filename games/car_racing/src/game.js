@@ -9,7 +9,7 @@ import { SND } from './audio.js';
 import { createGhost } from './features/ghost.js';
 import { createClub } from './features/club.js';
 import { sampleRoute, roadPoint, roadQuaternion, projectRoute, wrap } from './world/course.js';
-import { resetDriver, stepDriver, PHYSICS_STEP, bendAt, driftTier, DRIFT_STAGES } from './world/driving.js';
+import { resetDriver, stepDriver, PHYSICS_STEP, bendAt, driftTier, DRIFT_STAGES, setFeedback } from './world/driving.js';
 
 
 /* ============================================================
@@ -187,6 +187,11 @@ addEventListener('keydown', e => {
   }
   if ((state==='racing'||state==='countdown') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (state==='menu' && e.code==='Enter' && e.target===document.body && !menuEl.inert) {
+    e.preventDefault();
+    $('startBtn').click();
+    return;
+  }
   keys[e.code] = true;
   if (e.code === 'Escape') {
     togglePause();
@@ -226,36 +231,45 @@ function readPlayerInput(k) {
   k.driftKey = down(...c.drift);
 }
 
+// Distinct racing lines and item timing, with the same vehicle limits.
+const drivingStyles=[
+  {line:.65,drift:Infinity,shortcut:false,trick:true,saveBoost:true},
+  {line:2.6,drift:.32,shortcut:false,trick:false,saveBoost:false},
+  {line:1.5,drift:.48,shortcut:true,trick:true,saveBoost:false}
+];
 function updateAI(k,dt) {
   const D=DIFF[SETTINGS.diff],route=world.course.routes[k.routeId],f=sampleRoute(route,k.roadS);
   const turn=THREE.MathUtils.clamp(bendAt(route,f)*k.speed/CFG.turnRate,-1,1);
   const index=karts.indexOf(k);
+  const style=drivingStyles[index%drivingStyles.length];
   const startLane=index%2?3.45:-3.45;
   const blend=Math.min(1,raceTime/4);
-  let target=startLane*(1-blend)+(k.aiOffset+turn*1.4)*blend;
+  let target=startLane*(1-blend)+(k.aiOffset+turn*style.line)*blend;
   const branch=world.course.routes.shortcut;
   if(branch && k.routeId==='main' && branch.entry-k.roadS>0 && branch.entry-k.roadS<95 &&
-     D.maxMul>=.98 && index%3!==0) target=branch.side*4.6;
+     D.maxMul>=.98 && style.shortcut) target=branch.side*4.6;
   const obstacle=traffic.ahead(k,world.course,66);
   if(obstacle&&Math.abs(target-obstacle.lane)<4)target=obstacle.lane>0?-4.65:4.65;
   k.steerTarget=THREE.MathUtils.clamp((k.lateral-target)*.35 - k.yaw - turn*.57,-1,1);
   k.throttle=1;k.brakeI=0;
-  k.driftKey=D.maxMul>.9 && index%3!==0 && Math.abs(turn)>.42 && k.motion==='grounded';
-  if(k.motion==='airborne')k.driftKey=k.airTime>.1&&k.airTime<.2&&index%3!==1;
+  k.driftKey=D.maxMul>.9 && Math.abs(turn)>style.drift && k.motion==='grounded';
+  if(k.motion==='airborne')k.driftKey=k.airTime>.1&&k.airTime<.2&&style.trick;
   k._maxMul=D.maxMul*k.bravery*(1-Math.abs(turn)*.14);k._accelMul=D.accelMul;
   k.useItemCooldown-=dt;
-  if(k.item&&k.useItemCooldown<=0){useItem(k);k.useItemCooldown=3.6/(D.agg*k.itemAgg);}
+  const saveBoost=style.saveBoost&&k.item==='mushroom'&&(Math.abs(turn)>.24||k.boostTimer>.2);
+  if(k.item&&!saveBoost&&k.useItemCooldown<=0&&k.motion==='grounded'){useItem(k);k.useItemCooldown=3.6/(D.agg*k.itemAgg);}
 }
 function updateKart(k,dt) {
   if(!k.mesh.visible)return;
   if(state==='racing'&&!k.finished){
     if(isHuman(k))readPlayerInput(k);else updateAI(k,dt);
     k.bump=Math.max(0,k.bump-dt);
-    const beforeBoost=k.boostTimer, beforeTier=driftTier(k.driftCharge), beforeRail=k.railTimer;
+    const beforeTricks=k.trickCount, beforeBoost=k.boostTimer, beforeTier=driftTier(k.driftCharge), beforeRail=k.railTimer;
     stepDriver(k,world.course,{steer:k.steerTarget,throttle:k.throttle,brake:k.brakeI,drift:k.driftKey},dt,{CFG,car:k.spec,maxMul:k._maxMul,accelMul:k._accelMul});
     if (isHuman(k)) {
       if (beforeTier<driftTier(k.driftCharge)) SND.tone([550,740,990][beforeTier],.14,{type:'triangle'});
       if (!beforeRail && k.railTimer>0) SND.bump();
+      if (k.trickCount>beforeTricks) SND.tone(1180,.18,{type:'triangle'});
     }
     if(k.completedLap){
       k.completedLap=false;const lapTime=raceTime+dt-k.lapStartTime;k.lapTimes.push(lapTime);k.bestLap=Math.min(k.bestLap,lapTime);k.lapStartTime=raceTime+dt;
@@ -343,7 +357,7 @@ function slipstream(dt) {
     k.draft=Math.max(0,k.draft+dt*(behind?1:-2.5));
     if(k.draft>=.7) {
       k.boostTimer=Math.max(1.15,k.boostTimer);k.draft=0;k.draftCooldown=3.5;
-      k.feedback='尾流超车';k.feedbackTimer=1.15;SND.boost();
+      setFeedback(k,'尾流超车');SND.boost();
     }
   }
 }
@@ -377,6 +391,14 @@ function updateCamera(cam,k,dt){
   const ahead=sampleRoute(route,k.roadS+(far?23:16));
   const up=frame.up.clone().lerp(behind.up,.28).normalize();
   _camPos.copy(k.pos).addScaledVector(frame.forward,-dist).addScaledVector(up,far?8.6:5.7);
+  // Lift each chase view over the splitter before the roads diverge. Blend
+  // back to its usual height after the merge, including reverse traversal.
+  const fork=world.course.routes.shortcut;
+  if(fork){
+    const outside=route.closed?Math.max(0,fork.entry-k.roadS,k.roadS-fork.exit):0;
+    const lift=1-THREE.MathUtils.smoothstep(outside,0,55);
+    _camPos.addScaledVector(up,lift*2.1);
+  }
   const lean=reducedMotion()?0:k.slide*3.6+k.bump*1.4*Math.sin(k.bump*34);
   _camPos.addScaledVector(frame.right,k.yaw*2.1+lean);
   if(!route.magnet && k.motion==='grounded')_camPos.y=Math.max(_camPos.y,behind.pos.y+3);
@@ -405,7 +427,7 @@ function nextTurn(k) {
   if(k.speed<3||k.motion!=='grounded'||k.finished)return null;
   const route=world.course.routes[k.routeId];
   if(!route.closed)return null;
-  const lookAhead=Math.max(12,Math.min(66,k.speed*1.2));
+  const lookAhead=Math.max(12,Math.min(108,k.speed*1.65));
   for(let offset=0;offset<=lookAhead;offset+=12){
     const bend=bendAt(route,offset?sampleRoute(route,k.roadS+offset):k.frame,22);
     if(Math.abs(bend)>.011)return {left:bend>0,near:offset<=Math.max(12,k.speed*.42)};
@@ -414,14 +436,19 @@ function nextTurn(k) {
 }
 function navigatorHint(k,turn) {
   if(k.finished)return '已冲线';
-  if(k.motion==='airborne')return k.trick?'翻转！':'空中翻转';
+  const fork=world.course.routes.shortcut;
+  const distance=fork?fork.entry-k.roadS:Infinity;
+  const forkHint=fork&&(fork.side>0?'◀ 左侧捷径':'右侧捷径 ▶');
+  if(k.motion==='airborne'){
+    if(k.trick&&distance>0&&distance<140)return forkHint;
+    return k.trick?'翻转！':'空中翻转';
+  }
   if(k.motion==='rescue')return '救援中';
   const route=world.course.routes[k.routeId];
-  if(!route.closed)return '捷径';
-  const upcoming=route.jumps.find(j=>j.s>k.roadS && j.s-k.roadS<75);
+  if(!route.closed)return route.length-k.roadS<48?'前方汇入主路':'捷径';
+  const upcoming=route.jumps.find(j=>j.s>k.roadS && j.s-k.roadS<Math.max(75,k.speed*1.6));
   if(upcoming)return '跳台　'+Math.ceil(upcoming.s-k.roadS)+' m';
-  const fork=world.course.routes.shortcut;
-  if(fork && fork.entry>k.roadS && fork.entry-k.roadS<90) return fork.side>0?'◀　左侧捷径':'右侧捷径　▶';
+  if(distance>0&&distance<Math.max(100,k.speed*2))return forkHint+' '+Math.ceil(distance)+' m';
   const obj=traffic.ahead(k,world.course,87);
   if(obj)return obj.truck?(obj.lane>0?'左侧慢车　▶':'◀　右侧慢车'):'注意移动路障';
   if(turn)return turn.left?(turn.near?'❮❮　左弯':'❮　前方左弯'):(turn.near?'右弯　❯❯':'前方右弯　❯');
@@ -435,7 +462,8 @@ function driverHint(k,idx,turn,tier,draft){
   if(k.stunTimer>0)return '被击中';
   if(k.motion==='rescue')return '等待救援';
   if(k.motion==='airborne')return k.trick?'对准赛道落地':k.driftHeld?'松开再按 '+shift:'点按 '+shift;
-  if(k.railTimer>0)return '驶离护栏';
+  if(k.railTimer>0)return (k.lateral>0?(letters?'D':'→'):(letters?'A':'←'))+' 回正 −'+k.impactLoss+' km/h';
+  if(k.bump>0)return k.feedbackTimer>0&&k.feedback.startsWith('碰到')?k.feedback:'碰撞 · 稳住方向';
   if(k.drifting){
     const combo=GAME.event==='drift'?' ×'+k.combo:'';
     if(tier)return '松 Shift 喷射 · '+tier+' 档'+combo;
@@ -445,7 +473,11 @@ function driverHint(k,idx,turn,tier,draft){
     if(k.speed<=CFG.driftMinSpeed)return '先提速至 '+Math.ceil(CFG.driftMinSpeed*3.6);
     return '同时按 '+(direction==='转向'?(letters?'A 或 D':'← 或 →'):direction);
   }
-  if(k.feedbackTimer>0)return k.feedback;
+  if(k.feedbackTimer>0){
+    if(GAME.event==='drift'&&k.landingPoints)
+      return k.feedback.split(' · ')[0]+' +'+k.landingPoints+' 分';
+    return k.feedback;
+  }
   if(draft)return '尾流蓄力';
   if(k.boostTimer>0)return '喷射加速';
   if(k.speed<=CFG.driftMinSpeed)return (letters?'W':'↑')+' 加速';
@@ -476,7 +508,7 @@ function updatePlayerHUD(k,idx) {
   const driver=$('driver'+idx);
   const draft=k.draft>.02 && !k.drifting;
   const value=k.drifting?k.driftCharge/DRIFT_STAGES.at(-1):draft?k.draft/.7:k.boostTimer/1.6;
-  const hue=k.drifting?['#ffc640','#52efff','#ff8b42','#ffa1ff'][tier]:draft?'#ffdb4b':'#6ef9ff';
+  const hue=k.railTimer>0||k.stunTimer>0||k.bump>0?'#ff966c':k.drifting?['#ffc640','#52efff','#ff8b42','#ffa1ff'][tier]:draft?'#ffdb4b':'#6ef9ff';
   driver.style.setProperty('--charge',hue);
   driver.style.setProperty('--rev',Math.min(1,Math.abs(k.speed)/82)*265+'deg');
   driver.classList.toggle('nitro',k.boostTimer>0&&!reducedMotion());
@@ -529,6 +561,7 @@ function resetKarts(){
 }
 
 function startGame() {
+  clearTimeout(toastTimer);toastEl.classList.remove('show');
   cam1.clearViewOffset();
   SND.init();
   CFG.LAPS = GAME.event==='time'||GAME.event==='cup'?1:SETTINGS.laps;
@@ -627,7 +660,7 @@ function syncSettingsUI() {
   $('volMasterVal').textContent = $('volMaster').value;
   $('volMusicVal').textContent = $('volMusic').value;
   $('volSfxVal').textContent = $('volSfx').value;
-  $('muteToggle').classList.toggle('on', SETTINGS.muted);
+  syncMuteToggle();
   $('motionToggle').checked=SETTINGS.reduceMotion;
   $('lapsGroup').closest('.settingRow').hidden=GAME.event==='drift';
   $('diffGroup').closest('.settingRow').hidden=!racing();
@@ -646,7 +679,10 @@ function syncSettingsUI() {
   });
   document.querySelectorAll('#qualGroup .pill').forEach(p => p.classList.toggle('on', p.dataset.qual === SETTINGS.qual));
 }
-function syncMuteToggle() { $('muteToggle').classList.toggle('on', SETTINGS.muted); }
+function syncMuteToggle() {
+  $('muteToggle').classList.toggle('on', SETTINGS.muted);
+  $('muteToggle').setAttribute('aria-pressed',String(SETTINGS.muted));
+}
 
 $('startBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', restart);

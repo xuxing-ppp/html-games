@@ -33,6 +33,18 @@ def controls_fit(page):
 def desktop(page, out):
     page.goto(URL, wait_until='networkidle')
     page.set_default_timeout(5000)
+    assert page.input_value('#siegeRole')=='watch'
+    page.click('#btnEnter')
+    page.wait_for_function("W.Siege.active&&!W.Pilot.unit&&W.Lab.time>.2")
+    page.screenshot(path=out / 'siege-watch.png')
+    page.evaluate('for(let i=0;i<7300&&!W.Game.state.winner;i++)W.Game.step(1/60)')
+    assert '你' not in page.inner_text('#bannerTitle')
+    assert '激战' in page.inner_text('#balanceText')
+    assert page.inner_text('#btnRematch')=='再看一局'
+    page.screenshot(path=out / 'siege-watch-end.png')
+    page.click('#btnRematch')
+    page.wait_for_function("W.Siege.active&&!W.Pilot.unit&&W.Lab.time>.1")
+    page.click('#btnHome')
     page.click('#modeSiege')
     page.select_option('#siegeRole', 'setup')
     assert page.inner_text('#btnEnter').startswith('进入布阵')
@@ -108,19 +120,26 @@ def desktop(page, out):
     assert page.evaluate("W.Review.current.siege.hp.every((v,i)=>v===W.Siege.walls[i].max)")
     page.click('#btnCloseReview')
     controls_fit(page)
-    assert '再攻' in page.inner_text('#btnRematch')
-    assert '换边守城' in page.inner_text('#btnChangeSide')
+    assert page.inner_text('#btnRematch')=='红军再攻'
+    assert page.inner_text('#btnChangeSide')=='蓝军守城'
     page.click('#btnRematch')
     assert page.evaluate("W.Siege.active&&!W.Game.state.winner&&W.Pilot.unit.typeId==='dawn'")
+    page.keyboard.press('q')
+    assert '红蓝' in page.inner_text('#pickText')
+    page.mouse.click(*point(page, 'ember'))
+    page.keyboard.press('Escape')
     page.evaluate("W.Siege.damage(W.Siege.walls.find(b=>b.kind==='keep'),1000);W.Game.step(1/60)")
+    assert '你输了' in page.inner_text('#bannerTitle') and '最后附身蓝军' in page.inner_text('#bannerSub')
+    assert page.inner_text('#btnRematch')=='红军再攻' and page.inner_text('#btnChangeSide')=='蓝军守城'
+    page.screenshot(path=out / 'siege-switch-end.png')
     page.click('#btnChangeSide')
     assert page.evaluate("W.Pilot.unit.typeId==='ember'&&W.Pilot.unit.team==='blue'")
     assert page.input_value('#siegeRole')=='ember'
     # The regular scenarios also support direct control and release.
     page.click('#btnHome')
     page.click('#modeExperiment')
-    page.click('#btnEnter')
-    page.click('#btnStart')
+    page.click('#btnWatchScenario')
+    page.wait_for_function("!W.Pilot.unit&&W.Lab.time>.1")
     page.click('#btnPossess')
     page.mouse.click(*point(page, 'lancer'))
     assert page.evaluate("W.Pilot.unit.typeId==='lancer'&&!W.Siege.active")

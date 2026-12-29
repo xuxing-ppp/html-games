@@ -43,7 +43,9 @@ with sync_playwright() as p:
     click('preview')
     click('frame-next')
     click('preview')
+    journey = page.evaluate('JSON.stringify(state)')
     before = page.evaluate('localStorage.getItem(SAVE)')
+    assert page.evaluate('JSON.parse(localStorage.getItem(SAVE)).rematch.turn===1')
     click('menu')
     click('home')
     click('dream')
@@ -95,7 +97,8 @@ with sync_playwright() as p:
     click('home')
     page.reload(wait_until='networkidle')
     click('continue')
-    assert page.evaluate('JSON.stringify(state)')==before
+    assert page.evaluate('JSON.stringify(state)')==journey
+    assert page.evaluate('localStorage.getItem(SAVE)')==before
 
     # A victory opens the same instructor dialog at the reward and on the map.
     page.evaluate('''()=>{

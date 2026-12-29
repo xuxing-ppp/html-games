@@ -297,6 +297,51 @@
     }
     ark(p.x,p.y,unit*2.4,t);
   }
+  // The two lights under the ark charge on this flight only. On interception
+  // the ark spends that energy and the next missile has a clear crossing.
+  function escort(game,t,fx,hit) {
+    const p=game.patrol;
+    const dock=screen({x:-20,y:game.level.start>0?-6:6});
+    ark(dock.x,dock.y,unit*1.65,t);
+    for(let i=0;i<2;i++) {
+      circle(dock.x+(i-.5)*unit,dock.y+unit*1.34,unit*.34,
+        game.shot?.stars>i?'#ffe15f':ink,'#ffe79d',1.5);
+    }
+    if(p.down) {
+      const burst=fx.find(f=>f.type==='repel');
+      if(burst) {
+        const end=screen(burst);
+        c.save();c.globalAlpha=1-burst.age/650;
+        c.beginPath();c.moveTo(dock.x+unit,dock.y);c.lineTo(end.x,end.y);
+        paint(null,'#00e3fd77',unit*.72);paint(null,'#c4ffff',unit*.19);
+        shine(end.x,end.y,unit*1.8,'#ccfbff');c.restore();
+      }
+      return;
+    }
+    const a=screen({x:p.x,y:p.center-p.span}), b=screen({x:p.x,y:p.center+p.span});
+    c.setLineDash([3,6]);
+    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);paint(null,'#d791f7',2);
+    c.setLineDash([]);
+    for(const pt of [a,b])circle(pt.x,pt.y,3,'#e6abff');
+    const now=Orbit.position(p), drone=screen(now);
+    const r=p.radius*unit;
+    at(drone.x,drone.y,r,0,()=>{
+      circle(0,0,1,'#af4adc4d','#ebadff',.07);
+      path('M-.26 -.4 L-.93 -.68 -.8 .34 -.34 .58 H.34 L.8 .34 .93 -.68 .26 -.4Z','#ba6cf4',ink,.08);
+      path('M-.33 -.48 L0 -.85 .33 -.48 .33 .41 0 .68 -.33 .41Z','#7240b9',ink,.08);
+      circle(0,0,.39,ink);circle(0,0,.24,'#ff91ca');circle(-.07,-.08,.09,cream);
+      if(!reduce.matches)at(0,-1.32*now.direction,1,now.direction>0?0:Math.PI,
+        ()=>path('M-.27 .1 L0 -.13 .27 .1',null,'#fbdbff',.11));
+    });
+    const crossing=game.plan.crossing;
+    if(!game.shot&&game.guide&&crossing.length) {
+      const arrival=hit||crossing[Math.floor(crossing.length/2)];
+      const ghost=screen(Orbit.position(p,arrival.distance));
+      c.setLineDash([4,4]);
+      circle(ghost.x,ghost.y,r,hit?'#ff727050':'#47ffe861',hit?'#ffaba0':'#92ffec',2);
+      c.setLineDash([]);
+    }
+  }
   function draw(game,t,fx) {
     init();if (!w||!h) return;
     const {level,plan,shot}=game;
@@ -329,15 +374,19 @@
       if (shot && plan.pickups.slice(0,shot.stars).some(p=>p.star===star)) continue;
       if (game.result==='win' && plan.collected.has(star)) continue;
       const p=screen(star);
-      const lit=plan.collected.has(star);
+      const lit=(game.guide?plan.collected:plan.forecast).has(star);
       gem(p.x,p.y,Math.max(9,s*(lit?1.08:1)),lit);
       if (lit) shine(p.x+s*.79,p.y-s*.96,s*.32,cream);
     }
     if (game.result!=='win') {
+      const hit=!shot && game.guide && Orbit.intercept(game);
+      if(game.patrol) escort(game,t,fx,hit);
       const need=level.required-(shot?shot.stars:plan.collected.size);
-      const shield=need>0||!!plan.blocked;
+      const shield=need>0||!!plan.blocked||(!shot&&!!plan.crossing.length);
       enemy(target.x,target.y,s*(level.boss?2.6:2),level.boss,t,shield);
-      if(!shot&&!plan.blocked) {
+      if(!shot&&game.guide&&plan.crossing.length) {
+        callout(hit?'稍等':'可穿过',target.x,target.y+(level.end>=0?1:-1)*(3.7*s+19),hit?'#ffadc0':'#84ffe0');
+      } else if(!shot&&!plan.blocked&&!plan.crossing.length) {
         const below=level.end>=0, dir=below?1:-1;
         callout(shield?'差 '+need+' 星':'能破盾',target.x,target.y+dir*((level.boss?3.7:2.9)*s+19),shield?'#ffadc0':'#84ffe0');
       }
@@ -366,7 +415,12 @@
         at(p.x,p.y,r/10,0,()=>path('M-4 -2 L0 -6 4 -2 M-4 2 L0 6 4 2',null,ink,2.2));
         if (game.handles.length>1) {
           c.fillStyle=cream;c.font='bold 13px Menlo,monospace';c.textAlign='center';
-          c.fillText(i+1,p.x+r+10,p.y+4);
+          const labelX=p.x+r+10;
+          const occupied=game.stars.some(star=>{
+            const q=screen(star);
+            return Math.hypot(q.x-labelX,q.y-p.y)<Math.max(9,s*1.08)+9;
+          });
+          c.fillText(i+1,occupied?p.x-r-10:labelX,p.y+4);
         }
       });
     }

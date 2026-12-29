@@ -102,12 +102,14 @@ function planOpening(){
   if(!g.squad.includes('knight')||state.circle.called.includes('knight')||!state.energy)return;
   const canStrike=s=>G.targets(s,'soul:knight').some(q=>F.prospects(s,'knight',q).length);
   opening.direct=canStrike(state);
-  if(opening.direct||!state.freeMove)return;
+  if(opening.direct)return 'summon';
+  if(!state.freeMove)return;
   for(const q of G.targets(state,'beaconMove')){
     const next=G.act(state,'beaconMove',q.x,q.y).state;
     if(next.hero.hp===state.hero.hp&&canStrike(next)&&G.forecast(next,false).loss<=getForecast().loss)
       opening.lamps.add(q.y*state.width+q.x);
   }
+  if(opening.lamps.size)return 'move-lamp';
 }
 function firstMove(){
   if(!opening)return '';

@@ -49,9 +49,12 @@
     if(W.Campaign)W.Campaign.result(winner);
     if(W.Siege?.active){
       W.Siege.report();
-      $('bannerTitle').textContent=winner==='red'?'王城陷落 · 红军胜':'守城成功 · 蓝军胜';
+      const played=s.lastPilotTeam;
+      const result=winner==='red'?'红军攻城获胜':'蓝军守城获胜';
+      $('bannerTitle').textContent=result+(played?' · '+(played===winner?'你赢了':'你输了'):'');
       const reason=winner==='red'?'主堡被摧毁':red?'守住主堡 120 秒':'攻城部队全灭';
-      $('bannerSub').textContent=reason+' · '+time+' · '+W.Siege.objective();
+      const side=played?'最后附身'+(played==='red'?'红军':'蓝军')+' · ':'';
+      $('bannerSub').textContent=side+reason+' · '+time+' · '+W.Siege.objective();
     }
     W.Review?.finish(elapsed,scores);W.Sound?.finish(winner);
     ($('btnNextLevel').hidden?$('btnRematch'):$('btnNextLevel')).focus?.({preventScroll:true});
@@ -71,7 +74,7 @@
   function caption(s,ready){
     if(s.winner||W.Review?.current)return '';
     if(s.input.panMode)return '拖动平移，再点「移动镜头」退出';
-    if(s.phase==='battle')return '点「附身」，再选一名士兵亲自操作';
+    if(s.phase==='battle')return W.Siege?.active?W.Siege.caption():'点士兵查看战况 · 可随时附身红蓝双方';
     if(s.input.inspect)return '点士兵查看，按住拖动调整站位';
     if(s.input.erase)return '点士兵删除，点兵种继续布阵';
     if(W.Campaign?.active)return '你指挥红军，可调整左侧阵容';

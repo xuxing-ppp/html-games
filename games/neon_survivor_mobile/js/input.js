@@ -34,6 +34,8 @@
       window.addEventListener("keydown", function (e) {
         if (e.repeat) return;
         const k = e.key.toLowerCase();
+        if (e.target.matches?.('input[type="range"]') && k !== "escape") return;
+        if (e.target.id === "lvGuide" && (k === "arrowup" || k === "arrowdown")) return;
         // Enter and Space already activate focused buttons. Don't also start a run.
         if (e.target.closest?.("button,input") && (k === "enter" || k === " ")) return;
         self._keys[k] = true;

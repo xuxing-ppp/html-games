@@ -4,6 +4,28 @@ const E=require('../web/eco-world.js'), saves=require('../web/eco-save.js');
 const run=(w,n)=>{for(let i=0;i<n;i++) E.step(w);};
 const copy=w=>saves.read(JSON.stringify(w));
 
+test('A planted pattern remembers the ground it visited, its first grazer and their next kit',()=>{
+  const w=E.create();
+  E.plant(w,[[-1,0],[0,0],[1,0]],26,16,'初醒');
+  run(w,E.FPS*2);
+  assert.equal(w.plot.tiles.length,5);
+  assert.equal(w.plot.guest,0);
+  run(w,E.DAY);
+  assert.ok(!w.patch);
+  assert.ok(w.plot.meals>0 && w.plot.guest);
+  w.favorite=w.plot.guest;
+  const resumed=copy(w);
+  run(w,E.DAY*2);run(resumed,E.DAY*2);
+  assert.deepEqual(w,resumed);
+  const kit=[...w.animals,...w.dead].find(a=>a.id===w.plot.child);
+  assert.ok(kit && [kit.parent,kit.mate].includes(w.favorite));
+  assert.throws(()=>copy({...w,plot:{...w.plot,tiles:[E.N]}}));
+  assert.throws(()=>copy({...w,favorite:w.next+1}));
+  E.plant(w,[[0,0]],26,16);
+  assert.equal(w.plot.guest,0);
+  assert.ok(w.favorite);
+});
+
 test('Full ecosystem survives a long run with a bounded family archive and population curves',()=>{
   const w=E.create();
   let variant=false;
