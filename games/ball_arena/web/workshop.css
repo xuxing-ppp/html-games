@@ -1,0 +1,254 @@
+/* The home menu keeps the running duel visible even when both resume links exist. */
+.home-menu{max-width:460px}
+.home-buttons{display:grid;grid-template-columns:1fr 1fr}
+.home-buttons>button{gap:12px;font-size:17px}
+.home-buttons>button[id^=home-continue]{grid-column:1/-1}
+.home-buttons>button span{color:#ecc576}
+#home-studio span{color:#281e18}
+@media(max-width:600px){
+ .home-menu{display:block}
+ .home-menu h2 br{display:none}
+ .home-menu h2{font-size:38px;display:inline}
+ .home-description{margin-top:6px}
+ .home-buttons{margin-top:10px}
+ .home-buttons>button{padding:9px;min-height:40px;font-size:14px}
+}
+@media(max-height:620px) and (min-width:601px){
+ .home-menu h2 br{display:none}
+ .home-buttons>button{font-size:14px;padding:8px 10px}
+}
+.studio,#club{width:min(100%,1210px);min-height:0;flex:1;align-self:center;display:flex;flex-direction:column}
+.forge-top,.forge-bottom,.forge-mode,.forge-name,.forge-row,.forge-budget,.forge-name label,.forge-bottom label{display:flex;align-items:center;gap:12px;min-width:0}
+.forge-top,.forge-bottom{padding:clamp(10px,1.8vh,20px) 0;flex-shrink:0}
+.forge-top h2{font-weight:850;font-size:clamp(21px,2vw,32px)}
+.forge-mode{gap:0;margin-right:auto;border:1px solid var(--line);border-radius:7px}
+.forge-mode button{padding:8px 19px;border-color:transparent;background:transparent}
+.forge-mode [aria-pressed=true]{background:#473a28;color:#ffe39e}
+#forge-save{color:#ffe3a2;border-color:#725937}
+.forge-work{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(390px,1fr);min-height:0;flex:1;gap:clamp(16px,3vw,50px);align-items:center}
+#forge-stage{container-type:size;align-self:stretch;display:grid;place-items:center;min-height:0;background:#0c151f;border:1px solid #334552;position:relative;overflow:hidden;border-radius:12px}
+#forge-stage::after{content:'';position:absolute;inset:9px;border:1px solid #91dbfb33;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 94%,100% 94%,100% 6%,0 6%)}
+#forge-canvas{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;touch-action:none}
+.studio:not([data-mode=orb]) #forge-canvas{outline:2px solid #9f8359;outline-offset:-2px}
+[data-mode=field] #forge-canvas{cursor:crosshair}
+.forge-badge,.forge-caption{position:absolute;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 5px #000}
+.forge-badge{top:4%;font-size:clamp(19px,5.3cqh,36px);letter-spacing:.15em;font-weight:850}
+.forge-caption{bottom:4%;color:#daeadf;font-size:clamp(12px,2.7cqh,17px)}
+#forge-tools{min-width:0;min-height:0;max-height:100%;display:flex;flex-direction:column}
+#assemble,#blueprint,#trial-tools{display:flex;flex-direction:column;gap:clamp(12px,2.4vh,26px);min-height:0}
+.forge-name label,.forge-bottom label{color:#a6a69f;flex:1;white-space:nowrap}
+.forge-name input,.forge-name select,.forge-bottom select,.forge-bottom input{flex:1;min-width:0;width:95px;color:var(--ink)}
+.forge-name input{font-size:18px;font-weight:700}
+.forge-budget{color:var(--muted)}
+.forge-budget>div{flex:1;height:9px;background:#333841;border-radius:5px;overflow:hidden}
+.forge-budget i{display:block;height:100%;background:repeating-linear-gradient(90deg,#6ae0c8 0,#6ae0c8 calc(10% - 3px),transparent calc(10% - 3px),transparent 10%)}
+.forge-budget output{color:#8feccc;font-weight:bold}
+.over .forge-budget i{background:#fb826d}.over .forge-budget output,.over #forge-tip{color:#ff937b}
+#part-tabs{display:flex;border-bottom:1px solid var(--line)}
+#part-tabs button{flex:1;border:0;background:none;border-radius:0;color:var(--muted);padding:10px 2px;font-weight:700;font-size:16px}
+#part-tabs button[aria-pressed=true]{color:#ffce77;box-shadow:inset 0 -3px var(--amber)}
+#part-picks,#field-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#part-picks.shells,#field-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+#part-picks button,#field-tools button{display:grid;align-items:center;justify-content:start;align-content:center;grid-template-columns:auto 1fr;gap:0 12px;min-width:0;height:clamp(66px,10.5vh,115px);padding:7px 11px;text-align:left;color:var(--ink);background:linear-gradient(135deg,#2b3038,#21242a);position:relative}
+#part-picks canvas,#field-tools canvas{grid-row:1/3;width:clamp(38px,4.7vw,66px);height:auto}
+#part-picks b{font-size:clamp(14px,1.35vw,19px);align-self:end}
+#part-picks small{color:var(--muted);font-weight:500;align-self:start}
+#part-picks.shells b{align-self:center;font-size:15px}
+#part-picks.shells button,#field-tools button{gap:4px;padding:5px;text-align:center}
+#part-picks.shells canvas,#field-tools canvas{grid-row:auto;width:clamp(32px,3.8vw,56px)}
+#part-picks button[aria-pressed=true],#field-tools button[aria-pressed=true]{background:linear-gradient(135deg,#473b2b,#302c26);color:#ffdc94;border-color:var(--amber)}
+#part-picks button[aria-pressed=true]::after,#field-tools button[aria-pressed=true]::after{content:'';position:absolute;right:5px;top:5px;background:var(--amber);width:6px;height:6px;border-radius:50%}
+#forge-tip,#field-tip,#trial-tip{color:#c2c3bf;font-size:15px;line-height:1.65;min-height:3.3em}
+#forge-colors{display:flex;justify-content:space-between;gap:5px;align-items:center}
+#forge-colors button,#forge-colors input{background:var(--paint);border:0;border-radius:50%;padding:0;width:clamp(23px,2.7vw,36px);height:auto;aspect-ratio:1}
+#forge-colors [aria-pressed=true]{outline:2px solid #fff;outline-offset:3px}
+#forge-stats{display:grid;gap:12px}
+#forge-stats label{display:grid;align-items:center;grid-template-columns:40px 1fr 50px;gap:8px}
+#forge-stats input{width:100%;accent-color:var(--amber);margin:0;padding:8px 0}
+#forge-stats output{text-align:right;font-size:17px;font-weight:700}
+.forge-row output,#trial-clock{margin-left:auto;color:var(--muted)}
+.forge-bottom{border-top:1px solid var(--line);margin-top:clamp(8px,2vh,22px)}
+.forge-bottom label{flex:none}
+.forge-bottom select{width:min(20vw,230px)}
+#forge-seed{width:128px}
+#forge-play{margin-left:auto;padding:11px 30px;font-size:18px;min-width:210px}
+#trial-result{font-size:24px}
+#trial-hp{display:grid;gap:8px}
+#trial-hp>div:not(.hp-track){display:flex;justify-content:space-between}
+#trial-hp .hp-track{margin:0 0 12px;height:8px}
+#trial-hp .hp-track:last-child .hp-fill{background:var(--blue)}
+.reverse-button{background:#193936;border-color:#4dbfa2;color:#9bf6d4;font-weight:750;padding:11px}
+#forge-gallery{margin:12px 0;color:var(--muted)}
+#forge-gallery>div,#forge-samples{display:flex;gap:10px;margin:5px 0}
+#forge-gallery [data-project]{flex:1;display:flex;align-items:center;gap:7px;min-width:0;white-space:normal;text-align:left;color:var(--ink)}
+#forge-gallery small{margin-left:auto;color:var(--muted)}
+[data-project] canvas{width:45px;flex-shrink:0}
+#forge-samples button{flex:1;min-width:0;display:grid;justify-items:center;padding:7px}
+@media(max-width:920px){
+ .forge-work{grid-template-columns:minmax(0,1fr) minmax(322px,1fr)}
+ .forge-top,.forge-bottom,.forge-name,.forge-row,.forge-name label,.forge-bottom label{gap:7px}
+ #forge-tip,#field-tip,#trial-tip{font-size:13px}
+ #forge-play{min-width:0;padding:9px 16px;font-size:15px}
+}
+@media(max-width:660px){
+ .forge-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:12px}
+ .forge-top h2{display:none}
+ .forge-top button,.forge-bottom button,.studio button,.forge-name input,.forge-name select,.forge-bottom select,.forge-bottom input{padding:6px 8px;font-size:13px}
+ #forge-colors button,#forge-colors input{padding:0;width:min(7vw,28px)}
+ .forge-bottom label{display:grid;gap:1px;flex:1;min-width:0}
+ #forge-opponent,#forge-seed{width:100%}
+ #forge-play{padding:9px;font-size:14px;align-self:end}
+ #forge-seed-next{align-self:end}
+ #forge-tools{justify-content:center}
+}
+@media(max-width:660px),(max-height:709px){
+ #assemble,#blueprint,#trial-tools{gap:9px}
+ #part-picks,#field-tools{gap:7px}
+ #part-picks button,#field-tools button{height:55px;padding:2px 8px;gap:0 7px}
+ #part-picks b,#part-picks.shells b{font-size:13px}
+ #part-tabs button{padding:5px 0;font-size:14px}
+ .forge-bottom{margin-top:7px;padding:6px 0}
+ #forge-tip,#field-tip,#trial-tip{font-size:13px;line-height:1.4;min-height:2.8em}
+ .forge-name input{font-size:14px}
+ #trial-result{font-size:19px}
+}
+@media(max-height:480px){
+ .forge-top h2{font-size:18px}
+ .forge-top,.forge-bottom{padding:4px 0}
+ .forge-top button,.forge-bottom button,.studio button,.forge-name input,.forge-name select,.forge-bottom select,.forge-bottom input{padding:4px 8px;font-size:12px}
+ .forge-bottom{margin-top:4px}
+ #forge-play{font-size:13px;padding:5px 12px}
+ #assemble,#blueprint,#trial-tools{gap:5px}
+ #part-picks button,#field-tools button{height:43px}
+ #part-tabs button{padding:3px 0;font-size:12px}
+ #part-picks canvas,#field-tools canvas{width:32px}
+ #forge-stats{gap:1px}
+ #forge-tip,#field-tip,#trial-tip{font-size:12px}
+ #forge-colors button,#forge-colors input{padding:0;width:19px}
+}
+#reverse-dialog{max-width:min(1080px,96vw);width:96vw;overflow:hidden}
+.dual-views{display:flex;gap:clamp(8px,2vw,24px);justify-content:center;padding:12px 14px}
+.dual-views figure{width:min(44vw,calc(100dvh - 260px));margin:0;min-width:0}
+.dual-views figcaption{display:flex;justify-content:space-between;align-items:center;font-weight:750;color:#ffe1ae;gap:4px;margin:0 0 7px}
+.dual-views figcaption output{font-size:13px;color:var(--muted)}
+.dual-views figure:last-child figcaption{color:#87f0d4}
+.dual-views figure>div{max-height:calc(100dvh - 240px);max-width:100%;position:relative;margin:auto;border:1px solid var(--line)}
+.dual-views figure:last-child>div{border-color:#5cd4b7}
+.dual-views canvas{position:absolute;inset:0;width:100%;height:100%}
+#reverse-ink{touch-action:none}
+[data-phase=edit] #reverse-ink{cursor:crosshair}
+#reverse-status{min-height:3em;text-align:center;color:#dad6c9;font-size:14px;padding:0 14px 9px}
+@media(max-width:600px){
+ .dual-views{flex-direction:column;align-items:center;gap:7px;padding:6px}
+ .dual-views figure{width:min(74vw,calc(50dvh - 138px))}
+ .dual-views figcaption{margin-bottom:3px}
+ #reverse-dialog .dialog-actions{padding:8px 6px;justify-content:center;gap:5px}
+ #reverse-dialog .dialog-actions button{padding:8px 6px;font-size:12px}
+ #reverse-status{font-size:12px}
+}
+@media(max-height:600px){
+ #reverse-dialog .dialog-head,#reverse-dialog .dialog-actions{padding:6px 12px}
+ #reverse-dialog .dialog-head h2{font-size:16px}
+ .dual-views{padding:5px}
+ .dual-views figure{width:min(44vw,calc(100dvh - 170px))}
+ .dual-views figure>div{max-height:calc(100dvh - 164px)}
+ #reverse-status{min-height:2em;font-size:12px;padding-bottom:4px}
+ #reverse-dialog .dialog-actions button{padding:6px 10px;font-size:12px}
+}
+#club{width:min(100%,1050px);padding-top:1.5vh}
+#club svg,#records-body svg{height:1.7em;display:inline-block;vertical-align:middle;margin-right:8px}
+.club-top{display:flex;align-items:center;gap:8px;padding:1.5vh 0}
+.club-top h2{font-size:25px}
+.club-top p,.contract p,.club-team p,.standings p{color:var(--muted)}
+#club .club-top svg{height:56px}
+#show-report,#club-go{margin-left:auto}
+#records-body h3{margin:10px 0;color:var(--amber)}
+#records-body .profile{padding:12px 0;border-top:1px solid var(--line);color:var(--muted)}
+#records-body .profile strong{color:var(--text,#faf4e5)}
+@media(max-width:500px){
+ #club .club-top svg{height:30px;margin-right:0}
+ .club-top h2{font-size:17px}
+ .club-top p{font-size:12px}
+ .club-top button{font-size:13px;padding:6px}
+}
+.draft-board{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,1fr);gap:clamp(16px,4vw,48px);flex:1;min-height:0;align-items:center}
+.pick-board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.pick-player{display:flex;align-items:center;text-align:left;gap:8px;flex:1;min-width:0;position:relative;background:linear-gradient(135deg,#323537,#20252c)}
+.pick-player[aria-pressed=true]{background:linear-gradient(135deg,#4a3b25,#312c23)}
+.pick-player[aria-pressed=true]::after{content:'✓';position:absolute;right:6px;top:3px;color:var(--amber)}
+.pick-player b{font-size:16px;white-space:normal}
+.pick-player small{color:#b7b5ae;font-size:12px;display:block;white-space:normal}
+.pick-player canvas{width:min(95%,96px)}
+.pick-board .pick-player{flex-direction:column;justify-content:center;text-align:center;min-height:clamp(116px,21vh,190px)}
+.contract,.standings,.club-team{display:flex;flex-direction:column;gap:clamp(9px,2vh,20px)}
+.contract ol{margin:0;padding-left:2em;line-height:2}
+.contract li{padding-left:10px;border-bottom:1px solid var(--line)}
+.contract label{display:flex;gap:10px;align-items:center}
+.contract select{flex:1;width:100px}
+.contract h3,.standings h3,.club-team h3{font-size:19px}
+.training{display:flex;gap:10px;align-items:center}
+.training button[data-train]{padding:8px;font-size:13px}
+.standings table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.standings td,.standings th{text-align:right;padding:13px 5px;border-bottom:1px solid var(--line)}
+.standings td:first-child,.standings th:first-child{text-align:left}
+.standings th{color:var(--muted);font-size:13px;font-weight:500}
+.standings tr.own td{color:var(--amber);font-weight:750}
+#club-go{min-width:170px;padding:11px 20px}
+#records-body p{padding:7px 0;color:#ddd9d0}
+@media(max-width:850px){
+ .draft-board{gap:18px;grid-template-columns:1.25fr 1fr}
+ .pick-board{gap:5px}
+ .pick-player{padding:4px}
+ .pick-player b{font-size:13px}
+ .pick-player small{font-size:11px}
+ .pick-player canvas{width:min(90%,74px)}
+ .contract h3,.standings h3,.club-team h3{font-size:16px}
+}
+@media(max-width:660px){
+ #club{padding:0}
+ .draft-board{grid-template-columns:1fr;align-content:center;gap:17px}
+ .pick-board .pick-player{min-height:0;height:clamp(108px,15vh,132px);gap:2px}
+ .pick-board canvas{width:68px}
+ .standings td,.standings th{padding:5px}
+ .contract ol{list-style:none;display:flex;justify-content:space-between;padding:0}
+ .contract li{padding-left:0}
+ .training canvas,.contract canvas{width:57px}
+ .contract,.standings,.club-team{gap:7px}
+ #club-go{min-width:0}
+}
+@media(max-height:590px) and (min-width:661px){
+ #club{padding:0}
+ #club .club-top svg{height:36px}
+ .club-top{padding:4px}
+ .club-top h2{font-size:18px;display:inline}
+ .club-top p{display:inline;margin-left:10px;font-size:12px}
+ .pick-board .pick-player{min-height:0;height:clamp(92px,26vh,121px);gap:2px}
+ .contract,.standings,.club-team{gap:5px;font-size:12px}
+ .pick-player canvas{width:62px}
+ .training button,.contract select,#club-go,#show-records,#show-report{font-size:12px;padding:4px 7px}
+ .contract ol{display:flex;list-style:none;gap:8px;padding:0}
+ .contract h3,.standings h3,.club-team h3{font-size:15px}
+ .standings td,.standings th{padding:5px}
+}
+#pixel-open{color:#94e7da;border-color:#41625f}
+#pixel-dialog{max-width:min(94vw,660px)}
+.pixel-layout{display:flex;justify-content:center;gap:22px;padding:20px;align-items:center}
+#pixel-art{width:min(53vw,calc(100dvh - 204px),420px);aspect-ratio:1;cursor:crosshair;touch-action:none}
+.pixel-pens{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.pixel-pens button{padding:8px;font-size:14px}
+#pixel-palette{display:grid;grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:8px}
+#pixel-palette button{border:0;padding:0;width:33px;height:33px;border-radius:50%}
+#pixel-palette [aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:600px){
+ .pixel-layout{flex-direction:column;padding:13px}
+ #pixel-art{width:min(72vw,calc(100dvh - 338px))}
+ .pixel-pens{grid-template-columns:repeat(4,1fr);gap:6px}
+ .pixel-pens button{padding:6px 3px;font-size:13px}
+ #pixel-palette{display:flex;justify-content:space-between;gap:5px;padding:5px 0}
+ #pixel-palette button{width:28px;height:28px}
+}
+@media(max-height:540px){
+ #pixel-dialog .dialog-head,#pixel-dialog .dialog-actions{padding:6px 14px}
+ .pixel-layout{padding:10px}
+ #pixel-art{width:min(43vw,calc(100dvh - 150px))}
+}

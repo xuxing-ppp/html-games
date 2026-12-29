@@ -48,3 +48,77 @@
  function writeSave(g){try{parseState(g);const raw=JSON.stringify(g);localStorage.setItem(KEY,raw);if(localStorage.getItem(KEY)!==raw)throw Error();return '';}catch{return '本次进度未能保存，请保留当前页面；关闭后可能丢失。';}}
  Object.assign(M,{KEY,parseState,parseSave:raw=>parseState(JSON.parse(raw)),readSave,writeSave});
 })();
+
+/* Only retain the choices and the current page. Reconstruct them using the
+   same rules as a live town so an impossible save never reaches a verdict. */
+(() => {
+  'use strict';
+  const M = globalThis.Ming, T = M.Town, KEY = 'jingshui.lanterns.v1';
+  function parse(g) {
+    const fail = () => { throw Error('县城进度无法继续。'); };
+    const list = (x, max) => Array.isArray(x) && x.length <= max;
+    if (g?.version !== 1 || g.ruleset !== 'river-lanterns' ||
+        !list(g.records, M.townBook.months.length) || !g.records.length) fail();
+    let town = T.initial();
+    function take(type, id) {
+      const next = T.reduce(town, {type, id, confirmed: true});
+      if (next === town) fail();
+      town = next;
+    }
+    for (const [i, r] of g.records.entries()) {
+      if (!list(r?.asked, 5) || !list(r.proof, 2) || r.proof.length !== 2 ||
+          typeof r.helped !== 'boolean') fail();
+      const book = T.chapter(town);
+      for (const id of r.asked) {
+        take('visit', id);
+        take('ask');
+        if (r.helped && book.visits[id].favor) take('aid');
+      }
+      if (T.current(town).helped !== r.helped) fail();
+      take('court');
+      for (const [line, id] of r.proof.entries()) {
+        if (id === null) continue;
+        take('speak', line);
+        take('present', id);
+        if (town.rejected) fail();
+      }
+      const last = i === g.records.length - 1;
+      if (last) take('speak', g.claim);
+      if (r.order !== null) take('rule', r.order);
+      if (!last || g.screen === 'ending') {
+        take('next');
+      } else if (g.screen === 'visit') {
+        take('visit', g.location);
+      } else if (g.screen === 'map') {
+        take('map');
+      } else if (g.rejected !== null) {
+        take('present', g.rejected);
+      }
+    }
+    if (!Number.isInteger(g.act) || g.act<0 || g.act>2) fail();
+    for (let i=0; i<g.act; i++) take('next');
+    if (town.screen !== g.screen || town.act !== g.act || town.location !== g.location ||
+        town.claim !== g.claim || town.rejected !== g.rejected) fail();
+    return town;
+  }
+  function read() {
+    let raw;
+    try {
+      raw = localStorage.getItem(KEY);
+      if (raw !== null && raw.length > 4096) throw Error();
+      return {saved: raw === null ? null : parse(JSON.parse(raw)), error: '', replace: false};
+    } catch {
+      return {saved: null, replace: raw != null, error: raw != null ?
+        '活县城进度无法读取，确认重新开始前将保留原档。' : '浏览器未开放存储，关闭页面后无法继续。'};
+    }
+  }
+  function write(g) {
+    try {
+      const raw = JSON.stringify(parse(g));
+      localStorage.setItem(KEY, raw);
+      if (localStorage.getItem(KEY) !== raw) throw Error();
+      return '';
+    } catch { return '活县城未能保存。请保留本页，关闭后可能丢失进度。'; }
+  }
+  M.townSave = {KEY, parse, read, write};
+})();

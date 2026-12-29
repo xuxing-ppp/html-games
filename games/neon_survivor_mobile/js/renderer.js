@@ -250,7 +250,7 @@
       ctx.fillStyle = grd; ctx.fillRect(-30, -30, cssW + 60, cssH + 60);
 
       // 视差星点(屏幕空间,随相机缓动)
-      for (let i = 0; i < stars.length; i++) {
+      for (let i = 0, n = state.city ? 0 : stars.length; i < n; i++) {
         const s = stars[i];
         const sx = mod(s.nx * (cssW + 40) - cam.x * s.par, cssW + 40) - 20;
         const sy = mod(s.ny * (cssH + 40) - cam.y * s.par, cssH + 40) - 20;
@@ -266,11 +266,12 @@
       this.computeView();
 
       // 网格地面(pattern 锚定世界原点,自然滚动)
-      if (gridPattern) {
+      if (!state.city && gridPattern) {
         ctx.fillStyle = gridPattern;
         ctx.fillRect(view.l, view.t, view.r - view.l, view.b - view.t);
       }
 
+      if (state.city) SV.RailArt.streets(ctx,state,view);
       // 竞技场边界
       this._drawArenaBorder(state);
 
@@ -301,7 +302,8 @@
       this._drawEShots(state);
       this._drawBeams(state);
       this._drawSwings(state);
-      this._drawPlayerCore(state);
+      if (state.city) SV.RailArt.mutation(ctx,state);
+      if(!state.city || state.city.status!=="aboard") this._drawPlayerCore(state);
 
       // 粒子 + 浮字
       SV.Effects.draw(ctx, view);
@@ -313,6 +315,7 @@
 
       // 屏外 Boss 箭头(屏幕空间,独立于上面的 restore)
       this._drawBossArrows(state);
+      if(state.city)SV.RailArt.guide(ctx,state,cam,cssW,cssH);
     },
 
     _drawArenaBorder: function (state) {

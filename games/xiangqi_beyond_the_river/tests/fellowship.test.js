@@ -1,0 +1,178 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const G=require('../game/engine'),F=G.guild,Dream=require('../game/dreams');
+
+function play(s,key,x,y){
+  const result=G.act(s,key,x,y);
+  assert.ok(result.ok,key+' '+result.reason);
+  return result.state;
+}
+function sample(school='sword'){
+  const s=G.enter(G.newRun({seed:42,school}),'1-0-1');
+  s.width=7;s.height=8;s.board=Array(56).fill('floor');s.mask=s.board.map(()=>true);
+  s.formation=null;s.skirmish=null;s.props=[];s.shrines=[];s.fieldPlan=null;s.enemies=[];
+  Object.assign(s.hero,{x:3,y:6});
+  Object.assign(s.beacon,{x:2,y:5});
+  s.river=3;s.bridges=[3];
+  s.guild.owned=Object.keys(F.TYPES);s.guild.squad=['rook','knight','cannon'];
+  s.enemies=[G.newEnemy(s,'rook',3,2)];
+  G.refresh(s,true);
+  return s;
+}
+for(const [i,d] of Dream.scenes.entries())test('残局可解 · '+d.name,()=>{
+  let s=Dream.create(i);
+  assert.equal(G.validSave(s),false);
+  assert.equal(G.act(s,'redraw',0,0).ok,false);
+  assert.equal(new Set(G.units(s).map(p=>G.coord(p.x,p.y))).size,G.units(s).length);
+  assert.ok(G.units(s).every(p=>G.tile(s,p.x,p.y)==='floor'));
+  for(const [key,code] of d.line){
+    const index=G.D.cards[key]?s.hand.findIndex(c=>c.key===key):key;
+    const {x,y}=Dream.point(code);
+    const before=G.clone(s);
+    assert.ok(G.targets(s,index).some(p=>p.x===x&&p.y===y));
+    const n=play(s,index,x,y);
+    assert.deepEqual(s,before);
+    assert.equal(n.dream.left,s.dream.left-1);
+    assert.ok(n.hero.hp>0&&n.energy>=0);
+    s=n;
+  }
+  assert.equal(s.phase,'solved');
+  assert.equal(s.enemies.length,0);
+  assert.equal(G.act(s,0,0,0).ok,false);
+});
+test('幻境错步不自动过关，不可透支步数',()=>{
+  let s=Dream.create(0);
+  s=play(s,'soul:knight',0,2);
+  s=play(s,'soul:cannon',2,6);
+  assert.equal(s.phase,'battle');assert.equal(s.dream.left,0);
+  assert.deepEqual(G.targets(s,'soul:cannon'),[]);
+});
+test('一魂一战一次，移步免费，挡住目标后的起手招，回合末散去',()=>{
+  let s=sample();
+  const e=s.enemies[0];
+  e.plan={kind:'rook',dir:[0,1],origin:{x:e.x,y:e.y},label:'直冲',strong:false,targetId:'hero',aim:{x:s.hero.x,y:s.hero.y},steps:[{type:'chargewalk',max:6,dir:[0,1],damage:5}]};
+  G.refresh(s);
+  assert.ok(G.forecast(s).loss>0);
+  const before=G.clone(s);
+  const n=play(s,'soul:rook',2,4);
+  assert.deepEqual(s,before);
+  s=play(n,'soul:rook',3,4);
+  assert.equal(s.energy,before.energy);
+  assert.equal(s.freeMove,true);
+  assert.deepEqual(G.targets(s,'soul:rook'),[]);
+  assert.equal(G.validSave(s),true);
+  const forecast=G.forecast(s);
+  assert.equal(forecast.loss,0);
+  assert.deepEqual(forecast.state,G.endTurn(s));
+  assert.ok(!F.piece(forecast.state,'rook'));
+  assert.deepEqual(G.targets(forecast.state,'soul:rook'),[]);
+});
+test('马腿、炮架、象眼、河岸、卒过河横行和士护灯',()=>{
+  let s=sample();
+  const horse=play(s,'soul:knight',2,4);
+  assert.equal(G.reason(horse,'soul:knight',3,2),'');
+  horse.board[3*7+2]='wall';
+  assert.ok(G.reason(horse,'soul:knight',3,2));
+  const cannon=play(s,'soul:cannon',3,5);
+  assert.ok(G.reason(cannon,'soul:cannon',3,2));
+  const line=play(cannon,'soul:rook',3,4);
+  assert.equal(F.plan(line,'soul:cannon',3,2).damage,10);
+  line.board[3*7+3]='wall';
+  assert.ok(G.reason(line,'soul:cannon',3,2));
+  s.guild.squad=['elephant','pawn','advisor'];
+  const elephant=play(s,'soul:elephant',2,4);
+  assert.ok(G.reason(elephant,'soul:elephant',4,2));
+  assert.equal(G.reason(elephant,'soul:elephant',0,6),'');
+  elephant.board[5*7+1]='wall';
+  assert.ok(G.reason(elephant,'soul:elephant',0,6));
+  const pawn=play(s,'soul:pawn',2,3);
+  assert.equal(G.reason(pawn,'soul:pawn',3,3),'');
+  assert.ok(G.reason(pawn,'soul:pawn',2,4));
+  const advisor=play(s,'soul:advisor',1,4);
+  assert.equal(play(advisor,'soul:advisor',2,3).hero.shield,3);
+});
+test('棋魂挡路和炮架联动有代价，不能无气攻击',()=>{
+  const s=Dream.create(0);
+  const n=play(s,'soul:knight',3,3);
+  const plan=F.plan(n,'soul:cannon',3,1);
+  assert.equal(plan.name,'马架重炮');assert.equal(plan.damage,10);
+  n.energy=0;
+  assert.ok(G.reason(n,'soul:cannon',3,1));
+  assert.ok(!G.reason(n,'soul:cannon',3,5));
+});
+test('融合精英两魂入册，战中不可换阵，战后最多选三枚',()=>{
+  const s=sample();
+  s.guild=F.fresh();
+  s.enemies=[G.newEnemy(s,'rook_cannon',4,6),G.newEnemy(s,'advisor',5,6)];
+  s.enemies[0].hp=1;s.enemies[1].hp=1;
+  s.hand=[G.J.card(s,'pierce')];
+  assert.equal(F.choose(s,'squad','knight'),s);
+  const w=play(s,0,4,6);
+  assert.equal(w.phase,'reward');
+  assert.deepEqual(w.reward.caught,['rook','cannon','advisor']);
+  assert.deepEqual(w.guild.squad,['knight','rook','cannon']);
+  assert.equal(F.choose(w,'squad','advisor'),w);
+  const n=F.choose(F.choose(w,'squad','rook'),'squad','advisor');
+  assert.deepEqual(n.guild.squad,['knight','cannon','advisor']);
+  assert.equal(G.validSave(n),true);
+});
+test('拜师、出牌蓄招、合招、护灯秘籍与和解，代价和次数可存档',()=>{
+  let s=G.newRun(42);
+  assert.equal(F.choose(s,'master','palm'),s);
+  s.completed=1;
+  s=F.choose(s,'master','palm');
+  assert.equal(F.choose(s,'master','finger'),s);
+  assert.equal(F.choose(s,'book','edge'),s);
+  const g=s.gold;
+  s=F.choose(s,'duel','peace');
+  assert.equal(s.gold,g-30);
+  assert.equal(F.choose(s,'duel','pending'),s);
+  s.guild.uses=2;
+  s=F.choose(s,'book','ward');
+  assert.equal(F.choose(s,'book','edge'),s);
+  assert.ok(G.validSave(s));
+  const arena=sample();
+  arena.guild=s.guild;
+  arena.enemies[0].y=3;
+  arena.hand=[G.J.card(arena,'guard'),G.J.card(arena,'flow')];
+  s=play(arena,0,3,6);
+  assert.deepEqual(G.targets(s,'fusion'),[]);
+  s=play(s,0,3,6);
+  s=play(s,'fusion',3,3);
+  assert.equal(s.energy,0);assert.equal(s.hero.shield,9);
+  assert.equal(s.guild.uses,3);
+  assert.equal(s.enemies[0].y,1);
+  assert.ok(G.validSave(s));
+  s.energy=1;assert.deepEqual(G.targets(s,'fusion'),[]);
+});
+test('玄鸦只加强约战的下一战，任务撤离后可以再约，击败才夺书',()=>{
+  let s=G.newRun(42);
+  s.completed=1;
+  s=F.choose(s,'master','finger');
+  const normal=G.enter(s,'1-0-1'),challenged=G.enter(F.choose(s,'duel','pending'),'1-0-1');
+  const rival=challenged.enemies.find(e=>e.rival);
+  assert.equal(rival.id,challenged.formation.eye);
+  assert.equal(rival.hp,normal.enemies.find(e=>e.id===rival.id).hp+5);
+  assert.equal(rival.shield,2);
+  assert.ok(G.validSave(challenged));
+  challenged.hand=[G.J.card(challenged,'guard')];
+  challenged.objective={kind:'escape',x:2,y:1,complete:true};
+  const missed=play(challenged,0,challenged.hero.x,challenged.hero.y);
+  assert.equal(missed.guild.duel,'missed');
+  assert.equal(F.choose(missed,'duel','pending').guild.duel,'pending');
+  rival.hp=0;
+  const won=play(challenged,0,challenged.hero.x,challenged.hero.y);
+  assert.equal(won.guild.duel,'won');
+  assert.equal(G.validSave(won),true);
+});
+test('旧旅程战斗不变，下场自动领馬；不接受伪造阵容',()=>{
+  const s=sample();
+  delete s.guild;delete s.circle;
+  assert.ok(G.validSave(s));assert.deepEqual(G.targets(s,'soul:knight'),[]);
+  G.setup(s,s.maps[0][0]);
+  assert.ok(G.validSave(s));
+  assert.deepEqual(s.guild.squad,['knight']);
+  s.guild.squad.push('knight');
+  assert.ok(!G.validSave(s));
+  s.guild.squad=['rook'];assert.ok(!G.validSave(s));
+});

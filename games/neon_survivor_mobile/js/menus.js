@@ -99,6 +99,7 @@
 
   const Menus = {
     init: function () {
+      screens.transit = document.getElementById("transitScreen");
       screens.title = document.getElementById("titleScreen");
       screens.exit = document.getElementById("exitScreen");
       screens.newgameconfirm = document.getElementById("newGameConfirmScreen");
@@ -138,6 +139,8 @@
     // ── 选角界面(10 名角色，图标列表 + 常驻详情)
     showCharSelect: function (sel) {
       charSelStage = sel.stage || charSelStage;
+      const back = document.querySelector('[data-act="toStage"]');
+      if (back) back.textContent=charSelStage==="city"?L("◀ LAST TRAIN","◀ 末班列车"):L("◀ BACK TO STAGES","◀ 返回选关");
       this.setDiffHighlight(sel.diff);
       // 图标网格:每个角色一个紧凑图标块(选中金色描边)
       const wrap = document.getElementById("charCards");
@@ -211,7 +214,8 @@
           ? dn + " " + SV.Util.fmtTime(dd.bestTime) + (dd.clears > 0 ? "(" + dd.clears + "✓)" : "")
           : dn + " —");
       }
-      html += '<div class="cd-best">' + stage.name + " ✓" + cs.clears + L(" clears · ", " 通关 · ") + dh + "</div>";
+      if(charSelStage==="city") html+='<div class="cd-best">'+L("Last train · Power two beacons and escape within six minutes.","末班列车 · 接通两座信标，在六分钟内登车。")+'</div>';
+      else html += '<div class="cd-best">' + stage.name + " ✓" + cs.clears + L(" clears · ", " 通关 · ") + dh + "</div>";
       html += "</div>";
       wrap.innerHTML = html;
       wrap.scrollTop = 0;

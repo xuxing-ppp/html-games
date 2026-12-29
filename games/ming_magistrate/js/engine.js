@@ -85,3 +85,176 @@
  }
  Object.assign(M,{initial,reduce,currentNode:node,sceneBeats:beats,puzzleWork:work,gradePuzzle:grade,puzzleSources:sources,exploreReady,lifeRoute:g=>g.life.filter(x=>x==='office').length>=3?'office':'letters',caseDate:g=>node(g).date});
 })();
+
+/* The town is a separate, bounded campaign. The monthly record is the only
+   source of truth for later visits, available proof, and the winter coda. */
+(() => {
+  'use strict';
+  const M = globalThis.Ming;
+  const blank = () => ({asked: [], helped: false, proof: [null, null], order: null});
+  function initial() {
+    return {version: 1, ruleset: 'river-lanterns', records: [blank()],
+      screen: 'map', location: null, claim: 0, rejected: null, act: 0};
+  }
+  const current = g => g.records.at(-1);
+  const month = g => g.records.length - 1;
+  function past(g, count = g.records.length) {
+    const records = g.records.slice(0, count);
+    const [april, may, june, july, august, september] = records.map(r => r.order);
+    const [light, swim, lessons, packet, herb, review] = records.map(r => r.helped);
+    const hurt = records.map(r => M.townBook.injuries[r.order]).filter(Boolean);
+    return {april, may, june, july, august, september, light, swim, lessons, packet, herb, review, hurt,
+      fed: ['open', 'borrow'].includes(april), monopoly: april === 'borrow' && june !== 'bargain',
+      flood: ['blame', 'sand'].includes(may), gate: may === 'toll' && june !== 'bargain',
+      taxLate: june === 'delay' || (june === 'report' && ['blame', 'sand'].includes(may))};
+  }
+  function chapter(g, index = month(g)) {
+    const h = past(g, index);
+    const book = M.townBook.months[index](h);
+    // A light and a night school make new, independent evidence possible.
+    if (index === 3 && h.light && h.april === 'open') {
+      book.visits.village = {
+        person: 'family', art: 'relief-doorway',
+        words: '那盏借来的大红灯，夜里挂在树上。接粮的人每来一家，林姑娘就往灯纸上添一笔。',
+        ask: '请她把灯纸揭下来', answer: '十二家，每家几斗，都写在上头。船工藏着收条，我们留着灯罩。',
+        item: {name: '北渡红灯罩', text: '四月初九县仓来米，村口红灯纸上十二户各押实收，共计三十石。'}
+      };
+      book.claims[0].also = 'village';
+    }
+    if (index === 4 && h.lessons) {
+      book.visits.village = {
+        person: 'widow', art: 'relief-doorway',
+        words: '孩子在夜课上认得“许”字。送油那会儿，偏要送货人也留个名。',
+        ask: '取出夜课的习字本', answer: '这行歪歪扭扭的是我儿子写的。底下这个，可是送油人自己签的名。',
+        item: {name: '习字本上的签收', text: '许慎行亲签，送到六壶灯油，官封完整。页边还抄着一整行“清”字。'}
+      };
+      book.claims[1].also = 'village';
+    }
+    return book;
+  }
+  const items = (g, i = month(g)) => {
+    const book = chapter(g, i);
+    return g.records[i].asked.filter(id => book.visits[id].item);
+  };
+  function objection(g) {
+    if (!g.rejected) return '';
+    const book = chapter(g), site = book.visits[g.rejected];
+    const relevant = book.claims.some(c => c.proof === g.rejected || c.also === g.rejected);
+    const reason = relevant ? '这份材料说的是另一件事。' : M.townBook.objections[month(g)][g.rejected];
+    return '「' + site.item.name + '」' + reason + ' 还可换证或再访。';
+  }
+  function blocked(g, order) {
+    const r = current(g), book = chapter(g);
+    if (!items(g).length) return '先在城里追问一件证物';
+    // The messenger is accused in the second statement. The other wrongful
+    // verdicts concern the first one, regardless of which was heard first.
+    if (order.injury && r.proof[order.id === 'scapegoat' ? 1 : 0]) return '已查明这项指控不实';
+    const missing = r.proof.findIndex((proof, i) => i < order.need && !proof);
+    if (missing >= 0) return '须先质证「' + book.claims[missing].subject + '」';
+    return '';
+  }
+  function reduce(g, {type, id, confirmed}) {
+    const r = current(g), book = chapter(g), view = g.screen;
+    const update = (record, changes = {}) =>
+      ({...g, ...changes, records: [...g.records.slice(0, -1), {...r, ...record}]});
+    const move = (screen, location = null) => ({...g, screen, location, rejected: null});
+    if (view === 'ending') {
+      if (type === 'next' && g.act < ending(g).acts.length - 1) return {...g, act: g.act + 1};
+      if (type === 'previous' && g.act > 0) return {...g, act: g.act - 1};
+      return g;
+    }
+    if (view === 'result') {
+      if (type !== 'next') return g;
+      if (g.records.length === M.townBook.months.length) return move('ending');
+      return {...initial(), records: [...g.records, blank()]};
+    }
+    const place = book.visits[g.location];
+    switch (type) {
+      case 'map': return move('map');
+      case 'visit':
+        if (typeof id === 'string' && Object.hasOwn(book.visits, id)) return move('visit', id);
+        break;
+      case 'ask':
+        if (view === 'visit' && !r.asked.includes(g.location))
+          return update({asked: [...r.asked, g.location]});
+        break;
+      case 'aid':
+        if (view === 'visit' && place.favor && r.asked.includes(g.location) && !r.helped && confirmed === true)
+          return update({helped: true});
+        break;
+      case 'court': return move('court');
+      case 'speak':
+        if (view === 'court' && (id === 0 || id === 1)) return {...g, claim: id, rejected: null};
+        break;
+      case 'present': {
+        if (view !== 'court' || r.proof[g.claim] || !items(g).includes(id)) break;
+        const c = book.claims[g.claim];
+        if (id !== c.proof && id !== c.also) return {...g, rejected: id};
+        const proof = [...r.proof];
+        proof[g.claim] = id;
+        return update({proof}, {rejected: null});
+      }
+      case 'rule': {
+        if (view !== 'court' || confirmed !== true) break;
+        const order = book.orders.find(o => o.id === id);
+        if (order && !blocked(g, order)) return update({order: id}, {screen: 'result', rejected: null});
+        break;
+      }
+    }
+    return g;
+  }
+
+  function status(g) {
+    const h = past(g);
+    return {
+      village: !h.may ? h.april ? h.fed ? '炊烟又起' : '借米度日' : '屋脊待救' :
+        h.flood ? '低田积水' : h.gate ? '禾苗齐整' : '补种秋豆',
+      dock: !h.august ? h.monopoly ? (month(g) >= 3 ? '陆家独渡' : '秋渡已许') : h.gate ? '设栅收钱' : h.light ? '灯下接渡' :
+        h.april ? '渡船复行' : '缆绳未解' :
+        ({lamps: '两岸长明', rescue:'护船值夜', watch: '各铺值夜', ban: '夜渡停航', expel: '灯火又灭'})[h.august],
+      market: !h.june ? h.gate ? '米价上涨' : '早市开张' :
+        ({bargain: '撤栅还渡', report: h.flood ? '灾田请缓' : '按亩催租', split: '铺户垫税', delay: '钱铺惜贷', seize: '织机已卖'})[h.june],
+      inn: h.packet ? '梁上藏证' : h.lessons ? '打烊夜课' : h.swim ? '棚里教水' : h.light ? '缺了一灯' : '街坊闲话',
+      store: h.herb ? '满廊药香' : !h.april ? '三十石米' :
+        h.april === 'open' ? '开仓见底' : h.monopoly ? '官米未动' : '赈米已发'
+    };
+  }
+
+  function ending(g) {
+    const h = past(g);
+    const appeal = h.september === 'appeal', promoted = h.september === 'accept';
+    const reopened = appeal && h.packet, redress = h.review && !promoted;
+    const unresolved = h.hurt.length && !redress;
+    const pending = h.july === 'defer' && !reopened;
+    const outcome = promoted ? ['伞下新官', 'mystery-governor', '任命果然下来了。赴任那天，沈砚把伞留在旧衙后门。他说新地方雨小，用不着。'] :
+      pending ? ['印匣未归', 'ending-exile', '七月旧案仍缺原据。府里收回县印，令你到府城听候再勘。沈砚租了间小屋，窗外也有一条河。'] :
+      h.september === 'resign' ? ['一舟归去', 'ending-town', '接印的后任问你，县里最难办的是什么。你指了指门外那排等着喊冤的人，把板凳让给了他。'] :
+      unresolved ? ['尚欠一纸', 'ending-town', '年关，衙门收到一封没署名的信。里头只问：“轮到我们了么？”'] :
+      reopened ? ['一河灯火', 'ending-justice', '封存的底稿与七月旧卷相合。签押房拦状一事查到顾廷章名下，他被停职。复核过后，你领回了印匣。'] :
+      appeal ? ['桥边候审', 'ending-town', '差役认了拦状。府里仍在查是谁授意。你在桥边租了一间屋，每日都能听见堂鼓。'] :
+      ['县门常开', 'ending-town', '县门前搭起了棚。下雪那天，天还没亮，你就看见棚里亮着一盏读状的小油灯。'];
+    const lines = [outcome[2]];
+    if (h.hurt.length) lines.push(h.hurt.join('、') + (redress ?
+      '的旧案逐一重查，错押和错罚撤销。卷里多了你的自劾，耽误的生计却没法一笔勾回。' : '的名字还在旧卷上。送走旧年，他们仍等着一纸更正。'));
+    if (h.july === 'defer' && reopened) lines.push('街坊封存的府批揭开了七月换状的手法。主官调回原证复查，撤了压在你名下的指控。');
+    if (h.july === 'private') lines.push('官册里那笔迟报的处分，跟着你的名字过了年。');
+    const townStart = lines.length;
+    if (h.june === 'bargain') lines.push('两处收费口撤了，河上又有小生意。隐田那一页却被陆家当成了人情，年末送礼的轿子抬了三回来。');
+    if (h.monopoly || h.gate) lines.push(h.monopoly && h.gate ? '陆家的渡牌和木栅只隔三丈。百姓过一趟河，交两遍钱。' :
+      h.gate ? '木栅护住了堤，也挡住小本生意。如今几个村子合租一条船，轮着去赶集。' : '三个月的独渡契满了。旧船回埠时，先把陆家的价牌翻过去，写上“今日不收钱”。');
+    lines.push(h.flood ? '漫过水的二十亩没收到粮。来春补种的种子，是各家一把一把匀出来的。' :
+      h.june === 'report' ? '田亩终于归回原户。吴秋娘开春翻土，再没见过那张多出二十亩的税单。' : '北渡的堤挡住了秋潮。冬日暖时，吴长生坐在堤顶晒他的刨子。');
+    lines.push((h.august === 'rescue' ? '许家赔来的药赶上了八月末那场秋寒。' : h.herb ? '八月晾的草药救了好几家人的急。' : '药船沉掉的那批药，入冬才补回来。') +
+      (h.august === 'lamps' ? '王家的小儿长高了半个头。点灯时，他已经不用踮脚。' :
+      h.august === 'rescue' ? '孩子们天天去问，明年春天，老爷子还肯来教凫水么？' :
+      h.august === 'watch' ? '轮到酒楼守灯的晚上，船客还能喝上一口热汤。' : '最后一班摆渡改在黄昏。天一黑，河上就静了。'));
+    lines.push(h.light ? '除夕，酒楼那盏旧灯送了回来。掌柜摇摇头，又托人挂回北渡。他说，还是在那里好看。' :
+      h.april === 'open' ? '除夕，船工送来一小袋新米。十二家人各抓了一把，请你也尝尝北渡的饭。' : '年三十，河面飘来一盏孩子糊的纸灯。船工收了桨，等它漂过去。');
+    return {title: outcome[0], lines, acts: [
+      {title: outcome[0], art: outcome[1], name: '年关的公文', lines:lines.slice(0,townStart)},
+      {title: '过冬的生计', art:h.flood?'winter-relief':'market', name:'街坊传来的话', lines:lines.slice(townStart,-1)},
+      {title: '除夕', art: 'river-night', name: '最后一趟渡船', lines:lines.slice(-1)}
+    ]};
+  }
+  M.Town = {initial, current, month, chapter, items, past, objection, blocked, reduce, status, ending};
+})();

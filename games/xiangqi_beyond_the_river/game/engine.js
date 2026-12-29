@@ -220,24 +220,28 @@ function setup(s,n){
  const shrine=free().filter(q=>q.x===cx-1).sort((a,b)=>Math.abs(a.y-Math.floor(s.height/2))-Math.abs(b.y-Math.floor(s.height/2)))[0];if(shrine)s.shrines=[{x:shrine.x,y:shrine.y,used:false}];
  if(s.objective){if(s.objective.kind==='escape'){s.objective.x=cx;s.objective.y=0;}if(s.objective.kind!=='cores'){const blocking=at(s,s.objective.x,s.objective.y);if(blocking){const q=free()[0];if(q){blocking.x=q.x;blocking.y=q.y;}}s.board[s.objective.y*s.width+s.objective.x]='floor';s.mask[s.objective.y*s.width+s.objective.x]=true;}}
  if(s.quest){const q={x:cx-1,y:s.height-1};if(!at(s,q.x,q.y))s.props.push({id:'escort',kind:'escort',name:'镖',...q,hp:10,maxHp:10,ttl:99,shield:0});}
- reshapeBattle(s,n);advanceOpening(s);startTurn(s);if(s.provisions.shield>0){shield(s,s.provisions.shield);s.provisions.shield=0;}s.battleBoat=s.provisions.boat>0;if(s.battleBoat)s.provisions.boat--;emit(s,'encounter',{name:form.name});
+ reshapeBattle(s,n);advanceOpening(s);guild.start(s);startTurn(s);if(s.provisions.shield>0){shield(s,s.provisions.shield);s.provisions.shield=0;}s.battleBoat=s.provisions.boat>0;if(s.battleBoat)s.provisions.boat--;emit(s,'encounter',{name:form.name});
 }
 function startTurn(s){s.turn++;s.energy=(s.chapter>=2?4:3)+(s.queuedEnergy||0);s.queuedEnergy=0;s.bodyDiscount=0;s.forceSteps={};s.freeMove=true;s.flowUsed=false;s.flags={};s.gained=0;s.hero.shield=0;s.hero.unpushable=false;s.hero.counter=0;s.collisionShield=0;s.fingerDiscount=0;s.flowFree=false;s.actionRewarded=null;
  for(const e of living(s)){e.cancelled=false;e.rooted=false;e.suppressed=false;e.watched=false;e.rewarded=false;e.breakHits=0;if(e.exposed)e.exposed--;}
  if(s.turn===1){const key=D.signatures[s.school],i=s.draw.findIndex(c=>c.key===key);if(i>=0)s.hand.push(s.draw.splice(i,1)[0]);}draw(s,(s.chapter>=3?6:5)-s.hand.length);planField(s);refresh(s,true);
 }
 function settle(s){
- const dead=s.enemies.filter(e=>e.hp<=0);s.kills+=dead.length;s.enemies=s.enemies.filter(e=>e.hp>0);s.props=s.props.filter(p=>p.hp>0);
+ const dead=s.enemies.filter(e=>e.hp<=0);guild.collect(s,dead);s.kills+=dead.length;s.enemies=s.enemies.filter(e=>e.hp>0);s.props=s.props.filter(p=>p.hp>0);
  if(s.hero.hp<=0){s.phase='defeat';return;}
  if(s.elite&&dead.some(e=>e.id===s.objectiveId)){s.energy++;if(s.formation){s.formation.active=false;s.formation.brokenTurn=s.turn;}for(const e of living(s)){e.shield=0;e.exposed=2;}emit(s,'eye-break',{energy:1});}
  const missionWon=s.objective&&(s.objective.kind==='cores'?s.objective.ids.length===2&&s.objective.ids.every(id=>!s.props.some(p=>p.id===id)):s.objective.complete);const hunted=s.skirmish==='hunt'&&s.formation?.eye===s.huntTarget&&dead.some(e=>e.id===s.huntTarget);const won=hunted|| (s.boss?!s.enemies.some(e=>e.boss):!s.enemies.length||missionWon);
- if(won&&!s.guided){s.momentum=0;if(s.tutorial){s.phase='lesson';return;}J.reward(s);if(s.trial){const t=s.trial,p=trialProgress(s),done=t.kind===0?p<=5:p>=TRIALS[t.kind].goal;s.trialPurse=s.trialPurse||{};const used=s.trialPurse[s.chapter]||0;t.paid=done?Math.max(0,Math.min(8,24-used)):0;t.complete=done;s.trialPurse[s.chapter]=used+t.paid;s.gold+=t.paid;s.reward.gold+=t.paid;if(t.paid)emit(s,'gold',{amount:t.paid});}if(s.quest){const escort=s.props.find(p=>p.kind==='escort');if(escort&&escort.hp>0){s.gold+=s.quest.reward||40;emit(s,'gold',{amount:s.quest.reward||40});}s.quest=null;}s.phase='reward';}
+ if(won&&s.dream){s.phase='solved';return;}
+ if(won&&!s.guided){s.momentum=0;if(s.tutorial){s.phase='lesson';return;}J.reward(s);guild.reward(s);if(s.trial){const t=s.trial,p=trialProgress(s),done=t.kind===0?p<=5:p>=TRIALS[t.kind].goal;s.trialPurse=s.trialPurse||{};const used=s.trialPurse[s.chapter]||0;t.paid=done?Math.max(0,Math.min(8,24-used)):0;t.complete=done;s.trialPurse[s.chapter]=used+t.paid;s.gold+=t.paid;s.reward.gold+=t.paid;if(t.paid)emit(s,'gold',{amount:t.paid});}if(s.quest){const escort=s.props.find(p=>p.kind==='escort');if(escort&&escort.hp>0){s.gold+=s.quest.reward||40;emit(s,'gold',{amount:s.quest.reward||40});}s.quest=null;}s.phase='reward';}
 }
 function actionDef(s,index){if(index==='beaconMove')return s.beacon?{key:'beaconMove',target:'beaconStep',range:2,actualCost:0}:null;if(index==='move')return {key:'move',target:'step',range:1,actualCost:0};if(index==='flowstep')return {key:'flowstep',target:'leap',range:1,actualCost:0};if(index==='ultimate')return {key:'ultimate',target:s.school==='sword'?'leap':s.school==='palm'?'lineEnemy':'enemy',range:s.school==='finger'?3:2,actualCost:0};return s.hand[index]?cardInfo(s.hand[index],s):null;}
 function movementCost(s,index,x,y){const source=index==='beaconMove'?s.beacon:s.hero;if(!source)return 0;if(index==='beaconMove')return route(s,source,2).find(q=>q.x===x&&q.y===y)?.toll||0;return crosses(s,source,{x,y})&&!bridge(s,source,{x,y})?1:0;}
 function attackable(s,x,y){const u=at(s,x,y);return u&&!allied(u)?u:null;}
 function reason(s,index,x,y){
- if(s.phase!=='battle')return '当前不在对局中';if(Object.hasOwn(LAMP_ARTS,index)){if(s.tutorial&&!s.lessonLamp)return '试剑中不使用灯诀';if(!s.beacon)return '需要命灯';if(s.lampUsed)return '本战已用过灯诀';if(s.momentum<2)return '灯诀需要两势';if(index==='lampDraw'&&(s.hand.length>=10||!s.draw.length&&!s.discard.length))return '没有可抽取的牌或手牌已满';return '';}if(!inside(s,x,y))return '请选择交点';const d=actionDef(s,index);if(!d)return '没有这张牌';const h=index==='beaconMove'?s.beacon:s.hero,p={x,y},u=at(s,x,y),distance=dist(h,p),enemy=enemyAt(s,x,y),e=u?.kind==='beacon'&&['push','pull','swap'].includes(d.op)?u:d.damage||['hit','wallhit','pierce','first','across'].includes(d.op)?attackable(s,x,y):enemy||(['push','pull'].includes(d.op)&&['flag','boulder'].includes(u?.kind)?u:null);
+ if(s.phase!=='battle')return '当前不在对局中';
+ if(s.dream&&(s.dream.left<=0||typeof index==='string'&&!s.dream.moves.includes(index)))return '此局不能使用';
+ if(guild.special(index))return guild.plan(s,index,x,y).error||'';
+ if(Object.hasOwn(LAMP_ARTS,index)){if(s.tutorial&&!s.lessonLamp)return '试剑中不使用灯诀';if(!s.beacon)return '需要命灯';if(s.lampUsed)return '本战已用过灯诀';if(s.momentum<2)return '灯诀需要两势';if(index==='lampDraw'&&(s.hand.length>=10||!s.draw.length&&!s.discard.length))return '没有可抽取的牌或手牌已满';return '';}if(!inside(s,x,y))return '请选择交点';const d=actionDef(s,index);if(!d)return '没有这张牌';const h=index==='beaconMove'?s.beacon:s.hero,p={x,y},u=at(s,x,y),distance=dist(h,p),enemy=enemyAt(s,x,y),e=u?.kind==='beacon'&&['push','pull','swap'].includes(d.op)?u:d.damage||['hit','wallhit','pierce','first','across'].includes(d.op)?attackable(s,x,y):enemy||(['push','pull'].includes(d.op)&&['flag','boulder'].includes(u?.kind)?u:null);
  if(['move','beaconMove'].includes(index)&&!s.freeMove)return '行步与迁灯共用一次，已用完';if(index==='flowstep'&&(s.flowUsed||s.momentum<1&&!s.flowFree&&!(s.relics.includes('mist')&&!s.relicUsed.mist)))return s.flowUsed?'凌波每回合一次':'需要一势';if(index==='ultimate'&&s.momentum<(s.relics.includes('sheath')&&!s.relicUsed.sheath?2:3))return '势不足';if(d.actualCost>s.energy)return '气力不足';
  if(u?.kind==='beacon'&&['push','pull'].includes(d.op)){const sign=d.op==='pull'?-1:1,q={x:u.x+Math.sign(u.x-s.hero.x)*sign,y:u.y+Math.sign(u.y-s.hero.y)*sign};if(['pit','void'].includes(tile(s,q.x,q.y)))return '命灯不能进入裂隙';if(dist(s.hero,q)>TETHER)return '系灯三格，不能再推远';}
  if(d.op==='power'&&((s.powers[d.power]?.stacks||0)>=2||!s.powers[d.power]&&Object.keys(s.powers).length>=3))return '最多三种心法，同名两层';
@@ -254,10 +258,13 @@ function reason(s,index,x,y){
 }
 function targets(s,index){const out=[];for(let y=0;y<(s.height||8);y++)for(let x=0;x<(s.width||7);x++)if(!reason(s,index,x,y))out.push({x,y});return out;}
 function act(s,index,x,y){
+ if(s.dream&&typeof index==='string'&&!s.dream.moves.includes(index))return {ok:false,reason:'此局不能使用',state:s};
  if(index==='redraw')return redraw(s);
  if(Object.hasOwn(LAMP_ARTS,index))return lamp(s,index);
  const invalid=reason(s,index,x,y);if(invalid)return {ok:false,reason:invalid,state:s};const n=clone(s);n.events=[];n.forceSteps={};n.actionRewarded=false;n.activeSource='hero';n.swordHits=[];const d=actionDef(n,index),h=n.hero,e=attackable(n,x,y)||(n.beacon&&same(n.beacon,{x,y})?n.beacon:null),p={x,y},oldPos={x:h.x,y:h.y},previousBank=bank(n,h);let bonus=0;
- if(index==='beaconMove'){const path=route(n,n.beacon,2).find(q=>same(q,p)).path;n.freeMove=false;for(const q of path){if(crosses(n,n.beacon,q)&&!bridge(n,n.beacon,q)){n.energy--;emit(n,'energy',{amount:-1});}moveUnit(n,n.beacon,q);}emit(n,'beacon-move');}
+ if(n.dream)n.dream.left--;
+ if(guild.special(index))guild.perform(n,index,x,y);
+ else if(index==='beaconMove'){const path=route(n,n.beacon,2).find(q=>same(q,p)).path;n.freeMove=false;for(const q of path){if(crosses(n,n.beacon,q)&&!bridge(n,n.beacon,q)){n.energy--;emit(n,'energy',{amount:-1});}moveUnit(n,n.beacon,q);}emit(n,'beacon-move');}
  else if(index==='move'){n.freeMove=false;if(crosses(n,h,p)&&!bridge(n,h,p)){n.energy--;emit(n,'energy',{amount:-1});}moveUnit(n,h,p,{active:true});}
  else if(index==='flowstep'){n.flowUsed=true;if(n.flowFree)n.flowFree=false;else if(n.relics.includes('mist')&&!n.relicUsed.mist)n.relicUsed.mist=true;else n.momentum--;moveUnit(n,h,p,{active:true});}
  else if(index==='ultimate'){
@@ -266,6 +273,7 @@ function act(s,index,x,y){
   if(n.school==='palm'){hit(n,e,4,{card:true,school:'palm'});pushUnit(n,e,Math.sign(x-h.x),Math.sign(y-h.y),2);}
   if(n.school==='finger'){hit(n,e,6,{card:true,school:'finger'});if(e.hp>0&&e.plan?.strong)interrupt(n,e,true);}
  }else{
+  if(n.circle&&n.guild.master&&[n.school,n.guild.master].includes(d.school))n.circle.ready=true;
   const c=n.hand.splice(index,1)[0];n.energy-=d.actualCost;n.discount=0;if(['move','chase'].includes(d.op))n.bodyDiscount=0;if(d.school==='finger')n.fingerDiscount=0;n.plays++;if(d.op==='power')n.activeCards.push(c);else(d.exhaust?n.exhaust:n.discard).push(c);emit(n,'card',{key:c.key,level:c.level});
   if(d.school==='sword'&&d.damage){bonus=n.edge;n.edge=0;if(n.relics.includes('tassel')&&!n.relicUsed.tassel){n.relicUsed.tassel=true;draw(n,1);}}
   const attack=(u,amount=d.damage||0)=>{if(d.strip&&u)u.shield=0;const raw=amount+bonus+(d.strongBonus&&u?.plan?.strong?d.strongBonus:0);hit(n,u,raw,{card:true,school:d.school,ignoreShield:d.ignoreShield,preserveMarks:d.preserveMarks});if(u&&d.school==='sword'){n.swordHits.push({id:u.id,raw});if(pathOn(n,'riverblade',3)&&crosses(n,n.hero,u)&&once(n,'path-river-wave')){const dir=toward(n.hero,u);emit(n,'sword-wave',{at:{x:u.x,y:u.y},dir});for(const q of ray(n,u,...dir,2)){const v=at(n,q.x,q.y);if(v&&!allied(v))hit(n,v,4,{source:'hero',echo:true});}}}};
@@ -297,7 +305,7 @@ function act(s,index,x,y){
  }
  if(typeof index==='number'&&d.school==='sword'&&d.damage){const count=(n.flags['path-swords']||0)+1;n.flags['path-swords']=count;if(pathOn(n,'shadowblade',2)&&count<=2)n.bodyDiscount++;if(pathOn(n,'shadowblade',3)&&count===3){emit(n,'sword-echo');for(const h of n.swordHits){const u=units(n).find(u=>u.id===h.id);if(u&&!allied(u))hit(n,u,Math.max(1,Math.floor(h.raw/2)),{source:'hero',echo:true});}}}delete n.swordHits;record(n);settle(n);if(n.phase==='battle')refresh(n);lessonUpdate(n);n.actionRewarded=null;n.activeSource=null;chronicle(n);return {ok:true,state:n};
 }
-function chronicle(s){for(const e of s.events){let text={cross:'渡河得势',dislocate:'敌棋失阵',break:'棋阵已断',interrupt:'强招已断',ultimate:'绝技出手',fall:'坠入裂隙',phase:'首领进入第二阶段'}[e.type];if(e.type==='redraw')text='变招 · 换去整手牌';if(e.type==='lamp-art')text='命灯 · '+e.name;if(e.type==='card')text='打出「'+D.cards[e.key].name+'」';if(e.type==='hit')text=(e.via==='beacon'?'命灯':e.unit==='hero'?'侠':e.unit)+' '+(e.cause||({tide:'涨潮',spikes:'荆棘',echo:'回响',bomb:'爆符'})[e.source]||'受击')+' −'+e.amount;if(text)s.log.push(text);}s.log=s.log.slice(-60);}
+function chronicle(s){for(const e of s.events){let text={cross:'渡河得势',dislocate:'敌棋失阵',break:'棋阵已断',interrupt:'强招已断',ultimate:'绝技出手',fall:'坠入裂隙',phase:'首领进入第二阶段'}[e.type];if(e.type==='spirit')text=e.name+' · '+coord(e.to.x,e.to.y);if(e.type==='redraw')text='变招 · 换去整手牌';if(e.type==='lamp-art')text='命灯 · '+e.name;if(e.type==='card')text='打出「'+D.cards[e.key].name+'」';if(e.type==='hit')text=(e.via==='beacon'?'命灯':e.unit==='hero'?'侠':e.unit)+' '+(e.cause||({tide:'涨潮',spikes:'荆棘',echo:'回响',bomb:'爆符'})[e.source]||'受击')+' −'+e.amount;if(text)s.log.push(text);}s.log=s.log.slice(-60);}
 function shiftRiver(s,r){if(s.riverShiftedTurn===s.turn)return;s.riverShiftedTurn=s.turn;r=Math.max(1,Math.min(s.height-3,r));s.previousRiver=s.river;s.river=r;if(!s.bridges.length)s.bridges=[3];for(const x of s.bridges){s.board[r*(s.width||7)+x]='floor';s.board[(r+1)*(s.width||7)+x]='floor';}for(const e of living(s))dislocate(s,e);emit(s,'river',{river:r});}
 function position(s){return clone({width:s.width,height:s.height,mask:s.mask,objective:s.objective,shrines:s.shrines,fieldPlan:s.fieldPlan,hero:s.hero,beacon:s.beacon,enemies:s.enemies,props:s.props,board:s.board,river:s.river,bridges:s.bridges,hazards:s.hazards,echoes:s.echoes,formation:s.formation,turn:s.turn});}
 function resolveEnemy(n,id,frames=null){
@@ -337,7 +345,7 @@ function forecast(s,withFrames=true){let n=clone(s),events=[],frames=[];if(s.pha
 function endTurn(s){return forecast(s,false).state;}
 function newRun(options={}){if(typeof options==='number')options={seed:options,school:'sword'};const school=options.school||'sword';if(!D.schools[school])throw Error('未知武学');const seed=options.seed??Date.now(),hp=D.schools[school].hp;
  const s={version:6,width:7,height:8,mask:Array(56).fill(true),pathKey:null,tier:0,bodyDiscount:0,queuedEnergy:0,forceSteps:{},fieldPlan:null,shrines:[],objective:null,rng:seed>>>0,school,schoolChosen:true,phase:'map',cardSerial:0,deck:[],relics:[],beacon:null,hero:{id:'hero',kind:'hero',name:'侠',x:3,y:6,hp,maxHp:hp,shield:0,unpushable:false,counter:0},enemies:[],props:[],board:Array(56).fill('floor'),river:3,bridges:[2,4],layout:'渡口',turn:0,serial:0,momentum:0,energy:3,gained:0,freeMove:true,flowUsed:false,flowFree:false,flags:{},powers:{},activeCards:[],hand:[],draw:[],discard:[],exhaust:[],hazards:[],echoes:[],events:[],log:[],kills:0,plays:0,relicUsed:{},enemyPhaseTurn:0,discount:0,fingerDiscount:0,edge:0,formation:null,boss:0,elite:false,tutorial:false,actionRewarded:null,activeSource:null,collisionShield:0,pendingCollisionSplash:0,encounterSeed:0};
- J.newAdventure(s);for(const key of D.schools[school].starter)s.deck.push(J.card(s,key));return s;
+ s.guild=guild.fresh();J.newAdventure(s);for(const key of D.schools[school].starter)s.deck.push(J.card(s,key));return s;
 }
 function enter(s,id){if(s.phase!=='map')return s;const next=J.available(s).find(n=>n.id===id);if(!next)return s;const n=clone(s),chosen=n.maps.flat().find(q=>q.id===id);chosen.visited=true;n.row=chosen.row;n.lane=chosen.lane;n.nodeId=chosen.id;n.path.push(chosen.id);n.events=[];
  if(['battle','elite','boss','mission'].includes(chosen.type))setup(n,chosen);if(chosen.type==='shop'){n.phase='shop';J.shop(n);}if(chosen.type==='cache'){n.phase='cache';n.cache={gold:35,relic:J.choose(n,J.relicPool(n)),claimed:false};}if(chosen.type==='event'){n.phase='event';J.event(n);}if(chosen.type==='camp'){n.phase='camp';n.camp={used:false,draft:n.pathKey};}return n;
@@ -436,7 +444,7 @@ function validSave(s){try{
  if(!s.board.every(t=>['floor','wall','spikes','pit','void'].includes(t))||!s.mask.every(b=>typeof b==='boolean'))return false;
  if(!s.hero||!number(s.hero.hp,0,s.hero.maxHp)||!point(s.hero)||!number(s.hero.shield)||s.beacon&&(!point(s.beacon)||dist(s.hero,s.beacon)>TETHER))return false;
  if(!Array.isArray(s.enemies)||s.enemies.some(e=>!point(e)||!number(e.hp)||!D.enemies[e.kind]&&!D.fusions[e.kind]))return false;
- if(!Array.isArray(s.props)||s.props.some(p=>!point(p)||!number(p.hp)))return false;
+ if(!Array.isArray(s.props)||s.props.some(p=>!point(p)||!number(p.hp))||!guild.valid(s))return false;
  if(!Array.isArray(s.maps)||s.maps.length!==3||s.maps.some(m=>!Array.isArray(m)||!m.some(n=>n.row===Math.max(...m.map(q=>q.row))&&n.type==='boss')))return false;
  if(!number(s.completed,0,J.total(s))||!number(s.chapter,1,3)||!number(s.row,-1,J.lastRow(s))||!number(s.gold)||!number(s.energy,0,40)||!number(s.momentum,0,4)||!number(s.gained,0,3))return false;
  if(s.pathKey&&D.paths[s.pathKey]?.school!==s.school||!number(s.tier,0,3))return false;
@@ -455,6 +463,9 @@ function validSave(s){try{
  if(s.objective&&(!D.objectives[s.objective.kind]||!point(s.objective)))return false;
  return true;
  }catch{return false;}}
-const api={SKIRMISHES,redraw,LAMP_ARTS,TRIALS,trialProgress,TETHER,D,J,A,demo,pathDemo,pathOn,ascend,planField,tickObjective,allied,targetFor,CARDS:D.cards,ENEMIES:D.enemies,RELICS:D.relics,clone,inside,dist,same,coord,tile,wall,bank,crosses,bridge,living,units,at,enemyAt,attackable,parts,restricted,component,cardInfo,route,ray,newRun,enter,act,reason,targets,movementCost,refresh,makeIntent,newEnemy,setup,tutorial,lessonUpdate,lessonInspect,lessonStep,executeEnemy,finishTurn,endTurn,forecast,position,simulateEnemyPhase:endTurn,choose,next,insight,openCache,buy,camp,leave,eventChoice,validSave};
+const guild=(node?require('./fellowship.js'):root.XQFellowship)({
+ clone,parts,bank,at,inside,crosses,wall,tile,dist,enemyAt,hit,shield,emit,pushUnit,moveUnit,putProp
+});
+const api={guild,SKIRMISHES,redraw,LAMP_ARTS,TRIALS,trialProgress,TETHER,D,J,A,demo,pathDemo,pathOn,ascend,planField,tickObjective,allied,targetFor,CARDS:D.cards,ENEMIES:D.enemies,RELICS:D.relics,clone,inside,dist,same,coord,tile,wall,bank,crosses,bridge,living,units,at,enemyAt,attackable,parts,restricted,component,cardInfo,route,ray,newRun,enter,act,reason,targets,movementCost,refresh,makeIntent,newEnemy,setup,tutorial,lessonUpdate,lessonInspect,lessonStep,executeEnemy,finishTurn,endTurn,forecast,position,simulateEnemyPhase:endTurn,choose,next,insight,openCache,buy,camp,leave,eventChoice,validSave};
 if(node)module.exports=api;root.Gambit=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

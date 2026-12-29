@@ -5,6 +5,8 @@
  const freshUI=()=>({pages:[],selectedItem:null,endingAct:0,endingActRead:-1,guidesDone:new Set()});
  const state={game:null,saved:loaded.saved,error:loaded.error,replaceRequired:loaded.replaceRequired,font:20,reduced:false,replay:null,ui:freshUI()};
  try{const size=Number(localStorage.getItem('jingshui.reading-size'));if([18,20,22].includes(size))state.font=size;state.reduced=localStorage.getItem('jingshui.reduced-motion')==='true';}catch{}
+ const townLoad=M.townSave.read();
+ Object.assign(state,{town:null,townSaved:townLoad.saved,townError:townLoad.error,townReplace:townLoad.replace});
  const heardCues=new Set();
  let gameRoot=null,dialog=null,disposeGame=()=>{},disposeLibrary=()=>{},gameDirty=false,toastTimer,replayReturn=null;
  const reduced=()=>state.reduced||motionPreference.matches;
@@ -40,15 +42,37 @@
  function restart(){heardCues.clear();state.replaceRequired=false;state.game=M.initial();state.saved=state.game;state.replay=null;state.ui=freshUI();M.resetReaders();M.resetPaperReading();state.error=M.writeSave(state.game);render({motion:true});}
  function resume(){state.game=state.saved;state.ui=freshUI();render();}
  function home(){state.game=null;state.ui.pages=[];render();}
+ function showTown(g,motion,save=true){
+  state.town=state.townSaved=g;
+  if(save)state.townError=M.townSave.write(g);
+  state.ui.pages=[];render({motion});
+ }
+ function startTown(){
+  state.ui=freshUI();state.townReplace=false;M.resetPaperReading();
+  showTown(M.Town.initial(),true);
+ }
+ function enterTown(){
+  if(state.townReplace)return push('townRestart');
+  if(!state.townSaved)return startTown();
+  state.ui=freshUI();showTown(state.townSaved,false,false);
+ }
+ function leaveTown(){state.town=null;home();}
+ function townAct(type,id,confirmed=false){
+  const g=state.town,next=M.Town.reduce(g,{type,id,confirmed});
+  if(g===next)return;
+  const cue=type==='present'?(next.rejected?'retry':'seal'):({rule:'seal',ask:'paper',aid:'slip',visit:'select',court:'ledger',speak:'select',next:'paper'})[type];
+  if(cue)M.sound.play(cue);
+  showTown(next,g.screen!==next.screen||g.claim!==next.claim||g.act!==next.act);
+ }
  function disposeAll(){disposeLibrary();disposeGame();disposeLibrary=disposeGame=()=>{};M.cancelSceneTransitions();}
  function startReplay(){snapshot();disposeAll();replayReturn={ui:structuredClone(state.ui),anchors:M.snapshotPaperReading(),readerAnchors:M.snapshotReaderReading()};state.replay=M.initial();state.ui=freshUI();M.resetReaders();M.resetPaperReading();render({motion:true});}
  function endReplay(){if(!state.replay)return;disposeAll();state.replay=null;state.ui=replayReturn.ui;M.restorePaperReading(replayReturn.anchors);M.restoreReaderReading(replayReturn.readerAnchors);replayReturn=null;render();}
  function toast(text){clearTimeout(toastTimer);root.querySelector('.toast')?.remove();const t=M.el('div',{className:'toast',role:'status'},text);root.append(t);toastTimer=setTimeout(()=>t.remove(),2200);}
- function view(){return {...state,reduced:reduced(),systemReduced:motionPreference.matches,game:currentGame(),replay:!!state.replay,dispatch,set,push,back,close,setFont,setReduced,restart,resume,home,startReplay,endReplay,toast};}
- function mountSurface(surface){const readers=M.mountReaders(surface),art=M.mountArt(surface);return()=>{readers();art();};}
+ function view(){return {...state,reduced:reduced(),systemReduced:motionPreference.matches,game:currentGame(),replay:!!state.replay,dispatch,enterTown,startTown,leaveTown,townAct,set,push,back,close,setFont,setReduced,restart,resume,home,startReplay,endReplay,toast};}
+ function mountSurface(surface){const readers=M.mountReaders(surface),art=M.mountArt(surface),town=M.TownUI.mount(surface);return()=>{readers();art();town();};}
  function render({game=true,motion=false}={}){
   const sounding=currentGame(),soundNode=sounding?M.currentNode(sounding):null;
-  M.sound.setScene(sounding?.phase==='ending'?null:soundNode?.ambience);
+  M.sound.setScene(state.town?M.TownUI.ambience(state.town):sounding?.phase==='ending'?null:soundNode?.ambience);
   if(sounding&&sounding.phase==='node'){const b=M.sceneBeats(sounding)[sounding.beat],key=`${state.replay?'replay':'game'}:${soundNode.id}:${sounding.beat}`;if(b?.cue&&!heardCues.has(key)){heardCues.add(key);M.sound.play(b.cue);}}
   if(currentGame()?.phase==='ending')state.ui.endingActRead=Math.max(state.ui.endingActRead,state.ui.endingAct);
   const active=document.activeElement,key=active?.dataset.focusKey,selection=active&&'selectionStart'in active?{a:active.selectionStart,b:active.selectionEnd}:null;

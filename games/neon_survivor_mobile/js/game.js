@@ -11,10 +11,12 @@
 
   const Game = {
     state: null,
-    mode: "menu" // menu | select | charselect | weaponselect | playing | paused | restartconfirm | levelup | endlessprompt | gameover | exited
+    mode: "menu" // menu | transit | select | charselect | weaponselect | playing | paused | restartconfirm | levelup | endlessprompt | departing | gameover | exited
   };
 
   let selStage = "ruins", selDiff = "normal", selChar = "bulwark", selStartWeapon = null;
+
+  let cityMode=false, core=0;
 
   function cloneRunState(state) {
     const copy = Object.assign({}, state);
@@ -34,17 +36,18 @@
     }));
   }
 
-  function validSnapshot(save) {
+  function validSnapshot(save,city) {
     if (!save || save.version !== SAVE_VERSION || !save.state || !save.runtime) return false;
     const s = save.state;
+    if (city ? !SV.Transit.valid(s.city) : !!s.city) return false;
     return !!(STAGES[s.stageId] && SV.Config.DIFFICULTY[s.difficulty] && SV.Config.CHARACTERS[s.charId] &&
       s.player && Array.isArray(s.enemies) && Array.isArray(s.weapons) && isFinite(s.time) && isFinite(s.level));
   }
 
-  function getSavedRun() {
-    const save = SV.Storage.getSavedRun ? SV.Storage.getSavedRun() : null;
-    if (validSnapshot(save)) return save;
-    if (save && SV.Storage.clearSavedRun) SV.Storage.clearSavedRun();
+  function getSavedRun(city) {
+    const save = SV.Storage.getSavedRun ? SV.Storage.getSavedRun(city) : null;
+    if (validSnapshot(save,city)) return save;
+    if (!city && save && SV.Storage.clearSavedRun) SV.Storage.clearSavedRun();
     return null;
   }
 
@@ -61,6 +64,7 @@
   // ── 复位一局(按所选角色/关卡/难度)
   function reset() {
     const s = Game.state;
+    delete s.city;
     s.stageId = selStage;
     s.difficulty = selDiff;
     s.stage = STAGES[selStage];
@@ -127,8 +131,12 @@
   }
 
   function startRun(clearSave) {
-    if (clearSave && SV.Storage.clearSavedRun) SV.Storage.clearSavedRun();
+    if (clearSave && SV.Storage.clearSavedRun) SV.Storage.clearSavedRun(cityMode);
     reset();
+    if(cityMode){
+      SV.Transit.init(Game.state,core);
+      SV.Renderer.setPalette(Game.state.stage.palette);
+    }
     Game.mode = "playing";
     SV.Menus.hideAll();
     showHud(true);
@@ -136,17 +144,19 @@
     SV.Audio.startBgm(Game.state.stage && Game.state.stage.bgm);
   }
 
-  function continueSavedRun() {
-    const save = getSavedRun();
+  function continueSavedRun(city) {
+    const save = getSavedRun(city);
     if (!save) { refreshTitleBest(); return false; }
     const saved = JSON.parse(JSON.stringify(save.state));
+    cityMode=!!city;
+    if(cityMode)core=saved.city.core;
     selStage = saved.stageId; selDiff = saved.difficulty; selChar = saved.charId; selStartWeapon = saved.startWeaponId || null;
     reset();
     const s = Game.state;
     for (const k in s) delete s[k];
     for (const k in saved) s[k] = saved[k];
     const ch = SV.Config.CHARACTERS[s.charId];
-    s.stage = STAGES[s.stageId];
+    s.stage = cityMode?SV.Transit.stage():STAGES[s.stageId];
     s.charMul = { hpMul:ch.hpMul, speedMul:ch.speedMul };
     s.charMods = ch.charMods || {};
     s.special = ch.special || null;
@@ -183,15 +193,18 @@
     if (Game.mode !== "paused") return false;
     let snapshot;
     try { snapshot = createSaveSnapshot(); } catch (e) { snapshot = null; }
-    if (!snapshot || !SV.Storage.saveRun || !SV.Storage.saveRun(snapshot)) {
+    if (!snapshot || !SV.Storage.saveRun || !SV.Storage.saveRun(snapshot,cityMode)) {
       SV.HUD.toast(L("Save failed — storage is unavailable or full", "保存失败：存储不可用或空间不足"));
       return false;
     }
+    const fromCity=cityMode;
+    cityMode=false;
     Game.mode = "menu";
     reset();
     SV.Audio.startBgm(SV.Config.MENU_BGM);
     refreshTitleBest();
-    SV.Menus.show("title"); showHud(false);
+    if(fromCity) openCity();
+    else {SV.Menus.show("title"); showHud(false);}
     return true;
   }
 
@@ -205,9 +218,23 @@
     SV.Menus.show("exit");
   }
 
+  function openCity() {
+    cityMode=true;
+    Game.mode="transit";
+    showHud(false);
+    SV.Menus.show("transit");
+    SV.CityUI.terminal(core,getSavedRun(true));
+  }
+  function extract() {
+    if(Game.mode!=="playing"||!Game.state.city||!SV.Transit.board(Game.state))return;
+    Game.mode="departing";
+    if (SV.Input.cancelPointer) SV.Input.cancelPointer();
+    showHud(false);
+    SV.Audio.trainSignal(true);
+  }
   function showCharSelect() {
     Game.mode = "charselect";
-    SV.Menus.showCharSelect({ stage: selStage, diff: selDiff, char: selChar });
+    SV.Menus.showCharSelect({ stage: cityMode?"city":selStage, diff: selDiff, char: selChar });
     showHud(false);
   }
 
@@ -219,6 +246,7 @@
   }
 
   function showSelect() {
+    cityMode=false;
     Game.mode = "select";
     SV.Menus.showSelect({ stage: selStage, diff: selDiff, char: selChar });
     showHud(false);
@@ -293,31 +321,51 @@
   function endRun(won) {
     if (Game.state.ended) return;
     Game.state.ended = true;
-    if (SV.Storage.clearSavedRun) SV.Storage.clearSavedRun();
+    if (SV.Storage.clearSavedRun) SV.Storage.clearSavedRun(cityMode);
+    SV.Auto.cancelPick();
+    SV.HUD.hideLevelUp();
     Game.mode = "gameover";
     SV.Audio.stopBgm();
     const s = Game.state;
     const endless = !!s.endless;
-    const isBest = SV.Storage.recordRun(s.stageId, s.difficulty, s.charId, s.time, s.level, s.kills, s.evolutions, won, endless);
+    const escape=s.city&&won?SV.Storage.recordEscape(s):null;
+    const isBest = !s.city && SV.Storage.recordRun(s.stageId, s.difficulty, s.charId, s.time, s.level, s.kills, s.evolutions, won, endless);
     SV.Menus.setGameOver({
       won: won, endless: endless, charName: SV.Config.CHARACTERS[s.charId].name, stageName: s.stage.name, diffName: SV.Config.DIFFICULTY[s.difficulty].name,
       time: s.time, level: s.level, kills: s.kills, evolutions: s.evolutions,
       weaponDamage: s.weaponDamage || {}, weaponActive: s.weaponActive || {},
       best: SV.Storage.getBest(s.stageId, s.difficulty, s.charId, endless).time, isBest: isBest
     });
+    if(SV.CityUI)SV.CityUI.results(s,escape);
     SV.Menus.show("gameover");
     showHud(false);
+    if(escape)return;
     if (won) SV.Audio.evolve(); else SV.Audio.gameOver();
     SV.Effects.shake(14, 0.6);
     SV.Effects.explosion(s.player.x, s.player.y, won ? SV.Config.COLORS.gold : SV.Config.COLORS.player, 30);
   }
 
   // ── 菜单/按钮动作
+  function confirmOverwrite(){
+    const text=document.querySelector('#newGameConfirmScreen [data-i18n="save.confirmText"]');
+    text.textContent=cityMode?L("Replace the saved Last Train trip? Your classic run is safe.",
+      "新行程将覆盖已保存的末班列车进度，经典生存存档会保留。"):SV.I18n.t("save.confirmText");
+    SV.Menus.show("newgameconfirm");
+  }
   function handleAct(act, el) {
-    if (act === "start" || act === "newGame") {
-      if (getSavedRun()) SV.Menus.show("newgameconfirm");
+    if(act==="transit")openCity();
+    else if(act==="pickCore"){core=Number(el.dataset.core);SV.CityUI.select(core);}
+    else if(act==="chooseCity")showCharSelect();
+    else if(act==="continueCity")continueSavedRun(true);
+    else if(act==="changeRoute"&&Game.mode==="playing"&&Game.state.city)SV.Transit.cycle(Game.state);
+    else if(act==="extract")extract();
+    else if (act === "start" || act === "newGame") {
+      cityMode=false;
+      if (getSavedRun()) confirmOverwrite();
       else showSelect();
     }
+    else if(act==="confirmNewGame"&&cityMode)startRun(true);
+    else if(act==="cancelNewGame"&&cityMode)showWeaponSelect();
     else if (act === "confirmNewGame") { if (SV.Storage.clearSavedRun) SV.Storage.clearSavedRun(); refreshTitleBest(); showSelect(); }
     else if (act === "cancelNewGame") SV.Menus.show("title");
     else if (act === "continueRun") continueSavedRun();
@@ -338,7 +386,7 @@
       SV.Storage.setSelection(selStage, selDiff);
       SV.Menus.setDiffHighlight(selDiff);
     }
-    else if (act === "toStage") showSelect(); // 选角屏「返回选关」→ 选图屏
+    else if (act === "toStage") cityMode?openCity():showSelect(); // 选角屏「返回选关」→ 选图屏
     else if (act === "toWeapon") showWeaponSelect();
     else if (act === "pickStartWeapon") {
       const wid = el.getAttribute("data-weapon");
@@ -349,7 +397,10 @@
       }
     }
     else if (act === "toCharBack") showCharSelect();
-    else if (act === "beginRun") startRun(true);
+    else if (act === "beginRun") {
+      if(cityMode && SV.Storage.getSavedRun(true))confirmOverwrite();
+      else startRun(true);
+    }
     else if (act === "endlessYes") enterEndless();
     else if (act === "endlessNo") endRun(true);
     else if (act === "restart") { if (Game.mode === "paused") openRestartConfirm(); else startRun(true); }
@@ -358,7 +409,7 @@
     else if (act === "pause" || act === "resume") togglePause();
     else if (act === "saveExit") saveAndExit();
     else if (act === "exitGame") exitGame();
-    else if (act === "menu") { Game.mode = "menu"; reset(); SV.Audio.startBgm(SV.Config.MENU_BGM); refreshTitleBest(); SV.Menus.show("title"); showHud(false); }
+    else if (act === "menu") { cityMode=false; Game.mode = "menu"; reset(); SV.Audio.startBgm(SV.Config.MENU_BGM); refreshTitleBest(); SV.Menus.show("title"); showHud(false); }
     else if (act === "toggleSound") { const m = !SV.Audio.isMuted(); SV.Audio.setMuted(m); SV.Menus.setSoundToggle(m); }
     else if (act === "setLanguage") {
       const lang = el.getAttribute("data-lang");
@@ -428,11 +479,17 @@
     const s = Game.state;
     s.time += dt;
     // 通关判定(无尽模式已开启则继续,不再重复弹窗)
-    if (s.time >= s.stage.goalMin && !s.endless) { openEndlessPrompt(); return; }
+    if (s.city) {
+      SV.Transit.update(s,dt);
+      if(s.city.status==="missed"){endRun(false);return;}
+      if(Game.mode!=="playing")return;
+    }
+    if (!s.city && s.time >= s.stage.goalMin && !s.endless) { openEndlessPrompt(); return; }
     SV.Waves.update(s, dt);
     SV.Entities.rebuildGrid(s);
     SV.Entities.updateCharacterState(s, dt);
     SV.Weapons.updateAll(s, dt);
+    if(s.city)SV.Transit.discharge(s,dt);
     if (SV.Auto && SV.Auto.enabled) SV.Auto.tick(s, dt);   // 全自动走位(grid 刚刷新、updatePlayer 未读 axis)
     SV.Entities.updatePlayer(s, dt);
     SV.Entities.updateEnemies(s, dt);
@@ -456,13 +513,18 @@
     if (Game.mode === "playing") {
       _acc += ft;
       let steps = 0;
-      while (_acc >= C.FIXED_DT && steps < C.MAX_STEPS) { step(C.FIXED_DT); _acc -= C.FIXED_DT; steps++; }
+      while (Game.mode==="playing" && _acc >= C.FIXED_DT && steps < C.MAX_STEPS) { step(C.FIXED_DT); _acc -= C.FIXED_DT; steps++; }
       if (steps === C.MAX_STEPS) _acc = 0;
+    } else if(Game.mode==="departing") {
+      Game.state.city.departure+=ft;
+      if(Game.state.city.departure>1.5||SV.RailArt.reduced())endRun(true);
     } else if (Game.mode === "gameover") {
       SV.Effects.update(ft);
     }
 
-    SV.Renderer.render(Game.state);
+    if(Game.mode==="transit")SV.RailArt.sky(now);
+    else if(Game.state.city?.status==="aboard"&&(Game.state.ended||Game.state.city.departure>.28))SV.RailArt.escape(Game.state);
+    else SV.Renderer.render(Game.state);
     requestAnimationFrame(frame);
   }
 
@@ -487,6 +549,11 @@
     if (SV.Menus && SV.Menus.setAutoToggle && SV.Auto) SV.Menus.setAutoToggle(!!SV.Storage.get("autoMode"));
     if (SV.Renderer && SV.Renderer.setEshotMark) SV.Renderer.setEshotMark(!!SV.Storage.get("eshotMark"));
     SV.Menus.onAct(handleAct);
+    window.addEventListener("keydown", e=>{
+      if(e.repeat||!Game.state.city||Game.mode!=="playing")return;
+      if(e.code==="KeyE")extract();
+      if(e.code==="KeyQ")SV.Transit.cycle(Game.state);
+    });
     if (SV.Auto && SV.Auto.init) SV.Auto.init();   // 全自动模式:包装升级入口、绑定开关、还原偏好
 
     reset();

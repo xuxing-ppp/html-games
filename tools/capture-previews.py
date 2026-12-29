@@ -22,8 +22,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(prefix='game-previews-'
         page.goto(BASE + 'games/' + game + '/index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         if game == 'ball_arena':
-            # The main menu contains a live demonstration of the actual battle engine.
-            page.wait_for_function('!!globalThis.ArenaApp')
+            page.locator('#home-studio').click()
+            page.locator('#forge-stage').wait_for()
             page.wait_for_timeout(500)
         elif game == 'car_racing':
             page.locator('#startBtn').click()
@@ -39,9 +39,24 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(prefix='game-previews-'
         elif game == 'game_of_life':
             page.locator('#eco-open').click()
             page.wait_for_timeout(5000)
+        elif game == 'ming_magistrate':
+            page.locator('#town-start').click()
+            page.locator('.town-map').wait_for()
+            page.wait_for_timeout(450)
         elif game == 'neon_survivor_mobile':
-            # The title shows the actual game identity without altering a saved run.
-            pass
+            page.locator('[data-lang="zh-CN"]').click()
+            page.locator('[data-act="transit"]').hover()
+            page.wait_for_timeout(150)
+            page.locator('[data-act="transit"]').click()
+            page.locator('#railSky').wait_for()
+            page.wait_for_timeout(250)
+        elif game == 'xiangqi_beyond_the_river':
+            page.locator('[data-action="dream"]').click()
+            page.locator('[data-action="dream-list"]').click()
+            page.locator('[data-dream="8"]').click()
+            page.locator('[data-spirit="soul:knight"]').click()
+            page.mouse.move(12, 12)
+            page.wait_for_timeout(350)
         elif game == 'war_simulator':
             page.locator('#modeSiege').click()
             page.locator('#siegeRole').select_option('dawn')

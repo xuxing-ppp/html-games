@@ -410,6 +410,7 @@
       }
     }
     real *= charDamageScale(state, e); // 角色动态伤害(处决/血怒),每击现算
+    if(state.city && opts.wid && !opts.transit && real>0 && e.hp>0) SV.Transit.hook(state,e,opts.wid);
     e.hp -= real;
     // 按武器累计伤害(图鉴/结算"每武器伤害"用)。opts.wid 为来源武器 id,归一到 canonical 桶
     if (opts.wid && state.weaponDamage) {

@@ -715,7 +715,41 @@
   };
   const STAGE_ORDER = ["ruins", "crimson", "frozen", "void"];
 
+  // Last train is a separate extraction rule set. Classic stage balance stays independent.
+  const TRANSIT = {
+    half: 1280, limit: 360, radius: 106, repair: [6,7,14,17], boardingRadius: 126,
+    // Telegraph two flanking squads on the optional sites. One open arc for retreat.
+    alertTime:1.7, guardRadius:272,
+    guards:[[],[],["runner","charger","runner","shooter","brute","runner","runner"],
+      ["runner","brute","charger","shooter","runner","charger","sniper","runner","brute"]],
+    signalCount: 2, trainDelay: 22, finalCall: 32, expressWindow: 8, blackout: 14,
+    points: [
+      { x:320, y:0, id:"A", color:"#59faff", en:"Clinic", zh:"急救站", people:3 },
+      { x:640, y:640, id:"B", color:"#ffbd50", en:"Foundry", zh:"铸造厂", people:4 },
+      { x:-640, y:640, id:"C", color:"#9fffa7", en:"Docks", zh:"南港码头", people:5 },
+      { x:-640, y:-640, id:"D", color:"#da93ff", en:"Reactor", zh:"反应堆", people:6 }
+    ],
+    station: { x:0, y:0, id:"◎", color:"#ffdf86", en:"Central", zh:"中央站" },
+    cores: [
+      { en:"Prism", zh:"棱镜光束", color:"#65ebff", cooldown:1.7, damage:5, count:3, range:178 },
+      { en:"Singularity", zh:"微型黑洞", color:"#cd98ff", cooldown:3.6, damage:7, count:6, range:104, pull:44, intercept:4 },
+      { en:"Blade storm", zh:"环刃风暴", color:"#ffb657", cooldown:2.1, damage:8, count:5, range:118 }
+    ],
+    damageGrowth:.045, maxGrowth:2.5, boost:1.45, mutationAt:3,
+    encounterRate:2.2, maxEncounter:13,
+    density:1.38, pressure:.095, alarmSpawn:1.45, autoPull:182,
+    rescuePeople:4, eventLoot:2, chargeFactor:2, escortGap:95,
+    contractFirst:15, interval:36, window:26, eventDistance:430, eventRadius:75,
+    // One shuffled dispatch from each type per cycle, with a guaranteed first outage.
+    events:["rescue","cache","outage","rush"], emergencyKills:18, emergencySpawn:1.65,
+    bosses: [[["scavenger","duke"],90],[["riftsentry","bloodhunter"],198],[["stormherald","magnetwarper"],296]],
+    sealBonus:600, evacValue:100, lootValue:160, killValue:2,
+    armoryXp:1.6, clinicHeal:.4, portLoot:2, reactorSurge:16,
+    palette:{bg0:"#050819", bg1:"#0a1127", grid:"rgba(31,77,135,.08)", gridStrong:"#5be9ff", star:"#86cbff"}
+  };
+
   SV.Config = {
+    TRANSIT: TRANSIT,
     CONST: CONST,
     AUTO: AUTO,
     COLORS: COLORS,

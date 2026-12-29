@@ -28,7 +28,7 @@ function showScreen(name){
  closeDialogs();
  if(name!=='battle')dropReplaySession();
  if(name!=='battle'&&session&&!settled)pause(true);
- for(const id of ['home','selection','battle','tournament'])$(id).hidden=id!==name;
+ for(const id of ['home','selection','battle','tournament','studio','club'])$(id).hidden=id!==name;
  $('app').classList.toggle('on-home',name==='home');$('home-back').hidden=name==='home';
  $('home-continue-free').hidden=!session||!!battleContext||settled;
  window.dispatchEvent(new CustomEvent('arena:navigate',{detail:{screen:name}}));
@@ -193,6 +193,12 @@ function teardown(){
  session=null;mechanisms=null;engine=null;renderer=null;camera=null;accumulator=0;replaying=false;
 }
 function dropReplaySession(){if(!session||!replaying)return false;teardown();battleContext=null;settled=false;paused=false;lastFrame=0;return true;}
+function battleSounds(isPaused){
+ return {
+  onBounce:(ball,intensity)=>{if(soundOn&&!isPaused())audio.impact(ball,intensity);},
+  onSound:event=>{if(soundOn&&!isPaused())audio.playEvent(event);}
+ };
+}
 function unlockAudio(){try{const ctx=audio.ensureContext();ctx?.resume().catch(()=>{});if(audio.master)audio.master.gain.value=.8;return true;}catch{return false;}}
 function startMatch(){
  if(soundOn)unlockAudio();
@@ -208,10 +214,7 @@ function startRound(seed,replay=false){
  closeDialogs();teardown();matchTimeLimit=M.timeLimit(matchState);roundTimedOut=false;roundSeed=seed>>>0;replaying=battleContext?Boolean(replay||battleContext.replay===true):Boolean(replay&&series.history.some(r=>r.round===series.round));if(battleContext)battleContext.replay=replaying;settled=false;paused=false;lastFrame=0;accumulator=0;
  const settings=matchState;
  try{
-  engine=new B.BattleEngine({onBounce:(ball,intensity)=>{if(soundOn&&!paused)audio.impact(ball,intensity);},onSound:event=>{if(soundOn&&!paused)audio.playEvent(event);}});
-  session=B.createDeterministicSession({engine,seed:roundSeed,setup:e=>{e.createBattle(M.configFor(settings,B));M.installWheelSkillCleanup(e,settings);mechanisms=new ArenaMechanisms(e,settings.hazards);e.beginFight();}});
-  const update=engine.update.bind(engine);
-  engine.update=dt=>{if(engine.game.state!=='running')return;const t=engine.game.time;update(dt);if(engine.game.state==='running')mechanisms.update(Math.max(0,engine.game.time-t));};
+  ({engine,session,mechanisms}=ArenaForge.battle(settings,roundSeed,battleContext?.workshop,battleSounds(()=>paused)));
   renderer=new B.CanvasRenderer($('arena'),engine,{enableGpu:false,targetPixelSize:800,fitArenaAspect:true,teamColors:state.teamRings?teamColors:null});
   cameraMinimum=M.standardMapSide(settings,B);
   dynamicCamera=M.hasDynamicCamera(engine.arena,cameraMinimum);
@@ -220,8 +223,8 @@ function startRound(seed,replay=false){
   if(reduced.matches)renderer.readArenaShakeOffset=()=>({x:0,y:0});
   showScreen('battle');$('pause-indicator').hidden=true;$('pause').textContent='暂停';$('pause').disabled=false;$('step').disabled=true;
   resizeArena();renderHud();drawBattle();
-  $('back').textContent=battleContext?'‹ 返回赛程':'‹ 调整阵容';$('back').focus({preventScroll:true});return true;
- }catch(error){console.error(error);const replayContext=battleContext?.replay===true,tournamentContext=!!battleContext;teardown();if(replayContext)battleContext=null;showScreen(tournamentContext?'tournament':'selection');toast('对局未能建立：'+error.message);return false;}
+  $('back').textContent=battleContext?(battleContext.backLabel||'‹ 返回赛程'):'‹ 调整阵容';$('back').focus({preventScroll:true});return true;
+ }catch(error){console.error(error);const replayContext=battleContext?.replay===true,tournamentContext=!!battleContext;teardown();if(replayContext)battleContext=null;showScreen(tournamentContext?(battleContext?.returnScreen||'tournament'):'selection');toast('对局未能建立：'+error.message);return false;}
 }
 function resizeArena(){
  if($('battle').hidden||!renderer)return;
@@ -317,7 +320,7 @@ function skillGroups(){
  return engine.game.teams.map((team,index)=>({label:matchState.mode==='boss'&&index===0?'红方 · BOSS':index===0?'红方':'蓝方',balls:team.balls,blue:index===1}));
 }
 function skillRow(ball,index=0){
- let d;try{d=registry.get(ball.id);}catch{}
+ const d=ball.definition;
  const current=statusOf(ball)==='当前上场',tags=ArenaTags[ball.id]||[];
  const meta=[d?M.TYPE_NAMES[d.rosterType]:'角色',...tags,statusOf(ball),`${Math.ceil(Math.max(0,ball.hp))} / ${Math.ceil(ball.maxHp)} HP`].join(' · ');
  return `<article class="skills-row ${current?'current-active':''}"><span class="mini-dot" style="background:${ball.color}"></span><div class="skills-main"><div class="skills-name">${matchState.mode==='wheel'?index+1+'. ':''}${esc(ball.name)}<small>${esc(meta)}</small></div><p class="skills-desc">${esc(d?detailOf(d):'暂无技能说明')}</p></div></article>`;
@@ -386,8 +389,9 @@ function finishRound(){
  $('result-subtitle').textContent=(roundTimedOut?'限时结束，按剩余总生命判定。':'')+baseSubtitle;
  $('result-score').textContent=matchState.mode==='brawl'?'':series.scores.join(' : ');
  $('next-round').hidden=(!!battleContext&&replaying)||series.complete||matchState.mode==='brawl';
- $('rematch').hidden=!!battleContext;$('edit-result').textContent=battleContext?'返回赛程':'调整阵容';$('next-round').textContent='下一局';
+ $('rematch').hidden=!!battleContext;$('edit-result').textContent=battleContext?(battleContext.backLabel||'返回赛程'):'调整阵容';$('next-round').textContent='下一局';
  if(battleContext){const result=battleContext.onFinish({winner,seed:roundSeed,replay:replaying})||{};$('result-title').textContent=result.title||$('result-title').textContent;$('result-subtitle').textContent=(roundTimedOut?'限时结束，按剩余总生命判定。':'')+(result.subtitle||'');$('result-score').textContent=result.score||'';if(!replaying)$('next-round').hidden=false;$('next-round').textContent=result.nextLabel||'下一场';}
+ $('reverse-result').hidden=matchState.mode==='brawl';
  $('pause-indicator').hidden=true;renderHud();openDialog('result');
 }
 function pause(value=!paused){if(!session||settled)return;paused=value;accumulator=0;$('pause').textContent=paused?'继续':'暂停';$('pause-indicator').hidden=!paused;renderHud();}
@@ -431,6 +435,11 @@ $('scoreboard').onclick=event=>{const button=event.target.closest('[data-team-ro
 $('lineup-detail').addEventListener('close',()=>{const resume=lineupAutoResume;lineupAutoResume=false;if(resume&&!settled&&!document.hidden&&!$('battle').hidden)pause(false);});
 $('skills-dialog').addEventListener('close',()=>{const resume=skillsAutoResume;skillsAutoResume=false;if(resume&&!settled&&!document.hidden&&!$('battle').hidden)pause(false);});
 $('back').onclick=returnToSelection;$('restart').onclick=()=>{if(session)startRound(roundSeed,replaying||(battleContext?settled:true));};
+$('reverse-result').onclick=()=>{
+ if(!settled||!session)return;
+ $('result').close();
+ ArenaReverse.open(matchState,roundSeed,battleContext?.workshop,session.steps,()=>openDialog('result'));
+};
 $('replay-result').onclick=()=>startRound(roundSeed,true);$('rematch').onclick=()=>{series=new M.Series(matchState.mode==='brawl'?1:matchState.series);startRound(newSeed(),false);};$('edit-result').onclick=returnToSelection;
 $('next-round').onclick=()=>{if(battleContext){if(replaying)return;battleContext.onNext();return;}if(series.next())startRound(newSeed(),false);};
 $('battle-note').onclick=()=>{if(settled)openDialog('result');};
@@ -448,10 +457,10 @@ document.addEventListener('keydown',()=>{if(soundOn)unlockAudio();});
 renderSound();for(const button of $('speeds').children){const active=Number(button.dataset.speed)===speed;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
 
 function focusPause(){if(session&&!paused&&!settled)pause(true);}window.addEventListener('blur',focusPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)focusPause();});
-window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'&&session&&!settled&&e.target.id!=='team-rings'){e.preventDefault();pause();}if(e.key==='Escape'&&session&&!settled){e.preventDefault();pause(true);}});
+window.addEventListener('keydown',e=>{if($('battle').hidden||document.querySelector('dialog[open]'))return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'&&session&&!settled&&e.target.id!=='team-rings'){e.preventDefault();pause();}if(e.key==='Escape'&&session&&!settled){e.preventDefault();pause(true);}});
 new ResizeObserver(resizeArena).observe($('stage'));window.addEventListener('resize',resizeArena);
 new ResizeObserver(()=>{const art=document.querySelector('.home-art');if($('home').hidden||!art.clientWidth)return;const size=Math.max(32,Math.min(art.clientWidth-12,art.clientHeight-48,600)),wrap=document.querySelector('.home-arena');wrap.style.width=size+'px';wrap.style.height=size+'px';wrap.style.maxHeight='none';}).observe(document.querySelector('.home-art'));
 $('home-back').onclick=goHome;$('home-free').onclick=enterFree;$('home-continue-free').onclick=()=>{showScreen('battle');pause(false);};
 normalizeForMode();renderSelection();renderRoster();showScreen('home');requestAnimationFrame(frame);
-globalThis.ArenaApp={showScreen,goHome,enterFree,startExternalMatch,resumeExternalMatch,discardExternalMatch,renderSettings,openDialog,openSkills,toast,esc,get context(){return battleContext;},get state(){return state;},get session(){return session;},get engine(){return engine;},get mechanisms(){return mechanisms;},get series(){return series;},get paused(){return paused;},get seed(){return roundSeed;},get settled(){return settled;},get replaying(){return replaying;},get timeLimit(){return matchTimeLimit;},get timedOut(){return roundTimedOut;},startMatch,advanceSteps,pause,returnToSelection,startRound,renderSelection,renderRoster};
+globalThis.ArenaApp={drawPreview,battleSounds,showScreen,goHome,enterFree,startExternalMatch,resumeExternalMatch,discardExternalMatch,renderSettings,openDialog,openSkills,toast,esc,get context(){return battleContext;},get state(){return state;},get session(){return session;},get engine(){return engine;},get mechanisms(){return mechanisms;},get series(){return series;},get paused(){return paused;},get seed(){return roundSeed;},get settled(){return settled;},get replaying(){return replaying;},get timeLimit(){return matchTimeLimit;},get timedOut(){return roundTimedOut;},startMatch,advanceSteps,pause,returnToSelection,startRound,renderSelection,renderRoster};
 })();

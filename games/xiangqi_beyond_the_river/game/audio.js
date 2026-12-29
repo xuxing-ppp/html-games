@@ -26,10 +26,13 @@ function scoreBar(bar){bar=((bar%BARS)+BARS)%BARS;const rootNote=[50,50,47,47,43
 }
 function sceneFor(screen,state){if(screen==='home'||!state)return 'home';if(state.phase==='battle')return state.boss?'boss':'battle';if(state.phase==='victory'||state.phase==='defeat')return 'quiet';return 'travel';}
 function transitionCues(before,after){if(!after||before===after)return [];const cues=[];const add=k=>{if(!cues.includes(k))cues.push(k);};const changed=before?.phase!==after.phase,events=after.events||[];
- if(changed){if(after.phase==='defeat')return ['defeat'];if(after.phase==='victory')return ['victory'];if(after.phase==='reward'||after.phase==='lesson')add('reward');if(after.phase==='battle')return ['encounter'];}
+ if(changed){if(after.phase==='defeat')return ['defeat'];if(after.phase==='victory')return ['victory'];if(after.phase==='reward'||after.phase==='lesson'||after.phase==='solved')add('reward');if(after.phase==='battle')return ['encounter'];}
  // Battle events are consumed exactly once by the UI transition, never by preview/render.
  if(before?.phase==='battle'){
   const card=events.find(e=>e.type==='card');if(card){const d=root.XQData?.cards[card.key];if(d?.op==='power')add('power');else if(['move','chase','swap'].includes(d?.op))add('light');else if(d?.school==='sword')add('slash');else if(d?.school==='palm')add('palm');else if(d?.school==='finger')add('finger');else add('card');}
+  const spirit=events.find(e=>e.type==='spirit');
+  if(spirit?.kind==='strike')add(spirit.soul==='cannon'?'cannon':'slash');
+  if(spirit?.kind==='fusion')add('ultimate');
   if(events.some(e=>e.type==='ultimate'))add('ultimate');
   if(events.some(e=>e.type==='enemy')){const enemy=after.enemies?.find(e=>e.id===events.find(e=>e.type==='enemy').unit)||before.enemies?.find(e=>e.id===events.find(e=>e.type==='enemy').unit);if(enemy?.intent?.actions.some(a=>a.type==='attack'))add(enemy.plan?.kind==='cannon'?'cannon':'enemy');}
   if(events.some(e=>e.type==='move')&&!cues.includes('light'))add('move');

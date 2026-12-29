@@ -303,6 +303,9 @@
     const surrounded = (r1 < A.BREAKOUT) && (r2 < A.BREAKOUT * 1.25) && (nT > 0); // 最佳+次佳都短=真被围
     const bDirX = Math.cos(r1Ang), bDirY = Math.sin(r1Ang);
 
+    const station=state.city?SV.Transit.target(state):null;
+    const gx=station?station.x-p.x:0, gy=station?station.y-p.y:0;
+    const distanceToGoal=Math.hypot(gx,gy);
     let bestScore = -Infinity, bestAng = Auto._lastAng || 0;
     for (let k = 0; k < K; k++) {
       const ang = (U.TAU * k) / K;
@@ -323,6 +326,9 @@
         if (bossEscW > 0) score += bossEscW * 0.8 * (dx * bossEscX + dy * bossEscY);   // 贴 Boss 时:沿出口先拉出再谈别的
       } else {
         score = srun;
+        if (station && distanceToGoal>1) {
+          score += SV.Config.TRANSIT.autoPull*(dx*gx+dy*gy)/distanceToGoal;
+        }
         if (awX || awY) score += fleeW * (dx * awX + dy * awY);                  // 主:远离敌群(随净空衰减)
         if (bossFleeW > 0) score += bossFleeW * (dx * bossAwayX + dy * bossAwayY); // Boss 专属 flee
         if (bossEscW > 0) score += bossEscW * (dx * bossEscX + dy * bossEscY);   // Boss 贴身逃离(不被宝石/宝箱拉回去)
@@ -340,7 +346,8 @@
     // 5) 决定航向与量级:有威胁/有可拾物 → 全速沿最佳方向;全无 → 原地待机(武器照常开火)
     let ax = Math.cos(bestAng), ay = Math.sin(bestAng);
     let mag = 1;
-    if (nT === 0 && gemCount === 0 && specCount === 0) { ax = 0; ay = 0; mag = 0; }
+    if ((station && distanceToGoal<48 && nT===0 && !hazEscW && !bossFleeW && !bossEscW) ||
+        (!station && nT === 0 && gemCount === 0 && specCount === 0)) { ax = 0; ay = 0; mag = 0; }
     Auto._lx = Math.cos(bestAng); Auto._ly = Math.sin(bestAng); // 粘滞用单位航向(不受 mag 影响)
     Auto._lastAng = bestAng;
     SV.Input.axis.x = ax * mag;
@@ -423,6 +430,10 @@
   }
   function toggle() { setEnabled(!Auto.enabled); }
 
+  function cancelPick() {
+    if (Auto._lvTimer) { clearTimeout(Auto._lvTimer); Auto._lvTimer = null; }
+    const panel = document.getElementById("levelUp"); if (panel) panel.classList.remove("auto");
+  }
   function init() {
     Auto.enabled = !!SV.Storage.get("autoMode");
     // 包装升级入口:开启时渲染三张卡 + 高亮所选 + 短暂展示后自动确认(级联时缩短);用户可在展示期间手选覆盖
@@ -435,8 +446,7 @@
         let done = false;
         const wrapped = function (c) {                                  // 防双选(自动到时/用户手点/按键 任一触发一次)
           if (done) return; done = true;
-          if (Auto._lvTimer) { clearTimeout(Auto._lvTimer); Auto._lvTimer = null; }
-          const panel = document.getElementById("levelUp"); if (panel) panel.classList.remove("auto");
+          cancelPick();
           SV.HUD.hideLevelUp();
           onSelect(c);                                                  // = onChoose: apply + 级联 + 恢复 playing
         };
@@ -463,6 +473,7 @@
     syncButton();
   }
 
+  Auto.cancelPick = cancelPick;
   Auto.tick = tick;
   Auto.pickUpgrade = pickUpgrade;
   Auto.init = init;

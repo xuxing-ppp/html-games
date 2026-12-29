@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="./icon.svg?v=1">
 <title>Neon Survivor</title>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/transit.css">
 <script src="./version.js"></script>
 </head>
 <body>
@@ -67,6 +68,17 @@
 
     <!-- 提示 -->
     <div id="toast" class="toast"></div>
+    <div id="routeHud" class="hidden">
+      <button id="routeMap" data-act="changeRoute"><canvas width="288" height="224" id="cityMap"></canvas><span id="mapCaption"></span></button>
+      <div id="routePanel">
+        <strong id="routeHint"></strong><div id="routeMessage"></div>
+        <div id="routeMeter"><i></i></div>
+      </div>
+      <div id="routeEnd">
+        <button id="boardTrain" data-act="extract" class="hidden"></button>
+        <div id="modStatus" hidden></div><div id="modCharge"></div>
+      </div>
+    </div>
   </div>
 
   <!-- 虚拟摇杆(仅触屏) -->
@@ -87,6 +99,7 @@
       <h1 class="logo" data-i18n-html="title.logo">Neon <span>Survivor</span></h1>
       <div class="title-actions">
         <button class="big-btn new-game-btn" data-act="start" data-i18n="title.new">＋ NEW GAME</button>
+        <button class="big-btn city-btn" data-act="transit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2H16Q20 2 20 6V16Q20 19 17 19H7Q4 19 4 16V6Q4 2 8 2M5 12H19M5 6H19M12 6V12M8 19L5 23M16 19L19 23M8 15V16M16 15V16"/></svg><span data-i18n="title.transit">LAST TRAIN</span></button>
         <button id="btnContinueRun" class="big-btn continue-btn hidden" data-act="continueRun" data-i18n="title.continue">▶ CONTINUE GAME</button>
         <button class="big-btn exit-btn" data-act="exitGame" data-i18n="title.exit">× EXIT GAME</button>
       </div>
@@ -115,6 +128,26 @@
       </div>
       <div class="author-row">by XuXing &amp; GLM &amp; GPT · <span id="titleVersion" data-game-version="neon_survivor_mobile"></span></div>
     </div>
+  </div>
+
+  <div id="transitScreen" class="screen hidden">
+    <canvas id="railSky"></canvas>
+    <section id="railDeck">
+      <header><button class="mini-btn" data-act="menu" data-i18n="common.title"></button><span id="railRecord"></span></header>
+      <div id="departureBoard">
+        <h1 data-i18n="title.transit"></h1>
+        <p id="briefing"></p>
+      </div>
+      <div id="railLoadout">
+        <div id="coreLabel"></div>
+        <div id="coreOptions"></div>
+        <div id="coreNote"></div>
+        <div id="railActions">
+          <button class="big-btn" data-act="chooseCity" id="chooseCity"></button>
+          <button class="big-btn" data-act="continueCity" id="continueCity"></button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- 浏览器不允许脚本关闭页面时的退出降级页 -->
@@ -248,6 +281,7 @@
         <div><span class="stat-num" id="goKills">0</span><span class="stat-lbl" data-i18n="gameover.kills">KILLS</span></div>
         <div><span class="stat-num" id="goEvo">0</span><span class="stat-lbl" data-i18n="gameover.evos">EVOLUTIONS</span></div>
       </div>
+      <div id="manifest" class="hidden"></div>
       <div id="goWeapons" class="arsenal"></div>
       <div class="best-row"><span class="best-label" data-i18n="gameover.best">PERSONAL BEST:</span><span id="goBest">0:00</span></div>
       <button class="big-btn" data-act="restart" data-i18n="gameover.again">↻ PLAY AGAIN</button>
@@ -272,6 +306,9 @@
   <script src="js/weapons.js"></script>
   <script src="js/waves.js"></script>
   <script src="js/upgrades.js"></script>
+  <script src="js/transit.js"></script>
+  <script src="js/rail-art.js"></script>
+  <script src="js/transit-ui.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/hud.js"></script>
   <script src="js/menus.js"></script>

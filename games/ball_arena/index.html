@@ -1,11 +1,56 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17191c"><title>小球擂台</title><link rel="stylesheet" href="web/style.css"><script src="./version.js"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#17191c"><title>小球擂台</title><link rel="stylesheet" href="web/style.css"><link rel="stylesheet" href="web/workshop.css"><script src="./version.js"></script></head>
 <body><main id="app">
 <header class="masthead"><button id="home-back" hidden>‹ 主界面</button><h1>小球<span>擂台</span></h1><div class="header-actions"><span id="version" data-game-version="ball_arena"></span><button id="help" aria-label="玩法帮助与致谢">?</button><button id="sound" aria-pressed="true">声音开</button></div></header>
 <section id="home" class="home-screen" aria-label="主界面">
  <div class="home-art"><div class="home-arena"><canvas id="home-arena" width="640" height="640" aria-label="随机角色对战演示"></canvas></div><p id="home-demo-label">随机对战 · 演示</p></div>
- <div class="home-menu"><h2>小球<br><span>擂台</span></h2><p class="home-description">212 个角色 · 自动对战</p><div class="home-buttons"><button id="home-free" class="primary">自由对战 <span>↗</span></button><button id="home-tournament">锦标赛 <span>♜</span></button><button id="home-continue-free" hidden>继续当前对战</button><button id="home-continue-tournament" hidden>继续锦标赛</button></div></div>
+ <div class="home-menu"><h2>小球<br><span>擂台</span></h2><p class="home-description">212 个角色 · 自动对战</p><div class="home-buttons"><button id="home-studio" class="primary">创造模式 <span>✦</span></button><button id="home-free">自由对战 <span>↗</span></button><button id="home-club">俱乐部联赛 <span>⚑</span></button><button id="home-tournament">锦标赛 <span>♜</span></button><button id="home-continue-free" hidden>继续当前对战</button><button id="home-continue-tournament" hidden>继续锦标赛</button></div></div>
 </section>
+<section id="studio" class="studio" aria-label="创造模式" hidden>
+ <header class="forge-top">
+  <h2>创造模式</h2>
+  <div class="forge-mode"><button id="edit-orb" aria-pressed="true">造小球</button><button id="edit-field">造擂台</button></div>
+  <button id="forge-load">作品库</button><button id="forge-save">保存作品</button>
+ </header>
+ <div class="forge-work">
+  <div id="forge-stage">
+   <canvas id="forge-canvas" width="880" height="880" aria-label="小球与擂台预览"></canvas>
+   <div class="forge-badge" id="forge-badge"></div>
+   <div class="forge-caption" id="forge-caption"></div>
+  </div>
+  <div id="forge-tools">
+   <section id="assemble">
+    <div class="forge-name"><label><span>名称</span><input id="forge-name" maxlength="10" aria-label="小球名称"></label><button id="pixel-open">画球面</button><button id="forge-random">随机组装</button></div>
+    <div class="forge-budget"><span>装配预算</span><div><i id="forge-meter"></i></div><output id="forge-cost"></output></div>
+    <nav id="part-tabs" aria-label="编辑部位"><button data-part="shell">外形</button><button data-part="weapon">武器</button><button data-part="passive">被动</button><button data-part="special">绝招</button><button data-part="stats">性能</button></nav>
+    <div id="part-picks"></div>
+    <div id="forge-stats" hidden></div>
+    <div id="forge-colors" hidden></div>
+    <p id="forge-tip"></p>
+   </section>
+   <section id="blueprint" hidden>
+    <div class="forge-name"><label>示例擂台<select id="field-preset"></select></label><button id="field-undo">撤销</button></div>
+    <div id="field-tools"></div>
+    <div class="forge-row"><button id="field-rotate">旋转 45°</button><button id="field-delete">删除选中</button><output id="field-count"></output></div>
+    <p id="field-tip"></p>
+   </section>
+   <section id="trial-tools" hidden>
+    <div class="forge-row"><h3 id="trial-result">试打中</h3><span id="trial-clock"></span></div>
+    <div id="trial-hp"></div>
+    <div class="forge-row"><button id="trial-pause">暂停</button><button id="trial-speed">1 倍速</button><button id="trial-retry">原种子重试</button></div>
+    <button id="trial-reverse" class="reverse-button" hidden>逆转一笔 · 回到最后 5 秒</button>
+    <p id="trial-tip"></p>
+   </section>
+  </div>
+ </div>
+ <footer class="forge-bottom">
+  <label>对手<select id="forge-opponent"></select></label>
+  <label>种子<input id="forge-seed" inputmode="numeric" maxlength="10" value="888"></label>
+  <button id="forge-seed-next" aria-label="更换种子">↻</button>
+  <button id="forge-play" class="primary">▶ 试打一局</button>
+ </footer>
+</section>
+<section id="club" hidden aria-label="俱乐部联赛"></section>
 <section id="selection" class="selection" hidden>
  <div class="setup-toolbar"><label>玩法 <select id="mode"><option value="duel">单挑</option><option value="team">团战</option><option value="wheel">车轮战</option><option value="brawl">自由混战</option><option value="boss">Boss 挑战</option></select></label><label id="series-label">赛制 <select id="series"><option value="1">单局</option><option value="3">三局两胜</option><option value="5">五局三胜</option></select></label><button id="random-all">随机对阵</button></div>
  <div id="free-settings-slot"></div>
@@ -33,6 +78,19 @@
 </section>
 <div id="toast" role="status" hidden></div>
 </main>
+<dialog id="club-records"><div class="dialog-head"><h2>联赛档案</h2><button data-close aria-label="关闭档案">×</button></div><div id="records-body" class="dialog-body"></div></dialog>
+<dialog id="pixel-dialog" aria-labelledby="pixel-title">
+ <header class="dialog-head"><h2 id="pixel-title">手绘球面</h2><button data-close aria-label="放弃绘制">×</button></header>
+ <div class="pixel-layout"><canvas id="pixel-art" width="520" height="520" tabindex="0" aria-label="13 乘 13 像素画布，拖动涂色或方向键移动、空格上色"></canvas>
+ <div class="pixel-pens"><div id="pixel-palette"></div><button id="pixel-erase">橡皮擦</button><button id="pixel-mirror" aria-pressed="false">左右镜像</button>
+ <button id="pixel-undo">撤销</button><button id="pixel-wipe">清空</button></div></div>
+ <footer class="dialog-actions"><button data-close>取消</button><button id="pixel-apply" class="primary">装到球上</button></footer>
+</dialog>
+<dialog id="blueprints"><div class="dialog-head"><h2>作品库</h2><button data-close aria-label="关闭作品库">×</button></div>
+ <div class="dialog-body"><p>保存小球和擂台，最多 12 份。切换作品会替换当前草稿。</p><div id="forge-gallery"></div>
+ <h3>从样机开始</h3><div id="forge-samples"></div></div>
+ <div class="dialog-actions"><button data-close>返回</button><button id="save-copy" class="primary">另存一份</button></div>
+</dialog>
 <dialog id="detail"><div class="dialog-head"><h2 id="detail-title"></h2><button data-close aria-label="关闭详情">×</button></div><div id="detail-content"></div><div class="dialog-actions"><button id="detail-favorite"></button><button id="detail-pick" class="primary">选入当前位置</button></div></dialog>
 <section id="match-settings" class="match-settings" aria-label="对战设置">
  <label class="setting-motion">运动 <select id="physics" aria-describedby="physics-hint"><option value="none">直线运动</option><option value="bounce">重力弹跳</option><option value="gyro">陀螺引力</option></select></label>
@@ -62,12 +120,12 @@
   <figure class="map-preview"><canvas id="map-preview" width="440" height="248" aria-label="地图轮廓预览"></canvas><figcaption><output id="map-dimensions"></output><span id="map-area"></span></figcaption></figure>
  </div>
 </dialog>
-<dialog id="help-dialog"><div class="dialog-head"><h2>怎么玩</h2><button data-close aria-label="关闭帮助">×</button></div><div class="dialog-body help-copy"><p>先点红方或蓝方的阵容位置，再点角色。阵容始终在上方，只有角色目录滚动。</p><p>角色自动移动、释放技能。开战后可以暂停、单步或调速，不能干预战局。空格暂停或继续，Esc 关闭弹窗或暂停。点红蓝血条中间的“角色技能”可查看本场双方全部角色的机制：打开时自动暂停，关闭后继续；如果打开前已手动暂停，关闭后保持暂停。</p><p>团战同时入场；车轮战依次入场，胜者保留生命；自由混战各自为战；Boss 挑战由红方 Boss 对抗蓝方挑战者。</p><p>锦标赛支持 4、8、16、32、64、128 球／队，同时上场支持 1V1、2V2、3V3，车轮战支持每队 2–6 个名额，按抽签顺序依次上场、胜者保留生命。精英球在组队中占两个名额，角色全程不重复；数量不足的规模不可选。单败淘汰，每场重新满血；限时按剩余总生命判定，总生命相同才平局并换种子重赛，赛程自动保存。观看重放不会占用“继续当前比赛”，退出重放即结束。</p><p>每局按模式限时：单挑 4:00、团战 6:00、车轮战 10:00、自由混战 8:00、Boss 挑战 8:00；到时按剩余总生命判定，总生命相同才平局。系列赛每局重置生命、换新种子，平局不计胜场；连续三次平局则并列结束。</p><p>顶部设置直接修改并自动保存。运动规则不改变角色技能，Boss 挑战固定为直线运动。弹射垫：四处对称弹射，无伤害，单角色冷却 1 秒；急救补给：每 10 秒出现，接触回复 12 点生命；横扫激光：每 12 秒预警后扫射，造成 8 点普通伤害。随机选人默认只选普通角色，勾选“随机选人包含特殊角色”后，点击“随机对阵”或双方的“随机”还会选到杂鱼、精英和规格外角色，不影响手动选人或锦标赛抽签。锦标赛中的种子用于整届抽签及比赛种子的生成。</p><p>场地机关默认关闭。地图可选预设或自定义宽高，预设调整宽高比例时保持面积；大地图会自动调整镜头。对战底栏可切换阵营圈，选择会自动保存。规格外与 Boss 强度较高，普通随机池不会抽到。原种子重放不重复计入系列赛比分。</p><p>窗口失焦会自动暂停；恢复窗口后按“继续”。收藏、设置和最近阵容保存在此浏览器中。</p><h3>致谢</h3><p>感谢原作者 <a class="credit-link" href="https://space.bilibili.com/3546819271330077" target="_blank" rel="noopener noreferrer">Kizu_Na ↗</a> 创作《小球对战》。本作沿用原作的战斗核心与 184 个角色，重新设计交互，并加入原创角色与场地机关。</p></div></dialog>
+<dialog id="help-dialog"><div class="dialog-head"><h2>怎么玩</h2><button data-close aria-label="关闭帮助">×</button></div><div class="dialog-body help-copy"><p><strong>创造模式</strong>　给小球起名，搭配外形、武器、被动、绝招与性能，总预算 100 点。点「画球面」可用手指或鼠标涂色，也可聚焦画布后用方向键移动、空格落笔。造擂台时先选机关，再点空地放置或拖动现有机关。两个传送门自动配对。试打沿用当前种子，方便逐项调整。已保存的小球可以担任对手或签约俱乐部。</p><p><strong>逆转一笔</strong>　在双队对战或试打结束后，回到最后五秒。画一面临时弹墙，分屏对比另一种结局。不会更新比分和赛季记录。</p><p><strong>俱乐部联赛</strong>　选秀签下三名成员，每轮选择两名上场。训练和换人只在赛前生效。四队循环赛按积分和净剩余生命决出冠军。</p><p><strong>自由对战</strong>　先点红方或蓝方的阵容位置，再点角色。阵容始终在上方，只有角色目录滚动。</p><p>角色自动移动、释放技能。开战后可以暂停、单步或调速，不能干预战局。空格暂停或继续，Esc 关闭弹窗或暂停。点红蓝血条中间的“角色技能”可查看本场双方全部角色的机制：打开时自动暂停，关闭后继续；如果打开前已手动暂停，关闭后保持暂停。</p><p>团战同时入场；车轮战依次入场，胜者保留生命；自由混战各自为战；Boss 挑战由红方 Boss 对抗蓝方挑战者。</p><p>锦标赛支持 4、8、16、32、64、128 球／队，同时上场支持 1V1、2V2、3V3，车轮战支持每队 2–6 个名额，按抽签顺序依次上场、胜者保留生命。精英球在组队中占两个名额，角色全程不重复；数量不足的规模不可选。单败淘汰，每场重新满血；限时按剩余总生命判定，总生命相同才平局并换种子重赛，赛程自动保存。观看重放不会占用“继续当前比赛”，退出重放即结束。</p><p>每局按模式限时：单挑 4:00、团战 6:00、车轮战 10:00、自由混战 8:00、Boss 挑战 8:00；到时按剩余总生命判定，总生命相同才平局。系列赛每局重置生命、换新种子，平局不计胜场；连续三次平局则并列结束。</p><p>顶部设置直接修改并自动保存。运动规则不改变角色技能，Boss 挑战固定为直线运动。弹射垫：四处对称弹射，无伤害，单角色冷却 1 秒；急救补给：每 10 秒出现，接触回复 12 点生命；横扫激光：每 12 秒预警后扫射，造成 8 点普通伤害。随机选人默认只选普通角色，勾选“随机选人包含特殊角色”后，点击“随机对阵”或双方的“随机”还会选到杂鱼、精英和规格外角色，不影响手动选人或锦标赛抽签。锦标赛中的种子用于整届抽签及比赛种子的生成。</p><p>场地机关默认关闭。地图可选预设或自定义宽高，预设调整宽高比例时保持面积；大地图会自动调整镜头。对战底栏可切换阵营圈，选择会自动保存。规格外与 Boss 强度较高，普通随机池不会抽到。原种子重放不重复计入系列赛比分。</p><p>窗口失焦会自动暂停；恢复窗口后按“继续”。收藏、设置和最近阵容保存在此浏览器中。</p><h3>致谢</h3><p>感谢原作者 <a class="credit-link" href="https://space.bilibili.com/3546819271330077" target="_blank" rel="noopener noreferrer">Kizu_Na ↗</a> 创作《小球对战》。本作沿用原作的战斗核心与 184 个角色，重新设计交互，并加入原创角色与场地机关。</p></div></dialog>
 <dialog id="lineup-detail"><div class="dialog-head"><h2 id="lineup-detail-title">当前阵容</h2><button data-close aria-label="关闭阵容">×</button></div><div id="lineup-detail-body" class="dialog-body"></div></dialog>
 <dialog id="tournament-reset-dialog"><div class="dialog-head"><h2>重新抽签？</h2><button data-close aria-label="取消重新抽签">×</button></div><div class="dialog-body"><p>本届赛程和比赛结果将被清除，返回开赛设置。自由对战的阵容和收藏会保留。</p></div><div class="dialog-actions"><button data-close>保留赛程</button><button id="tournament-reset-confirm" class="primary">重新设置</button></div></dialog>
 <dialog id="tournament-match-detail"><div class="dialog-head"><h2 id="tournament-detail-title">比赛详情</h2><button data-close aria-label="关闭比赛详情">×</button></div><div id="tournament-detail-body" class="dialog-body"></div><div class="dialog-actions"><button id="tournament-detail-watch" class="primary">观看比赛</button></div></dialog>
 <dialog id="skills-dialog"><div class="dialog-head"><h2>角色技能</h2><button data-close aria-label="关闭角色技能">×</button></div><div id="skills-body" class="dialog-body skills-body"></div><div class="dialog-actions"><button data-close class="primary">关闭</button></div></dialog>
-<dialog id="result"><div class="result-emblem" aria-hidden="true">★</div><h2 id="result-title"></h2><p id="result-subtitle"></p><div id="result-score"></div><button id="next-round" class="primary">下一局</button><div class="result-actions"><button id="replay-result">原种子重放</button><button id="rematch">换种子再战</button><button id="edit-result">调整阵容</button></div></dialog>
+<dialog id="result"><div class="result-emblem" aria-hidden="true">★</div><h2 id="result-title"></h2><p id="result-subtitle"></p><div id="result-score"></div><button id="next-round" class="primary">下一局</button><button id="reverse-result" class="reverse-button" hidden>逆转一笔 · 改写最后 5 秒</button><div class="result-actions"><button id="replay-result">原种子重放</button><button id="rematch">换种子再战</button><button id="edit-result">调整阵容</button></div></dialog>
 <script defer src="src/core/ball-registry.js"></script>
 <script defer src="src/core/effects.js"></script>
 <script defer src="src/core/knockback.js"></script>
@@ -304,6 +362,14 @@
 <script defer src="web/mechanisms.js"></script>
 <script defer src="web/tournament-core.js"></script>
 <script defer src="web/tournament.js"></script>
+<script defer src="web/forge.js"></script>
+<script defer src="web/forge-board.js"></script>
+<script defer src="web/forge-art.js"></script>
 <script defer src="web/app.js"></script>
 <script defer src="web/tournament-ui.js"></script>
+<script defer src="web/studio.js"></script>
+<script defer src="web/paint.js"></script>
+<script defer src="web/reverse.js"></script>
+<script defer src="web/league.js"></script>
+<script defer src="web/club.js"></script>
 </body></html>
