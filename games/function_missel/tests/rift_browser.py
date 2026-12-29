@@ -35,6 +35,7 @@ with sync_playwright() as pw:
     click('#expedition')
     page.locator('#routes button').first.click()
     page.clock.run_for(120)
+    assert '虚圈' in page.locator('#rift-note').inner_text()
     page.mouse.move(*point(-7,3))
     page.mouse.down()
     page.mouse.move(*point(-7,0),steps=4)
@@ -56,6 +57,9 @@ with sync_playwright() as pw:
             if page.locator('#timing').is_visible():
                 page.locator('#timing').fill(str(shot[2] if len(shot)>2 else 0))
             assert page.evaluate('MissileApp.game.plan.targets')>0,(i,shot)
+            if i==0:
+                assert page.locator('#blast.on-target').count()==1
+                assert '预计命中全部' in page.locator('#rift-note').inner_text()
             click('#blast')
             page.clock.run_for(160)
             if i in (0,8):

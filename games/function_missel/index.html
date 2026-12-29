@@ -14,6 +14,7 @@
     <h1>函数导弹</h1><span id="status"></span>
     <nav>
       <button id="pause" hidden>暂停</button><button id="menu" hidden>主界面</button>
+      <button id="continue" hidden>继续对局</button>
       <button id="settings">设置</button><button id="help">帮助</button>
     </nav>
   </header>
@@ -25,14 +26,11 @@
         <div class="game-version" data-game-version="function_missel"></div>
         <h2>函数<span>导弹</span></h2>
         <div class="adventure">
-          <button id="expedition" class="primary">裂隙远征 <span>➜</span></button>
+          <button id="campaign" class="primary">星环闯关 <span id="stage"></span></button>
+          <button id="levels">选关 <b id="stars"></b></button>
+          <button id="expedition">裂隙远征 <span>三段弹道</span></button>
           <button id="workshop">关卡工坊</button>
         </div>
-        <div class="classic">
-          <button id="campaign">星环闯关</button>
-          <button id="levels">选关 <b id="stars"></b></button>
-        </div>
-        <button id="continue" hidden>继续对局</button>
       </div>
       <form id="setup">
         <strong>本地对战</strong>
@@ -96,7 +94,7 @@
     <div class="turn"><strong id="turn"></strong><span id="timer"></span></div>
     <div class="input-row">
       <button id="mode">移动</button>
-      <label class="formula">f(x) = <input id="formula" autocomplete="off" spellcheck="false" placeholder="点击战场瞄准，或输入函数" aria-label="函数表达式"></label>
+      <label class="formula">f(x) = <input id="formula" autocomplete="off" spellcheck="false" placeholder="点对手自动填入，或输入函数" aria-label="函数表达式"></label>
       <button id="fire" class="primary">发射 ↗</button>
     </div>
     <div class="details">
@@ -108,7 +106,7 @@
 </main>
 <dialog id="routes-dialog">
   <h2>裂隙远征</h2>
-  <p>拖动青色点调整高度，点击下方分段按钮改变弧线。击毁所有金色靶机即可通关。</p>
+  <p>每个青点控制一段弹道。换弹、调弧线，击毁所有金色靶机。</p>
   <div id="routes"></div>
   <button data-close>返回</button>
 </dialog>
@@ -132,7 +130,7 @@
   <p id="code-result" role="status"></p>
   <div class="actions"><button id="copy-code">复制</button><button id="import-code" class="primary">导入</button><button data-close>返回</button></div>
 </dialog>
-<dialog id="map-dialog"><h2>星环突围</h2><div id="map"></div><button data-close>返回</button></dialog>
+<dialog id="map-dialog"><h2>星环闯关</h2><div id="map"></div><button data-close>返回</button></dialog>
 <dialog id="settings-dialog">
   <h2>设置</h2>
   <label class="setting"><input id="coords" type="checkbox"> 对战时显示玩家坐标</label>
@@ -142,15 +140,22 @@
 <dialog id="help-dialog">
   <h2>玩法</h2>
   <div class="reading">
-    <h3>裂隙远征</h3>
-    <p>拖动青色点改变高度，点击下方分段按钮切换弧线。点击弹种可换弹，「战术提示」会介绍当前弹种和本关目标。开火前，青色准星预告命中，蓝圈表示护盾开启。移动陨石和护盾可用时相滑杆调整。</p>
-    <h3>关卡工坊</h3>
-    <p>选择物件后点击格点放置，也可拖动已有物件，右键或使用擦除工具移除。单关最多 24 件，包含 1 至 8 架靶机。虫洞需成对放置，左进右出。</p>
-    <p>试飞使用全部五种弹药。未通过试飞也可以分享，是否可解由创作者自行检验。工坊尽可能自动保存一份本地草稿。</p>
-    <h3>单人 · 星环突围</h3>
+    <section data-help="orbit">
+    <h3>单人 · 星环闯关</h3>
     <p>上下拖动青色圆点，让橙色弹道穿过星星，再按发射。也可用下方滑杆微调，左右键选点、上下键升降、空格发射。</p>
     <p>每发都从零开始集星。一次集够本关要求的星数，才能击穿终点的护盾。陨石会截停导弹，被炸碎后本关内不会复原，重置可恢复。上下虚线外是航道禁区。</p>
     <p>每关最多 3 星，通关后可在主界面选关重玩。弹道是经过起点、青色圆点和终点的函数曲线，一个圆点可以弯出抛物线，三个圆点就可以连续转弯。</p>
+    </section>
+    <section data-help="rift">
+    <h3>裂隙远征</h3>
+    <p>拖动青色点改变高度，点击下方分段按钮切换弧线。点击弹种可换弹，「战术提示」会介绍当前弹种和本关目标。开火前，青色准星预告命中，蓝圈表示护盾开启。移动陨石和护盾可用时相滑杆调整。</p>
+    </section>
+    <section data-help="edit">
+    <h3>关卡工坊</h3>
+    <p>选择物件后点击格点放置，也可拖动已有物件，右键或使用擦除工具移除。单关最多 24 件，包含 1 至 8 架靶机。虫洞需成对放置，左进右出。</p>
+    <p>试飞使用全部五种弹药。未通过试飞也可以分享，是否可解由创作者自行检验。工坊尽可能自动保存一份本地草稿。</p>
+    </section>
+    <section data-help="duel">
     <h3>本地对战</h3>
     <p>点击战场瞄准，再拖动弧度绕过掩体。也可直接输入函数，系统自动添加常数 C，让弹道经过你的坐标。发射后，导弹沿曲线向左右两侧前进。</p>
     <p>每人 3 点生命，每次命中损失 1 点。导弹可以贯穿多个对手，撞到掩体则停止，并挖出半径 0.6 的缺口。最后存活者获胜。</p>
@@ -158,6 +163,7 @@
     <p>真人每回合 60 秒。到时自动发射当前有效函数，无效则跳过。主界面、帮助、设置和暂停期间均冻结对局。</p>
     <p>支持 x、+ − * / **、括号、pi、E，以及 sin cos tan asin acos atan sinh cosh tanh exp log ln sqrt abs。乘法须写 *，幂写 **。</p>
     <p>Enter 发射。公式框外按 P 暂停，Esc 返回主界面，结算时 R 重开。所有操作也可点按钮。</p>
+    </section>
   </div>
   <button data-close>返回</button>
 </dialog>

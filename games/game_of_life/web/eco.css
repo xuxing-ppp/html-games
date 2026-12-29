@@ -1,4 +1,4 @@
-/* Sky, paper and leaf hues are shared with the title pond. */
+/* The player lifts the board to see the meadow beneath it. */
 #ecology {
   position:relative; height:100dvh; display:flex; overflow:hidden;
   color:#264639; background:#244d43; font:16px/1.5 "PingFang SC","Noto Sans CJK SC",sans-serif;
@@ -154,3 +154,26 @@
 #eco-coats {margin-bottom:16px}
 #eco-kin>small {display:block;color:#3a6557;margin:8px 0}
 #eco-dock button[data-pick="disaster"].active {color:#7b2515;background:#ffb99e}
+#eco-dock [data-pick="plot"] svg{stroke:#266748;fill:#c4e588;stroke-width:1.9;stroke-linecap:round}
+#eco-dock [data-pick="plot"].active{background:#bee49c}
+#eco-picker button:disabled{color:#625f50}
+#eco-bar{inset:0 0 auto;padding:6px clamp(12px,2.5vw,50px);background:var(--forest);pointer-events:auto;box-shadow:0 3px 14px #112e2630}
+#eco-bar #eco-exit,#eco-bar #eco-pop,#eco-clock,#eco-clock-controls{background:transparent;box-shadow:none}
+#eco-bar #eco-exit{width:auto;font-size:16px;min-width:40px;height:40px;border:1px solid #b9d8b677;margin-left:8px}
+#eco-bar #eco-pop{background:#11332a77}
+@container(max-width:1090px){
+  #eco-bar .brand{display:none}
+  #eco-bar #eco-exit{margin-left:0}
+}
+@container(max-width:765px){
+  #eco-bar{padding:5px 9px;flex-wrap:wrap;gap:4px}
+  #eco-bar #eco-exit{height:33px;min-width:33px!important;min-height:33px;font-size:19px;padding:0}
+  #eco-exit span{display:none}
+}
+@container(max-width:510px){#eco-bar #eco-pop{margin-inline:auto}}
+@container(max-width:520px){#eco-dock button{min-width:12.75cqw;padding-inline:3px}}
+#eco-sprouts{background:var(--forest);padding:6px 12px;border-radius:18px;color:#ffdc75;font-size:15px;font-weight:600}
+#eco-tools:has(#eco-message:not([hidden])) #eco-sprouts{display:none}
+@container(max-width:735px){
+  #eco-tools #eco-message{max-width:calc(100cqw - 114px);text-align:center}
+}

@@ -105,7 +105,7 @@
 
       // 常规刷怪(套难度乘子)
       if (state.spawnPause <= 0 && state.enemies.length < C.MAX_ENEMIES) {
-        state.spawnAccum += dt * CU.spawnRate(t) * (state.city?SV.Transit.density(state):1) * diff.spawnMul * early * spawnFactor * ((state.charMods && state.charMods.enemySpawnMul) || 1);
+        state.spawnAccum += dt * CU.spawnRate(t) * diff.spawnMul * early * spawnFactor * ((state.charMods && state.charMods.enemySpawnMul) || 1);
         while (state.spawnAccum >= 1) {
           state.spawnAccum -= 1;
           spawnAtRing(state, pickType(state, t), spawnFactor);
@@ -127,7 +127,7 @@
         const pair = bosses[i];
         if (!state.bossSpawned[i] && state.time >= pair[1]) {
           state.bossSpawned[i] = true;
-          bossQueue.push({ type: U.choice(pair[0]), source: "story" });
+          bossQueue.push({ type: state.stage.signature ? pair[0][0] : U.choice(pair[0]), source: "story" });
         }
       }
       for (let i = 0; i < state.pendingBosses.length;) {

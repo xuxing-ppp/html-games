@@ -1,5 +1,5 @@
 // Practical weapon audit: node tests/weapon_balance.js --assert [--all|--bridge|--weapon ID]
-// --all covers 221 forms at their stage times; --bridge compares L4/L5 at 10 min.
+// --all covers 244 forms at their stage times; --bridge compares L4/L5 at 10 min.
 // --range ID is an isolated single-target mechanism check, not a balance score.
 // JSON lines record each fixed-seed run. Tests stay local under ignored tests/.
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -147,8 +147,8 @@ for (const id of targets) {
 }
 if (process.argv.includes('--assert')) {
   const problems = checkLevels();
-  if (baseIds.length !== 21 || evoIds.length !== 21 || fusionIds.length !== 32)
-    problems.push('Weapon coverage differs from 21/21/32');
+  if (baseIds.length !== 23 || evoIds.length !== 23 || fusionIds.length !== 37)
+    problems.push('Weapon coverage differs from 23/23/37');
   for (const row of rows) if (row.peak > C.CONST.MAX_PROJECTILES)
     problems.push(`${row.id} projectile peak ${row.peak}`);
   if (bridge) {

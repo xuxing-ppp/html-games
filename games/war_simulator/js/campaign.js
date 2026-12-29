@@ -16,14 +16,14 @@
   function unlocked(){let n=0;while(n<levels.length-1&&progress[n]>0)n++;return n;}
   function deploy(team,groups){let col=0;for(const [id,n] of groups){for(let i=0;i<n;i++)W.Game.createUnit(id,team,(team==='red'?-1:1)*(180+(col+Math.floor(i/6))*66),(i%6-(Math.min(n,6)-1)/2)*56);col+=Math.ceil(n/6);}}
   function restoreEnemy(){if(!active)return;W.Game.state.units=W.Game.state.units.filter(u=>u.team!=='blue');deploy('blue',levels[index].enemy);W.Game.recomputeCosts();}
-  function load(i){if(i<0||i>=levels.length||i>unlocked())return false;active=true;index=i;W.Orders?.set();W.Terrain.setMap('meadow');W.Game.clearAll(true);W.Lab.clearHistory();deploy('blue',levels[i].enemy);deploy('red',levels[i].army);W.Game.recomputeCosts();$('battleMode').value=levels[i].mode;$('battleMode').onchange?.();W.UI.updatePhaseUI();W.Renderer.fit();refresh();W.UI.flash('你指挥红军 · 可调整推荐阵容');return true;}
-  function leave(){active=false;W.Game.clearAll(true);W.Lab.clearHistory();$('btnNextLevel').hidden=true;W.UI.updatePhaseUI();refresh();W.UI.flash('已返回自由沙盘');}
+  function load(i){if(i<0||i>=levels.length||i>unlocked())return false;active=true;index=i;W.Orders?.set();W.Terrain.setMap('meadow');W.Game.clearAll(true);W.Lab.clearHistory();deploy('blue',levels[i].enemy);deploy('red',levels[i].army);W.Game.recomputeCosts();$('battleMode').value=levels[i].mode;$('battleMode').onchange?.();W.UI.updatePhaseUI();W.Renderer.fit();refresh();return true;}
+  function leave(){active=false;W.Game.clearAll(true);W.Lab.clearHistory();$('btnNextLevel').hidden=true;W.UI.updatePhaseUI();refresh();}
   function allow(typeId,team){if(!active)return true;if(team!=='red'){W.UI.flash('闯关时只能调整红军');return false;}W.Game.recomputeCosts();if(W.Game.state.redCost+T[typeId].cost>levels[index].budget){W.UI.flash('预算不足，删除士兵可返还预算');return false;}return true;}
   function canStart(){if(!active)return true;W.Game.recomputeCosts();if(W.Game.state.redCost>levels[index].budget){W.UI.flash('超出关卡预算，请调整阵容');return false;}spent=W.Game.state.redCost;return true;}
   function result(winner,seconds){if(!active)return;const won=winner==='red',alive=W.Game.state.units.filter(u=>u.alive&&u.team==='red').length,original=W.Game.state.setupSnapshot.filter(u=>u.team==='red').length;
     const stars=won?1+(alive>=Math.ceil(original/2)?1:0)+(spent<=levels[index].budget*.85?1:0):0;
     if(won){progress[index]=Math.max(progress[index],stars);try{localStorage.setItem('war-lab-campaign-v1',JSON.stringify(progress));}catch(e){W.UI.flash('进度暂存于本次游戏，浏览器未允许保存');}}
-    $('bannerTitle').textContent=won?(index===levels.length-1?'战役通关！':'关卡胜利！'):winner==='draw'?'势均力敌':'再试一种战术';
+    $('bannerTitle').textContent=won?(index===levels.length-1?'战役通关！':'关卡胜利！'):winner==='draw'?'平局 · 未过关':'蓝军胜 · 未过关';
     $('bannerSub').textContent=won?`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} · ${seconds.toFixed(1)} 秒 · 花费 ${spent}/${levels[index].budget} · 存活 ${alive}/${original}`:levels[index].tip;
     $('btnNextLevel').hidden=!won||index===levels.length-1;refresh();
   }

@@ -74,6 +74,8 @@ def run(page):
         click('[data-town-ask]')
 
     page.goto(URL)
+    assert '催粮单' in page.locator('.title-copy').inner_text()
+    assert '判词改变下月县情' in page.locator('#town-start').inner_text()
     button('开始游戏')
     old = state(STORY)
     assert old
@@ -93,6 +95,7 @@ def run(page):
     assert page.locator('.town-ferry').evaluate("n=>getComputedStyle(n).animationName") == 'none'
     click('[data-town-court]')
     assert not page.locator('[data-town-present]').count()
+    assert '回县城' in page.locator('.town-briefing').inner_text()
     button('提示')
     click('dialog summary')
     assert '码头' in page.locator('dialog').inner_text()
@@ -103,6 +106,7 @@ def run(page):
     click('[data-town-present]')
     click('[data-town-proof=market]')
     assert json.loads(state())['rejected'] == 'market'
+    assert not page.locator('.town-briefing').count()
     before = state()
     page.reload()
     click('#town-start')

@@ -2,7 +2,7 @@ import os
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
  b=p.chromium.launch(headless=True,**({'executable_path':os.environ['KART_BROWSER_PATH']} if os.environ.get('KART_BROWSER_PATH') else {}),args=['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
- page=b.new_page(viewport={'width':960,'height':540});page.add_init_script('window.requestAnimationFrame=()=>0');page.goto(os.environ.get('KART_TEST_URL','http://localhost:8000'),wait_until='networkidle');page.evaluate("async()=>{window.g=await import('/src/game.js');window.T=await import('/lib/three.module.js')}")
+ page=b.new_page(viewport={'width':960,'height':540});page.add_init_script('window.requestAnimationFrame=()=>0');page.goto(os.environ.get('KART_TEST_URL','http://localhost:8000'),wait_until='networkidle');page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.T=await import(new URL('lib/three.module.js',location.href).href)}")
  page.evaluate('g.SETTINGS.laps=1;g.SETTINGS.diff="normal"')
  for i in range(12):
   page.locator(f'[data-track-jump="{i}"]').dispatch_event('click');page.locator('#startBtn').dispatch_event('click')

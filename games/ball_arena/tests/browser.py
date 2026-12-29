@@ -153,10 +153,12 @@ try:
     page.click('[data-pick="arenaLatticeCarpenter"]')
     assert page.evaluate("ArenaApp.state.left[0]==='arenaLatticeCarpenter'")
     result=page.evaluate("""() => {
-     const opponent=ArenaApp.state.right[0];
-     ArenaApp.state.right[0]='arenaSpring';
+     // Match the fixed seed in builtLatticeFixture. A random opening can cut
+     // the board before the scripted contact that checks the healing effect.
+     const opponent=ArenaApp.state.right[0],seed=ArenaApp.state.seedText;
+     ArenaApp.state.right[0]='arenaSpring';ArenaApp.state.seedText='332';
      ArenaApp.startMatch();ArenaApp.pause(true);
-     ArenaApp.state.right[0]=opponent;
+     ArenaApp.state.right[0]=opponent;ArenaApp.state.seedText=seed;
      const engine=ArenaApp.engine,[builder,target]=engine.game.balls;
      const {left,centerX,centerY}=engine.arena;
      builder.x=builder.prevX=left+builder.radius;builder.y=builder.prevY=centerY;

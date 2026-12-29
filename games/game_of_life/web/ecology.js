@@ -6,11 +6,12 @@
   const notes=LifeGarden.notes;
   const ui={selected:0,hover:0,pointer:null,follow:false,tool:'look'};
   const choices={
+    plot:{plant:'移栽叶子',cut:'取样到苗床'},
     release:{rabbit:'放野兔',fox:'放狐狸'},
     terrain:{forest:'林地',pond:'湖水',rock:'石坡',meadow:'草甸'},
     disaster:{fire:'点燃山火',meteor:'陨石撞击'}
   };
-  const hints={look:'点一只动物，看看它的家族。拖动可平移。',sow:'在草地上点按或拖动播种',
+  const hints={cut:'点一处草丛，带走周围 11 × 7 格内的茂草。',plant:'点草地种下这组叶子，生长十二代。',look:'点一只动物，看看它的家族。拖动可平移。',sow:'在草地上点按或拖动播种',
     rabbit:'点草地放一只野兔，至少两只才有机会繁衍。',fox:'点草地放一只狐狸，它饿了就会出发狩猎。',
     shower:'点按或拖动，滋润土地、扑灭山火。',fire:'点一处草地引发山火，草木会被烧毁。',meteor:'点选陨石落点，撞击会夺走生命并留下湖泊。'};
   const cause={'寿终':'寿终','捕食':'被捕食','饥饿':'饥饿离世','山火':'遇上山火','陨石':'陨石撞击','失去栖地':'失去栖地'};
@@ -50,24 +51,57 @@
     view.invalidate();view.resize();view.reset();
     updateTime();updateHUD();dirty=true;
   }
-  $('eco-open').onclick=()=>{
-    $('wilds').hidden=true;Pond.paint(false);main.hidden=false;
-    if (!w) {
-      try {w=EcoSave.load();}
-      catch {
-        saved='未能读取存档，已暂时关闭自动保存。请导出新世界或手动确认替换。';
-        saveBlocked=true;
-      }
-      resetWorld(w||E.create());
-    } else {view.resize();updateHUD();dirty=true;}
+  // The meadow beneath the board is the player's own world. In the
+  // background it is a still image: no time, random state or saves advance.
+  let origin='garden';
+  function backdrop(){
+    $('surround').append(map);map.tabIndex=-1;
+    view.resize();view.reset();view.render(w,{});
+  }
+  function enter(points,animal){
+    origin=document.body.dataset.scene;
+    if(origin==='garden')LifeGarden.leave();
+    else {LifeApp.leave();$('app').hidden=true;}
+    document.body.dataset.scene='river';
+    $('eco-bar').prepend(document.querySelector('.brand'));
+    main.hidden=false;$('eco-scene').prepend(map);map.tabIndex=0;
+    ui.pattern=points;
+    $('eco-exit').title=origin==='garden'?'返回花圃':'返回苗床';
+    $('eco-exit').setAttribute('aria-label',$('eco-exit').title);
+    $('eco-exit').lastElementChild.textContent=origin==='garden'?'回花圃':'回苗床';
+    view.resize();view.reset();updateTime();updateHUD();dirty=true;
     notes(392,494,659);
-    hint(saveBlocked?saved:hints.look,4800);
+    const carry=!animal && points.length && (origin==='lab'||LifeGarden.canPlant);
+    tool(carry?'plant':'look',false);
+    const text=carry?'点草地移栽这 '+points.length+' 片叶子，或选「观察」看动物。':
+      points.length?'点一只兔子观察。选「移栽」能种下花圃里的叶子。':'中心没有活叶。选「移栽」取样，或点兔子观察。';
+    if(animal)select(animal.id);
+    if(!animal||saveBlocked)hint(saveBlocked?saved:text,5500);
     savedAt=mark=performance.now();
     frame=requestAnimationFrame(loop);
+  }
+  function nearby(e) {
+    if(e.target!==$('meadow'))return null;
+    const p=here(e),[x,y]=view.pos(p.x,p.y);
+    return spot(x,y);
+  }
+  $('meadow').onpointermove=e=>{$('meadow').style.cursor=nearby(e)?'pointer':'';};
+  $('meadow').onclick=e=>{
+    const a=nearby(e);
+    if(a)enter(LifeGarden.pattern(),a);
   };
-  function exit() {
+  $('eco-open').onclick=()=>{
+    if(document.body.dataset.scene==='lab') LifeApp.cut(enter);
+    else enter(LifeGarden.pattern());
+  };
+  function exit(sample){
     save();cancelAnimationFrame(frame);clearTimeout(messageTimer);pointers.clear();
-    action=pinch=null;ui.hover=0;ui.pointer=null;main.hidden=true;LifeGarden.showTitle();
+    action=pinch=null;ui.hover=0;ui.pointer=null;main.hidden=true;
+    $('home').prepend(document.querySelector('.brand'));
+    closePanel();backdrop();
+    if(Array.isArray(sample))LifeApp.extend(sample,'河湾取样');
+    else if(origin==='lab')LifeApp.showLab();
+    else LifeGarden.open();
   }
   $('eco-exit').onclick=exit;
   window.addEventListener('pagehide',()=>{if (active()) save();});
@@ -134,6 +168,8 @@
     const c=climate(w);
     const day='第 '+(1+Math.floor(c.day))+' 日';
     const sky=c.rain?(c.temp<4?'雪':'雨'):c.sun<.16?'夜':'晴';
+    $('eco-sprouts').hidden=!w.patch;
+    if(w.patch) $('eco-sprouts').textContent='移栽 · 第 '+Math.floor((w.tick-w.patch.planted)/(2*FPS))+' / 12 代';
     $('eco-clock').textContent=E.seasons[c.season]+' · '+day+'  '+sky+' '+Math.round(c.temp)+'°';
     const fox=w.animals.reduce((n,a)=>n+a.kind,0);
     $('eco-g').textContent=w.grass.reduce((n,g)=>n+Number(g>.1),0);
@@ -154,9 +190,13 @@
     const elapsed=Math.max(0,Math.min(time-mark,300));mark=time;
     if(running()) {
       lag+=elapsed*rates[rate]*FPS/1000;
+      const planted=w.patch?.planted;
       while(lag>=1) {
         if(w.events.some(e=>e.type==='fire' && (w.tick+1-e.tick)%4===0)) view.invalidate();
         E.step(w);lag--;
+      }
+      if(planted!==undefined&&!w.patch&&ui.tool==='look'&&!panel&&!saveBlocked){
+        hint(w.tick-planted>=DAY?'长过十二代了。试试「移栽」里的「取样到苗床」。':'新芽停下了。留下的草还能喂兔子。',4200);
       }
     }
     if(time-savedAt>8000 && !saveBlocked && !menu.open && !document.hidden) save();
@@ -164,7 +204,11 @@
     if (running() || dirty) view.render(w,ui,lag);
     dirty=false;
   }
-  new ResizeObserver(()=>{if(active()){view.resize();dirty=true;}}).observe(map);
+  new ResizeObserver(()=>{
+    view.resize();
+    if(active())dirty=true;
+    else {view.reset();view.render(w,{});}
+  }).observe(map);
   EcoView.portrait($('eco-rabbit'),{id:1,kind:0,coat:0});
   EcoView.portrait($('eco-fox'),{id:2,kind:1,coat:0});
 
@@ -319,8 +363,8 @@
     document.querySelectorAll('#eco-dock button').forEach(b=>{
       if (b.dataset.pick) {
         const group=b.dataset.pick;
-        const chosen={rabbit:'野兔',fox:'狐狸',shower:'降雨',fire:'山火',meteor:'陨石',...choices.terrain};
-        const titles={release:'放生',terrain:'地形',climate:'气候',disaster:'天灾'};
+        const chosen={plant:'移栽',cut:'取样',rabbit:'野兔',fox:'狐狸',shower:'降雨',fire:'山火',meteor:'陨石',...choices.terrain};
+        const titles={plot:'移栽',release:'放生',terrain:'地形',climate:'气候',disaster:'天灾'};
         const selected=id==='shower'?group==='climate':Object.hasOwn(choices[group]||{},id);
         b.lastChild.textContent=selected?chosen[id]:titles[group];
         b.setAttribute('aria-label',titles[group]+(selected?' · '+chosen[id]:''));
@@ -341,11 +385,26 @@
     tool('look',false);
     p.hidden=false;p.dataset.name=name;
     p.replaceChildren(...Object.entries(choices[name]).map(([id,title])=>{
-      return button(title,()=>tool(id));
+      const option=button(id==='plant'?title+' · '+ui.pattern.length+' 片':title,()=>tool(id));
+      option.disabled=id==='plant'&&!ui.pattern.length;
+      return option;
     }));
   });
   function change(x,y,drag=false) {
     const toolName=ui.tool;
+    if(toolName==='cut'){
+      const sample=E.cut(w,x,y);
+      if(sample.length)exit(sample);
+      else hint('这里没有茂草。选叶子多的地方。');
+      return;
+    }
+    if(toolName==='plant'){
+      const added=E.plant(w,ui.pattern,x,y);
+      if(!added){hint('这里栽不下。试试平坦的草地。');return;}
+      dirty=true;tool('look',false);
+      hint('种下 '+added+' 片。'+(paused?'点「继续」看它们发芽。':'金圈是新芽，兔子也会来吃。'),4300);
+      notes(440,587,784);save();return;
+    }
     const result=E.intervene(w,toolName,x,y);
     if(!result) {
       if(!drag) hint(w.animals.length>=E.MAX && ['rabbit','fox'].includes(toolName)?
@@ -455,4 +514,11 @@
         (Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown'))*45);dirty=true;
     }
   });
+  try {w=EcoSave.load();}
+  catch {
+    saved='未能读取存档，已暂时关闭自动保存。请导出新世界或手动确认替换。';
+    saveBlocked=true;
+  }
+  w??=E.create();
+  backdrop();
 })();

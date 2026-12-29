@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GAME, SETTINGS, CARS, racing } from '../config.js';
+import { GAME, SETTINGS, CARS, CFG, racing } from '../config.js';
 import { THEMES, TRACKS, TAU } from '../world/tracks.js';
 import { M } from '../world/kart.js';
 import { sampleRoute, roadPoint, roadQuaternion } from '../world/course.js';
@@ -104,7 +104,7 @@ function buildLobby() {
   $('weatherBtn').onclick=()=>{GAME.weather=(GAME.weather+1)%3;$('weatherBtn').textContent='天气：'+['晴朗','雨幕','飘雪'][GAME.weather]+' ↻';refreshRecord();};
   $('carInfo').textContent=CARS[0].detail;
   let helpSource;
-  const openHelp=event=>{helpSource=event.currentTarget;$('menu').inert=true;$('drivingGuide').classList.remove('hidden');$('drivingHelpClose').focus();};
+  const openHelp=event=>{helpSource=event.currentTarget;$('menu').inert=true;$('drivingGuide').classList.remove('hidden');$('drivingGuide').querySelector('.driving-instructions').scrollTop=0;$('drivingHelpClose').focus({preventScroll:true});};
   const closeHelp=()=>{$('drivingGuide').classList.add('hidden');$('menu').inert=false;helpSource?.focus();};
   $('menuHelpBtn').onclick=openHelp;$('drivingHelpClose').onclick=closeHelp;
   window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('drivingGuide').classList.contains('hidden')){event.preventDefault();closeHelp();}});
@@ -148,7 +148,29 @@ function recordKey(){
   const variant=profile.model||profile.part||(GAME.event==='time'&&GAME.weather);
   return variant?key+':'+profile.model+':'+profile.part+':'+GAME.weather:key;
 }
+function refreshBriefing(){
+  const duo=GAME.mode==='2p',items=racing();
+  const [title,launch,rules,extra]={
+    race:['竞速','开始竞速','8 辆车跑 '+SETTINGS.laps+' 圈，率先冲线获胜\n跟车借尾流，拾取道具超车','跟在前车身后 0.7 秒能触发尾流加速。留意慢车和移动路障。'],
+    cup:['巡回杯','第 '+(series(profile,GAME.mode).stage+1)+' 站','三站各跑一圈，按名次累计积分\n总分前三解锁专属车漆','第一至第八名依次得 15、12、10、8、6、4、2、1 分，同分看本站名次。重选同一杯赛和人数即可续赛。'],
+    time:['单圈计时','单圈计时',duo?'双人各跑一圈\n比一比谁的用时更短':'跑完一圈，挑战个人最佳用时\n重跑可与自己的影子车竞速',duo?'':'影子车跟随赛道、车型、调校、改装件和天气保存。'],
+    drift:['技巧挑战','挑战 90 秒','90 秒内拿到 5000 分\n漂移与落地得分，连段最高 4 倍','持续漂移来提高倍率，擦到护栏会打断连段。']
+  }[GAME.event];
+  const keys=duo?
+    'P1　方向键　转向 + 右 Shift 漂移'+(items?'　Enter 道具':'')+'\nP2　WASD　转向 + 左 Shift 漂移'+(items?'　空格 道具':''):
+    '↑ 加速　↓ 刹车　← → 转向　转向 + Shift 漂移'+(items?'　空格 道具':'');
+  $('ruleTitle').textContent=$('guideTitle').textContent=title+'规则';
+  $('ruleSummary').textContent=rules;
+  $('guideGoal').textContent=rules.replace('\n','。')+'。'+extra;
+  $('guideKeys').textContent=keys+(duo?'\n↑ / W 加速，↓ / S 刹车。':'\n也可用 WASD 驾驶'+(items?'，Enter 使用道具。':'。'));
+  $('guideSpeed').textContent=(CFG.driftMinSpeed*3.6).toFixed(1)+' km/h';
+  if($('showroom').hidden){
+    $('quickKeys').textContent=keys;
+    $('launchLabel').textContent=launch;
+  }
+}
 function refreshRecord(){
+  refreshBriefing();
   $('recordLabel').textContent=GAME.event==='time'&&GAME.mode==='1p'?'个人最佳 · 影子车':'个人最佳';
   const r=profile.records[recordKey()];$('record').textContent=r?(GAME.event==='drift'?Math.floor(r)+' PTS':fmtTime(r)):'暂无纪录';}
 function prepareRaceExtras(){
@@ -227,7 +249,7 @@ function decorateResults(){
   if(!racing())$('resultTitle').textContent=GAME.event==='time'?'计时挑战 · 完成':k.driftScore>=5000?'技巧挑战 · 挑战成功':'技巧挑战 · 再接再厉';
   resultExtra.innerHTML=`<span>${profile.newRecord?'刷新个人纪录':'比赛完成'}</span><b>◉ ${k.coins} 金币　 /　${Math.floor(k.driftScore)} 技巧积分</b>${GAME.mode==='2p'?`<small>P2：${karts[1].coins} 金币 / ${Math.floor(karts[1].driftScore)} 技巧积分</small>`:''}<small>本场收入 +${earnings}　累计 ${profile.races} 场完赛 · 可用金币 ${profile.coins}</small>`;
 }
-addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){GAME.camera=1-GAME.camera;showToast(GAME.camera?'远景追逐视角':'近景追逐视角');}});
+addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&(ctx.state==='racing'||ctx.state==='countdown')){GAME.camera=1-GAME.camera;showToast(GAME.camera?'远景追逐视角':'近景追逐视角');}});
 addEventListener('blur',()=>{for(const key in keys)keys[key]=false;if(ctx.state==='racing'||ctx.state==='countdown')togglePause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const key in keys)keys[key]=false;if(ctx.state==='racing'||ctx.state==='countdown')togglePause();}});
 

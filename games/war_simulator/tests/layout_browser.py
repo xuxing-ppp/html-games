@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
         for mode in ['Siege','Campaign','Sandbox','Experiment']:
             page.locator('#mode'+mode).click();page.wait_for_timeout(80);page.screenshot(path=out/f'war-home-{w}-{h}-{mode}.png');fit(page,'#homeScreen')
     page.locator('#modeSandbox').click();page.locator('#btnEnter').click()
+    assert page.is_disabled('#btnStart')
+    assert page.inner_text('#battleTime')=='左右各放兵'
+    assert page.evaluate('document.getElementById("redStrength").style.width')=='0%'
     for w,h in SIZES:
         page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(100)
         if w<=560 and page.locator('#deployment').is_hidden():page.locator('#btnTools').click();page.wait_for_timeout(100)
@@ -52,7 +55,13 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
         point=page.evaluate('''()=>{const c=document.querySelector('#canvas'),r=c.getBoundingClientRect(),cam=W.Game.state.camera;return {x:r.left+r.width/2+(-180-cam.x)*cam.zoom,y:r.top+r.height/2-cam.y*cam.zoom}}''')
         page.mouse.click(point['x'],point['y'])
         assert page.evaluate('W.Game.state.units.length')==1
+        assert page.is_disabled('#btnStart')
+        assert page.inner_text('#battleTime')=='右侧放蓝军'
         assert page.evaluate('Math.abs(W.Game.state.units[0].pos.x+180)<1&&Math.abs(W.Game.state.units[0].pos.y)<1')
+    rect=page.locator('#canvas').bounding_box()
+    page.mouse.click(2*(rect['x']+rect['width']/2)-point['x'],point['y'])
+    assert page.is_enabled('#btnStart')
+    assert page.inner_text('#battleTime')=='双方就绪'
     page.locator('#btnHome').click();page.locator('#modeExperiment').click();page.locator('#btnEnter').click();page.locator('#btnStart').click()
     for w,h in SIZES:
         page.set_viewport_size({'width':w,'height':h});fit(page,'#toolbar');assert page.locator('#sidebar').is_hidden()

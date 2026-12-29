@@ -136,13 +136,17 @@ function field(c,a){
  const {left,top,width,height}=a;
  c.save();c.translate(left,top);
  const g=c.createRadialGradient(width/2,height/2,0,width/2,height/2,Math.max(width,height)*.74);
- g.addColorStop(0,'#1b3040');g.addColorStop(1,'#0a101e');
+ g.addColorStop(0,'#232b34');g.addColorStop(1,'#11141b');
  beam(c,0,0,width,height,g);
- c.strokeStyle='#9ad4e41a';c.lineWidth=.44;
- for(let x=0;x<width;x+=20)beam(c,x,0,.38,height,'#9ad4e41a');
- for(let y=0;y<height;y+=20)beam(c,0,y,width,.38,'#9ad4e41a');
- c.translate(width/2,height/2);arc(c,Math.min(width,height)*.22,'#83dbea29',.75);
- c.setLineDash([3,5]);arc(c,Math.min(width,height)*.39,'#83dbea40',.55);
+ const r=Math.min(width,height);
+ c.beginPath();
+ for(let x=width/2%20;x<width;x+=20){c.moveTo(x,0);c.lineTo(x,height);}
+ for(let y=height/2%20;y<height;y+=20){c.moveTo(0,y);c.lineTo(width,y);}
+ c.lineWidth=.44;c.strokeStyle='#d7e6ed16';c.stroke();
+ c.translate(width/2,height/2);
+ arc(c,r*.22,'#edce912a',.7);
+ for(let i=0;i<4;i++){c.rotate(Math.PI/2);beam(c,-1,-r*.22-2,2,4,'#efd7b166');}
+ c.setLineDash([3,5]);arc(c,r*.39,'#ecd19b38',.55);
  c.restore();
 }
 function cradle(c,d,time){
@@ -166,7 +170,7 @@ function cradle(c,d,time){
 }
 function viewer(sim,canvas,showTeams=true){
  const renderer=new root.BallBattle.CanvasRenderer(canvas,sim.engine,{enableGpu:false,fitArenaAspect:true,targetPixelSize:800,
-  teamColors:showTeams?{left:'#ff8b75',right:'#80bfff'}:null});
+  teamColors:showTeams?root.ArenaApp.teamColors:null});
  renderer.readArenaShakeOffset=()=>({x:0,y:0});
  const {left:x,top:y,width,height}=sim.engine.arena,view={x,y,width,height};
  return ()=>{

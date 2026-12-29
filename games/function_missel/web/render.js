@@ -125,11 +125,17 @@
         }
       }
       for(let x=-24;x<=24;x+=.055) {
+        if(curve.block&&(x-curve.block.x)*(target.x-active.x)>0) continue;
         const y=curve.value(x);
         if(y===null||Math.abs(y)>100||points.length&&Math.abs(y-points.at(-1).y)>10) flush();
         else points.push({x,y});
       }
       flush();ctx.restore();
+      if(curve.block) {
+        const p=to(curve.block);
+        circle(p.x,p.y,7,'#ff783e','#fff5cf',1.5);
+        ctx.fillStyle='#071932';ctx.font='bold 14px sans-serif';ctx.fillText('×',p.x,p.y+5);
+      }
     }
     for(const b of bullets) {
       path(b.trail,'#ff7542',4);path(b.trail,'#ffdc73',1.7);
@@ -141,7 +147,7 @@
     if(target) {
       const p=to(target),r=Math.max(10,scale*.8);
       ctx.setLineDash([4,3]);
-      circle(p.x,p.y,r,null,'#ffb13b',2);
+      circle(p.x,p.y,r,null,curve?.locked?'#55f1d4':'#ffb13b',2);
       ctx.setLineDash([]);
     }
     if(move) {

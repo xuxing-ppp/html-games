@@ -185,6 +185,20 @@ def club():
 
 def free():
     page.click('#home-free')
+    before = page.evaluate('JSON.stringify(ArenaApp.state)')
+    page.locator('[data-info=arenaSpring]').scroll_into_view_if_needed()
+    top = page.locator('#roster').evaluate('e=>e.scrollTop')
+    page.click('[data-info=arenaSpring]')
+    page.click('#detail-trial')
+    page.wait_for_function("ArenaStudio.trial?.sim.session.steps>10")
+    assert page.locator('#forge-opponent').input_value() == 'arenaSpring'
+    page.click('#home-back')
+    assert page.is_visible('#selection')
+    assert page.locator('#roster').evaluate('e=>e.scrollTop') == top
+    assert page.evaluate('JSON.stringify(ArenaApp.state)') == before
+    page.click('#help')
+    assert page.locator('#help-dialog details[open]').get_attribute('data-screen') == 'selection'
+    page.keyboard.press('Escape')
     page.select_option('#series', '3')
     page.click('#start')
     page.evaluate('ArenaApp.advanceSteps(16000)')

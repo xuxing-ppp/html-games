@@ -7,7 +7,7 @@ const money = n=>'◉ '+n;
 const previewColor = ()=>PAINTS[GAME.paint]??CUPS[GAME.paint-PAINTS.length].paint;
 
 export function showroom({$,scene,karts,isHuman,hex},p,save,refreshRecord) {
-  let model=p.model,part=p.part;
+  let model=p.model,part=p.part,source;
   const stock = new Map();
   function install(k,index) {
     if(k.mesh.userData.model===index)return;
@@ -43,14 +43,17 @@ export function showroom({$,scene,karts,isHuman,hex},p,save,refreshRecord) {
   function wallet() {
     $('garageOpen').textContent='车库　'+money(p.coins);
     $('shopWallet').textContent='可用金币　'+money(p.coins);
-    $('launchLabel').textContent=$('showroom').hidden?'开始比赛':'驾驶'+MODELS[p.model].name.split(' ')[0];
+    if(!$('showroom').hidden){
+      $('launchLabel').textContent='驾驶'+MODELS[p.model].name.split(' ')[0];
+      $('quickKeys').textContent='出赛配置　'+MODELS[p.model].name+' · '+CARS[GAME.car].label+' · '+PARTS[p.part].name;
+    }
     $('tuneModel').textContent=MODELS[p.model].name+' · '+PARTS[p.part].name+' ↗';
   }
   function draw(){
     wallet();preview();
     const m=MODELS[model],spec=buildSpec(model,CARS[GAME.car],part,GAME.weather);
     $('modelName').textContent=m.name;
-    $('modelType').textContent=m.type;
+    $('modelType').textContent=(model!==p.model||part!==p.part?'仅预览 · ':'')+m.type;
     $('modelNote').textContent=m.note;
     $('modelStats').innerHTML=[['极速',spec.speed],['加速',spec.accel],['转向',spec.grip],['车重',spec.mass]]
       .map(([name,value])=>`<div>${name}<i><b style="width:${Math.min(100,value*65)}%"></b></i>${Math.round(value*100)}</div>`).join('');
@@ -67,13 +70,12 @@ export function showroom({$,scene,karts,isHuman,hex},p,save,refreshRecord) {
       }
     }
   }
-  function toggle(open) {
+  function toggle(open,from) {
     $('showroom').hidden=!open;
-    wallet();
     $('garageOpen').setAttribute('aria-expanded',String(open));
     if(open) {
-      model=p.model;part=p.part;draw();$('garageClose').focus();
-    } else {preview();$('garageOpen').focus();}
+      source=from;model=p.model;part=p.part;draw();$('garageClose').focus();
+    } else {preview();refreshRecord();source?.focus();}
   }
   function addPaint(color,index,name) {
     const button=document.createElement('button');
@@ -103,8 +105,8 @@ export function showroom({$,scene,karts,isHuman,hex},p,save,refreshRecord) {
         $(holder).append(b);
       });
     }
-    $('garageOpen').onclick=()=>toggle($('showroom').hidden);
-    $('tuneModel').onclick=()=>toggle(true);
+    $('garageOpen').onclick=e=>toggle($('showroom').hidden,e.currentTarget);
+    $('tuneModel').onclick=e=>toggle(true,e.currentTarget);
     $('garageClose').onclick=()=>toggle(false);
     addEventListener('keydown',e=>{
       if(e.key==='Escape'&&!$('showroom').hidden&&$('drivingGuide').classList.contains('hidden')&&$('settings').classList.contains('hidden'))toggle(false);

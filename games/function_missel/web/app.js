@@ -78,16 +78,18 @@
     $('menu').hidden=home;
     $('pause').hidden=home||edit;
     $('pause').textContent=paused?'继续':'暂停';
-    $('continue').hidden=!world&&!game;
+    $('continue').hidden=!home||(!world&&!game);
     $('continue').textContent=edit?'继续造关':rift?'继续远征':game?'继续闯关':'继续对局';
-    $('status').textContent=edit?'关卡工坊':rift?'裂隙远征':game?'星环突围':'回合对战';
+    $('status').textContent=edit?'关卡工坊':rift?'裂隙远征':game?'星环闯关':'本地对战';
+    const nextStage=scores.indexOf(0)+1;
+    $('stage').textContent=nextStage?'第 '+nextStage+' 关 ↗':'已通关';
     $('stars').textContent='★ '+scores.reduce((a,b)=>a+b,0)+'/'+levels.length*3;
     $('board').setAttribute('aria-label',edit?'关卡工坊，选择物件后点击格点放置':game?'拖动青色圆点调整弹道':'函数导弹坐标战场');
     $('overlay').hidden=home||(!paused&&state!=='over');
     if(!$('overlay').hidden) {
       const winner=world?.players.find(p=>p.hp>0);
       const last=game?.index===(rift?Rift.missions:levels).length-1;
-      const title=rift?(last?'吞星机神已瓦解':'全数命中！'):(last?'星环突围成功':'护盾击破！');
+      const title=rift?(last?'吞星机神已瓦解':'全数命中！'):(last?'星环闯关成功':'护盾击破！');
       $('overlay-title').textContent=paused?'已暂停':game?title:winner?winner.name+' 获胜':'对局结束';
       $('medals').hidden=paused||!game;
       if(!$('medals').hidden) {
@@ -100,7 +102,7 @@
         $('medals').setAttribute('aria-label','获得 '+game.score+' 颗星');
       }
       const best=rift?rifts.scores:scores;
-      $('overlay-text').textContent=!paused&&game?'共发射 '+game.attempts+' 次'+
+      $('overlay-text').textContent=!paused&&game?(rift?'':'一发收集 '+game.score+' 颗星 · ')+'共发射 '+game.attempts+' 次'+
         (game.index===-1?' · 试飞完成':' · 最佳 '+best[game.index]+' 星'):'';
       $('resume').hidden=!paused;
       $('restart').hidden=paused||!!game;
@@ -128,12 +130,23 @@
     $('message').classList.toggle('error',error);
   }
   function current() { return world?.players[index]; }
+  // Only trace the simple polynomial created by tapping a player. Use the
+  // actual bullet's collision steps, but never carve the real cover or hit anyone.
+  function sightline() {
+    if(!target.name) return '点对手瞄准，调弧度绕障';
+    const shot=M.bullet(preview,current(),Math.sign(target.x-current().x));
+    const scene={players:[{...target}],obstacles:world.obstacles.map(o=>({...o,holes:o.holes.slice()}))};
+    while(shot.alive&&!shot.hits.size&&shot.steps<700) M.advance(shot,scene,undefined,p=>{preview.block=p;});
+    preview.locked=shot.hits.size>0;
+    if(preview.locked) return '预计命中 '+target.name+' · 可发射';
+    return preview.block?'掩体挡住，调弧度绕开':'弹道越界，调小弧度';
+  }
   function updatePreview() {
     preview=null;
     if(!world||state!=='input'||current().ai) return;
     try {
       preview=M.parse($('formula').value,current());
-      message(target?'拖动弧度绕开掩体，点击战场可换目标':preview.display());
+      message(target?sightline():preview.display());
     } catch(e) {message(e.message,true);}
   }
   function clearAim() {
@@ -170,7 +183,7 @@
     $('turn').textContent=p.name+' 的回合';
     $('formula').disabled=$('fire').disabled=$('examples').disabled=p.ai;
     $('mode').disabled=p.ai||p.moved;
-    message(p.ai?'AI 正在选择弹道…':p.moved?'本回合必须射击':'点击战场瞄准，或输入函数');
+    message(p.ai?'AI 正在选择弹道…':p.moved?'本回合必须射击':'命中扣 1 点生命，最后存活者获胜');
     roster();
     if(!p.ai&&!home&&!matchMedia('(pointer:coarse)').matches) $('formula').focus();
   }
@@ -266,7 +279,7 @@
     Orbit.plan(game);
     $('mission-no').textContent=(i+1)+' / '+levels.length;
     $('mission-name').textContent=game.level.name;
-    $('objective').textContent='一发收集 '+game.level.required+' 颗星，击穿护盾';
+    $('objective').textContent='一发至少 '+game.level.required+' 星才能破盾';
     $('handles').replaceChildren(...game.handles.map((y,i)=>{
       const label=document.createElement('label'), slider=document.createElement('input');
       label.textContent=game.handles.length===1?'高度':(i+1)+' 号';
@@ -288,20 +301,27 @@
       slider.value=game.handles[i];slider.disabled=!ready;
     });
     const n=shot?shot.stars:plan.pickups.length;
+    const clear=!plan.blocked&&n>=level.required;
+    $('launch').classList.toggle('on-target',ready&&clear);
     $('mission-stars').textContent=stars(n);
     let hint;
-    if(shot) hint='导弹飞行中…';
+    if(shot) hint=n>=level.required?'集星达标，护盾解除':'飞行中 · 已收集 '+n+' 颗星';
     else if(result==='win') hint='命中！';
+    else if(game.index===0&&!clear) {
+      const dir=game.handles[0]<level.solution[0]?'上':'下';
+      const cause=result?(game.rockHit?'陨石已碎':'没收集到星')+'，':plan.blocked?'陨石挡路，':'';
+      hint=cause+'向'+dir+'拖青点到虚圈，让橙线穿过星星';
+    }
     else if(result) hint=result;
     else if(plan.blocked==='edge') hint='弹道越界，调低弯曲幅度';
     else if(plan.blocked) hint='前方有陨石，炸碎它或绕过去';
-    else if(n>=level.required) hint=n===3?'三星就绪，发射！':'能击穿护盾了，还可以再多拿星星';
-    else hint=game.index===0?'向上拖动青色圆点，让弹道穿过星星':'调整青色圆点，弹道还差 '+(level.required-n)+' 颗星';
+    else if(clear) hint='预计收集 '+n+' 星，发射即可破盾';
+    else hint='上下拖动青点，还差 '+(level.required-n)+' 颗星';
     $('flight-hint').textContent=hint;
   }
   function adjust(i,y) {
     if(!game||frozen()||state!=='input'||!Number.isFinite(y)) return;
-    game.selected=i;game.adjusted=true;game.result=null;
+    game.selected=i;game.result=null;
     game.handles[i]=Math.round(Math.min(10,Math.max(-10,y))*10)/10;
     Orbit.plan(game);
     flightUI();
@@ -350,7 +370,10 @@
         if(win) {
           scores[game.index]=Math.max(scores[game.index],game.score);
           store(progressKey,scores);acc=0;
-        } else Orbit.plan(game);
+        } else {
+          game.rockHit=!!game.plan.blocked&&game.plan.blocked!=='edge';
+          Orbit.plan(game);
+        }
         flightUI();
       } else if(game.shot.stars!==before) flightUI();
     } else if(state==='celebrate'&&(acc+=dt)>700) {
@@ -373,7 +396,17 @@
       updatePreview();$('formula').focus();$('examples').value='';
     }
   };
-  for(const id of ['settings','help']) $(id).onclick=()=>{dragging=null;$(id+'-dialog').showModal();};
+  $('settings').onclick=()=>{dragging=null;$('settings-dialog').showModal();};
+  const chapters=[...document.querySelectorAll('[data-help]')];
+  $('help').onclick=()=>{
+    dragging=null;
+    const topic=home?'orbit':$('app').className;
+    const reader=$('help-dialog').querySelector('.reading');
+    reader.replaceChildren(...chapters);
+    reader.prepend(chapters.find(node=>node.dataset.help===topic));
+    reader.scrollTop=0;
+    $('help-dialog').showModal();
+  };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   for(const id of [...setup,'coords','volume']) $(id).addEventListener('change',save);
   $('campaign').onclick=()=>{

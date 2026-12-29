@@ -17,6 +17,11 @@
       check(array(w[k],E.N) && w[k].length===E.N);
       check(w[k].every(n=>k==='terrain'?int(n,0,3):range(n,0,1)));
     }
+    if (w.patch!==undefined) {
+      const p=w.patch;
+      check(int(p?.planted,Math.max(0,w.tick-E.DAY+1),w.tick) && array(p.cells,E.N) &&
+        p.cells.length>0 && p.cells.every(i=>int(i,0,E.N-1)) && new Set(p.cells).size===p.cells.length);
+    }
     check(array(w.animals,E.MAX) && array(w.dead,E.ARCHIVE) && array(w.history,E.HISTORY) && w.history.length>0);
     const ids=new Set();
     const object=(a,alive)=>{

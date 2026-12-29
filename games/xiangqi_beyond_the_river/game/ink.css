@@ -61,7 +61,26 @@
 .dream-header{font:20px var(--han);color:#e9ca94}
 .dream-header .btn{min-height:30px;padding:4px 12px;font-size:16px}
 .dream-board{grid-template-columns:clamp(235px,20vw,340px) minmax(0,1fr) clamp(235px,20vw,340px)}
-.dream-board>.scenery{opacity:.32;filter:none}
+.battle-layout>.scenery{opacity:.23;filter:none}
+.battle-layout .hero .paper-base{fill:#428274;stroke:#134a42;filter:none}
+.battle-layout .hero .paper-fold{fill:#1c544b;stroke:#2d574f}
+.battle-layout .hero .paper-face{fill:#cfedd3;stroke:#244e3d}
+.battle-layout .hero .puppet-char{stroke:#17372f;stroke-width:2px;fill:#fff2c5}
+.battle-layout .beacon .puppet{filter:drop-shadow(0 0 5px #ffc85f)}
+.battle-layout .inspect-panel{padding:12px;border:0;background:#091b181c}
+.battle-layout .skirmish-rule span{font-size:14px}
+.battle-layout .cell.legal:after{border-color:#19765b;background:#83efb331;border-radius:2px}
+.battle-layout .cell.legal:hover:after{background:#55c99655;border-color:#15443b}
+.battle-layout .first-move b{color:#edce92}
+.battle-layout .circle-tray .invite{background:#43937035;border-bottom-color:#9deac6}
+.circle-tray button small{font-size:13px}
+.circle-tray .invite:not(.chosen) b{color:#ffdf95}
+@media(max-height:650px){
+ .battle-layout .inspect-panel{padding:5px 8px}
+ .battle-layout .ink-advice{font-size:14px;line-height:1.45}
+ .battle-layout .ink-advice b{font-size:17px}
+ .battle-layout .skirmish-rule span{font-size:13px}
+}
 .dream-board .player-panel,.dream-scroll{gap:14px;overflow-y:auto;scrollbar-width:thin}
 .dream-board .board-heading{color:#d9c28d}
 .dream-board .board-footer{color:#cab990}
@@ -188,6 +207,7 @@
  .dream-board .dream-moves .btn{min-height:34px;padding:2px}
  .dream-board .board-heading{font-size:14px;letter-spacing:0}
 }
+.strike-note.lamp-step{left:2px;right:auto}
 .strike-note{position:absolute;right:2px;bottom:1px;z-index:8;background:#16493c;border:1px solid #bde2c2;color:#fbefc3;padding:1px 4px;font:14px/1.2 var(--han);pointer-events:none}
 .cell:has(.piece) .strike-note{bottom:auto;right:auto;left:2px;top:2px}
 .reduce-motion .river-night *,.reduce-motion .ink-success b{animation:none!important}

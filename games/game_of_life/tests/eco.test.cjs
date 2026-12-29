@@ -87,3 +87,33 @@ test('Reject partial saves, invalid ranges, duplicate identities and impossible 
     const w=E.create();breakIt(w);assert.throws(()=>copy(w));
   }
 });
+
+test('Transplanted garden cells blink in the habitat, become food and persist through a save',()=>{
+  const w=E.create(true);
+  const center=E.index(25,15);
+  assert.equal(E.plant(w,[[0,-1],[0,0],[0,1]],25,15),3);
+  assert.deepEqual(E.cut(w,25,15),[[0,-1],[0,0],[0,1]]);
+  run(w,E.FPS*2);
+  assert.deepEqual(w.patch.cells,[center-E.W,center,center+E.W]);
+  assert.ok(w.grass[center-E.W]>.5);
+  const reloaded=copy(w);
+  run(w,E.FPS*2);run(reloaded,E.FPS*2);
+  assert.deepEqual(w,reloaded);
+  assert.deepEqual(w.patch.cells,[center-1,center,center+1]);
+  run(w,E.DAY);
+  assert.ok(!w.patch);
+  assert.ok(w.grass[center]>.1);
+});
+
+test('Habitat limits, water and grazed grass interrupt a crop, invalid patch data is rejected',()=>{
+  const w=E.create(true);
+  w.terrain[0]=E.WATER;
+  assert.equal(E.plant(w,[[0,-1],[0,0]],0,0),0);
+  assert.equal(E.plant(w,[[0,-1],[0,0],[0,1]],10,10),3);
+  const broken={...w,patch:{...w.patch,cells:[E.N]}};
+  assert.throws(()=>copy(broken));
+  assert.throws(()=>copy({...w,patch:{...w.patch,planted:w.tick+10}}));
+  w.grass[E.index(10,10)]=0;
+  run(w,2*E.FPS);
+  assert.ok(!w.patch);
+});

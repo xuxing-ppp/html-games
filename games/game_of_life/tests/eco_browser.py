@@ -116,7 +116,6 @@ def run(page):
     assert stored(page)['tick']>=saved['tick']
     page.click('#eco-return')
     page.click('#eco-exit')
-    page.click('#garden-start')
     assert page.is_visible('#garden')
 
 with sync_playwright() as p:

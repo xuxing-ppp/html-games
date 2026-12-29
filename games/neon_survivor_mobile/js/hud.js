@@ -38,8 +38,6 @@
         el.stageTag.textContent = tag;
       }
 
-      if (SV.CityUI) SV.CityUI.hud(state);
-
       // 武器图标 + 等级格
       let html = "";
       for (let i = 0; i < state.weapons.length; i++) {

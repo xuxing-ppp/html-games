@@ -303,9 +303,15 @@
     const surrounded = (r1 < A.BREAKOUT) && (r2 < A.BREAKOUT * 1.25) && (nT > 0); // 最佳+次佳都短=真被围
     const bDirX = Math.cos(r1Ang), bDirY = Math.sin(r1Ang);
 
-    const station=state.city?SV.Transit.target(state):null;
-    const gx=station?station.x-p.x:0, gy=station?station.y-p.y:0;
-    const distanceToGoal=Math.hypot(gx,gy);
+    const rail=state.rail;
+    const clearance = rail ? state.stage.envField.width + p.r + 28 : 0;
+    const avoid = rail && !rail.fired && Math.abs(p[rail.axis] - rail.at) < clearance;
+    let escape = 0;
+    if (avoid) {
+      const offset = p[rail.axis] - rail.at;
+      escape = Math.abs(offset) < 1 ? (rail.at > 0 ? -1 : 1) : Math.sign(offset);
+      if (escape * rail.at + clearance >= half) escape = -escape;
+    }
     let bestScore = -Infinity, bestAng = Auto._lastAng || 0;
     for (let k = 0; k < K; k++) {
       const ang = (U.TAU * k) / K;
@@ -326,9 +332,6 @@
         if (bossEscW > 0) score += bossEscW * 0.8 * (dx * bossEscX + dy * bossEscY);   // 贴 Boss 时:沿出口先拉出再谈别的
       } else {
         score = srun;
-        if (station && distanceToGoal>1) {
-          score += SV.Config.TRANSIT.autoPull*(dx*gx+dy*gy)/distanceToGoal;
-        }
         if (awX || awY) score += fleeW * (dx * awX + dy * awY);                  // 主:远离敌群(随净空衰减)
         if (bossFleeW > 0) score += bossFleeW * (dx * bossAwayX + dy * bossAwayY); // Boss 专属 flee
         if (bossEscW > 0) score += bossEscW * (dx * bossEscX + dy * bossEscY);   // Boss 贴身逃离(不被宝石/宝箱拉回去)
@@ -340,14 +343,17 @@
         if (specVal > 0) score += specVal * (dx * specDirX + dy * specDirY);     // 特殊掉落吸引
       }
 
+      if(avoid) {
+        const dir=rail.axis==="x"?dx:dy;
+        score+=A.FLEE*escape*dir;
+      }
       if (score > bestScore) { bestScore = score; bestAng = ang; }
     }
 
     // 5) 决定航向与量级:有威胁/有可拾物 → 全速沿最佳方向;全无 → 原地待机(武器照常开火)
     let ax = Math.cos(bestAng), ay = Math.sin(bestAng);
     let mag = 1;
-    if ((station && distanceToGoal<48 && nT===0 && !hazEscW && !bossFleeW && !bossEscW) ||
-        (!station && nT === 0 && gemCount === 0 && specCount === 0)) { ax = 0; ay = 0; mag = 0; }
+    if (!avoid && nT === 0 && gemCount === 0 && specCount === 0) { ax = 0; ay = 0; mag = 0; }
     Auto._lx = Math.cos(bestAng); Auto._ly = Math.sin(bestAng); // 粘滞用单位航向(不受 mag 影响)
     Auto._lastAng = bestAng;
     SV.Input.axis.x = ax * mag;

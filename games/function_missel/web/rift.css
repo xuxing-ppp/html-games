@@ -1,12 +1,3 @@
-/* Menu launch pad */
-#expedition,#workshop,#campaign,#levels { display:flex; justify-content:space-between; align-items:center; border-radius:14px }
-#expedition { min-width:min(21vw,332px); gap:1.2em; font-size:clamp(19px,1.85vw,30px) }
-#workshop { color:var(--mint); border:2px solid #65d9c1; background:#0c3546; justify-content:center; min-width:min(12vw,190px) }
-#workshop:hover { background:#115569 }
-.classic { margin-top:18px; display:flex; gap:12px; align-items:stretch }
-#campaign,#levels { border:1px solid #477394; min-width:0; font-size:clamp(15px,1.2vw,19px); border-radius:20px; background:#142f4b }
-#campaign:hover,#levels:hover { background:#1b4d68 }
-#continue { margin-top:14px; border-color:#ffa36c; color:#ffc281 }
 #routes-dialog p,#share-dialog p { font-size:15px; line-height:1.6; color:var(--dim); max-width:33em }
 #routes { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:20px 0; max-height:calc(88dvh - 230px); overflow:auto }
 #routes button { display:grid; justify-items:start; gap:4px; padding:12px 14px; box-shadow:inset 0 2px 0 #44889c35 }
@@ -55,9 +46,7 @@
 }
 @media (max-height:560px) {
   #home { padding-bottom:13vh }
-  #continue { margin-top:6px }
-  #campaign,#levels { min-height:32px; padding:4px 14px }
-  .classic { margin-top:10px }
+  .adventure button { min-height:36px }
   #routes-dialog { padding:10px 14px }
   #routes-dialog h2 { font-size:19px; margin-bottom:4px }
   #routes-dialog p { font-size:13px }
@@ -75,13 +64,6 @@
   #blast { min-height:40px; padding:6px 9px }
   #edit-notice { margin-bottom:4px }
   .tools select,.tools button { font-size:14px; min-height:36px; padding:6px 10px }
-}
-@media (max-aspect-ratio:1/1) {
-  .adventure { top:56% }
-  .classic { position:absolute; top:64%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; margin:0 }
-  #continue { top:68%; margin-top:0 }
-  #campaign,#levels { padding:6px 14px; min-height:36px }
-  #workshop { min-width:110px }
 }
 @media (max-width:670px) {
   #console { display:grid; grid-template-columns:auto 1fr auto; gap:6px 12px }
@@ -105,16 +87,9 @@
   #routes button b { font-size:14px }
 }
 @media (orientation:portrait) and (max-height:740px) {
-  .adventure { top:51% }
-  .classic { top:59.5% }
-  #continue { top:64% }
   #setup { bottom:2% }
 }
 @media (max-width:365px) and (orientation:portrait) {
-  .adventure { top:49% }
-  .classic { top:59% }
-  #continue { top:63% }
   #setup { bottom:1% }
   #setup strong { display:none }
-  #workshop { min-width:0 }
 }

@@ -37,19 +37,22 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(prefix='game-previews-'
             page.locator('#timing').fill('25')
             page.wait_for_timeout(350)
         elif game == 'game_of_life':
-            page.locator('#eco-open').click()
-            page.wait_for_timeout(5000)
+            page.locator('#field').click()
+            page.wait_for_timeout(400)
         elif game == 'ming_magistrate':
             page.locator('#town-start').click()
             page.locator('.town-map').wait_for()
             page.wait_for_timeout(450)
         elif game == 'neon_survivor_mobile':
             page.locator('[data-lang="zh-CN"]').click()
-            page.locator('[data-act="transit"]').hover()
-            page.wait_for_timeout(150)
-            page.locator('[data-act="transit"]').click()
-            page.locator('#railSky').wait_for()
-            page.wait_for_timeout(250)
+            for selector in ['[data-act=start]', '[data-stage=rail]', '[data-act=toChar]', '[data-char=spark]',
+                             '[data-act=toWeapon]', '[data-weapon=tether]', '[data-act=beginRun]']:
+                page.locator(selector).click()
+            page.mouse.move(12, 12)
+            page.wait_for_function('SV.Game.state.rail && !SV.Game.state.rail.fired', timeout=40000)
+            page.keyboard.down('w')
+            page.wait_for_timeout(510)
+            page.keyboard.up('w')
         elif game == 'xiangqi_beyond_the_river':
             page.locator('[data-action="dream"]').click()
             page.locator('[data-action="dream-list"]').click()

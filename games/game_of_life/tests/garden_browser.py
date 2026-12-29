@@ -17,7 +17,7 @@ def check_layout(page):
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)
             errors.push('overflow');
-        for (const e of document.querySelectorAll('#wilds button, #field, #timeline, #garden-text')) {
+        for (const e of document.querySelectorAll('#home button, #wilds button, #field, #timeline, #garden-text')) {
             if (!e.checkVisibility()) continue;
             const b=e.getBoundingClientRect();
             if (b.bottom>innerHeight+1 || b.right>innerWidth+1 || b.top<0 || b.left<0)
@@ -43,14 +43,15 @@ def play(page):
         page.set_viewport_size({'width':w,'height':h})
         page.wait_for_timeout(60)
         check_layout(page)
-    page.locator('#garden-start').click()
+    assert page.locator('#field').is_visible()
+    assert '＋' in page.inner_text('#garden-text')
     page.keyboard.press('ArrowRight')
     page.keyboard.press('Enter')
     for w,h in SIZES:
         page.set_viewport_size({'width':w,'height':h})
         page.wait_for_timeout(75)
         check_layout(page)
-        assert '0 / 1' in page.inner_text('#seed-count')
+        assert '剩 0 粒' in page.inner_text('#seed-count')
     page.locator('#garden-help').click()
     assert page.locator('#garden-guide').is_visible()
     page.keyboard.press('Escape')
@@ -74,7 +75,7 @@ def play(page):
             page.locator('#tip').click()
         for pos in solution:
             plant(page,pos)
-        assert '种子 0' in page.inner_text('#seed-count')
+        assert '剩 0 粒' in page.inner_text('#seed-count')
         page.locator('#grow').click()
         if n==3:
             page.wait_for_timeout(870)
@@ -89,14 +90,13 @@ def play(page):
         check_layout(page)
     capture(page,'won')
     page.locator('#grow').click()
-    assert page.locator('#garden-start').is_visible()
+    assert page.locator('#level-book').is_visible()
     capture(page,'collection')
     page.reload(wait_until='networkidle')
-    page.locator('#garden-start').click()
+    page.locator('#select-level').click()
     assert page.locator('#level-book').is_visible()
     assert page.locator('#chapters .cleared').count()==12
     page.keyboard.press('Escape')
-    page.locator('#garden-back').click()
     page.locator('#lab-open').click()
     page.locator('button[type=submit]').click()
     page.wait_for_function('!!LifeApp.config')

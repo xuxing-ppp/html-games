@@ -115,6 +115,7 @@
       // 死亡之轮的攻击频率完全由可见转速决定；超频必须同步加快视觉旋转。
       if (w.id === "blade_evo") s.spin *= mech.frequencyMul || 1.2;
     }
+    if (s.pulses) s.tick = Math.min(s.tick, s.cooldown / s.pulses);
     return s;
   }
 
@@ -219,8 +220,103 @@
   }
 
   // ── 各武器开火
+  function filament(a,b,color,width) {
+    beams.push({pts:[[a.x,a.y],[b.x,b.y]],life:.16,max:.16,width,color,visualStyle:"filament"});
+  }
+  // Collect before dealing damage. Nested on-hit effects can reuse the spatial grid buffer.
+  function trace(a,b,width,hits) {
+    const length=U.dist(a.x,a.y,b.x,b.y);
+    const near=SV.Spatial.queryCircle((a.x+b.x)/2,(a.y+b.y)/2,length/2+width+80);
+    for(const e of near)if(e.hp>0&&Entities.segmentDist2(e.x,e.y,a,b)<(e.r+width)**2)hits.add(e);
+  }
+  function scatter(origin,s,hits,def) {
+    const distance=e=>U.dist2(origin.x,origin.y,e.x,e.y);
+    const others=SV.Spatial.queryCircle(origin.x,origin.y,s.radius)
+      .filter(e=>e.hp>0&&!hits.has(e)&&distance(e)<=s.radius*s.radius)
+      .sort((a,b)=>distance(a)-distance(b)).slice(0,s.count);
+    for(const e of others) {
+      filament(origin,e,def.color,2.5);
+      hits.add(e);
+      if(s.pierce)trace(origin,e,5,hits);
+    }
+    return others;
+  }
+  function firePrism(state,w,def,s) {
+    const p=state.player, first=nearest(p.x,p.y,Infinity);
+    if(!first)return;
+    const hits=new Set([first]);
+    filament(p,first,def.color,4);
+    if(s.pierce)trace(p,first,5,hits);
+    const fans=scatter(first,s,hits,def);
+    const splash=new Set();
+    if(s.shatter)for(const q of [first,...fans]){
+      trace(q,q,s.shatter,splash);
+      SV.Effects.ring(q.x,q.y,def.color,3,s.shatter,.24,2);
+    }
+    for(const e of hits){
+      dmgEnemy(e,s.damage*(e===first?1:s.split),w.id);
+      if(s.freeze)ccFreeze(e,s.freeze);
+    }
+    for(const e of splash)if(e.hp>0)dmgEnemy(e,s.damage*s.blast,w.id);
+    SV.Audio.shoot();
+  }
+
+  // The weapon owns its plain-coordinate anchors, so a mid-pulse save is lossless.
+  function tetherUpdate(state,w,def,dt) {
+    const p=state.player, s=stats(w,state);
+    w.cd-=dt;
+    if(w.cd<=0) {
+      const target=nearest(p.x,p.y,s.length);
+      if(!target)return;
+      const aim=U.angleTo(p.x,p.y,target.x,target.y), edge=state.stage.half;
+      // Clip the ray at the wall so the anchor stays directly behind its target.
+      const toWall=(pos,dir)=>dir===0 ? Infinity : (Math.sign(dir)*edge-pos)/dir;
+      w.anchors=[];
+      for(let i=0;i<s.count;i++){
+        const a=aim+i*U.TAU/(s.count===2?3:s.count);
+        const dx=Math.cos(a), dy=Math.sin(a);
+        // The impact anchor should explode on the pack, not far beyond it at high area.
+        const reach = s.shock && i===0 ? U.dist(p.x,p.y,target.x,target.y) : s.length;
+        const d=Math.min(reach,toWall(p.x,dx),toWall(p.y,dy));
+        w.anchors.push({x:p.x+dx*d,y:p.y+dy*d});
+      }
+      w.cd=s.cooldown;w.pulse=0;w.left=s.pulses;
+    }
+    if(!w.left)return;
+    w.pulse-=dt;
+    if(w.pulse>0)return;
+    w.left--;
+    w.pulse+=s.tick;
+    const hits=new Set(), nodes=w.anchors, blasts=new Set();
+    function link(a,b){
+      trace(a,b,s.width/2,hits);
+      filament(a,b,def.color,3);
+    }
+    for(let i=0;i<nodes.length;i++) {
+      const a=nodes[i];
+      link(p,a);
+      if(s.web)link(a,nodes[(i+1)%nodes.length]);
+      if(s.shock)trace(a,a,s.radius,blasts);
+      SV.Effects.ring(a.x,a.y,def.color,3,s.shock?s.radius:13,.19,2);
+    }
+    let farthest=null,dist=-1;
+    for(const e of hits){
+      const d=U.dist2(e.x,e.y,p.x,p.y);
+      if(d>dist){farthest=e;dist=d;}
+      dmgEnemy(e,s.damage,w.id);
+    }
+    if(farthest&&s.chains)chainBurst(state,farthest.x,farthest.y,s.damage*s.split,s.chains,s.range,def.color,.92,w.id,false,farthest);
+    if(s.web&&s.split){
+      // The player is the prism. Stray enemies between live wires are still valid targets.
+      for(const e of scatter(p,s,hits,def))dmgEnemy(e,s.damage*s.split,w.id);
+    }
+    for(const e of blasts)if(e.hp>0)dmgEnemy(e,s.damage*s.shock,w.id);
+    if(hits.size)SV.Audio.hit();
+  }
+
   function fire(state, w, def, s) {
     switch (def.kind) {
+      case "prism": firePrism(state,w,def,s); break;
       case "missile": fireMissile(state, w, def, s); break;
       case "shotgun": fireShotgun(state, w, def, s); break;
       case "boomerang": fireBoomerang(state, w, def, s); break;
@@ -247,6 +343,7 @@
     }
   }
   const FUSION_FIRE = {
+    glassfire: firePrism, iceprism: firePrism,
     missile_chain: fusionMissileChain,
     railgun_grenade: fusionRailgunGrenade,
     frost_poison: fusionFrostPoison,
@@ -323,9 +420,10 @@
   }
 
   // 连锁闪电:从 (x,y) 向周围跳链,每跳伤害 ×hopMul(融合武器复用)
-  function chainBurst(state, x, y, dmg, hops, range, color, hopMul, wid, initialTarget) {
+  function chainBurst(state, x, y, dmg, hops, range, color, hopMul, wid, initialTarget, origin) {
     const pts = [[x, y]];
     const visited = new Set();
+    if (origin) visited.add(origin.id);
     let cx = x, cy = y, lastDmg = dmg;
     for (let i = 0; i < hops; i++) {
       const near = initialTarget && i === 0 ? targetCandidates(cx, cy, range) : SV.Spatial.queryCircle(cx, cy, range);
@@ -1838,6 +1936,7 @@
         const w = state.weapons[i];
         if (state.weaponActive) { const k = Entities.tid(w.id); state.weaponActive[k] = (state.weaponActive[k] || 0) + dt; }
         const def = weaponDef(w.id);
+        if (def.kind === "tether" || def.fuse?.includes("tether_evo")) { tetherUpdate(state,w,def,dt); continue; }
         if (def.kind === "orbit") { orbit(state, w, def, dt); continue; }
         if (def.kind === "sentry") { sentryUpdate(state, w, def, dt); continue; }
         if (def.kind === "lance") { lanceUpdate(state, w, def, dt); continue; }

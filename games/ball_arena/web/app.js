@@ -24,6 +24,8 @@ function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTi
 function openDialog(id){if(session&&!settled)pause(true);if(!$(id).open)$(id).showModal();}
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function showScreen(name){
+ clearTimeout(toastTimer);$('toast').hidden=true;
+ if(!$('selection').hidden&&name!=='selection')rosterScroll=$('roster').scrollTop;
  if(name==='home'&&$('home').hidden)disposeHomeDemo();
  closeDialogs();
  if(name!=='battle')dropReplaySession();
@@ -60,7 +62,8 @@ function drawHomeDemo(dt){
  }
  homeDemo.visibleSeconds+=Math.min(.1,dt);
  if(!reduced.matches&&homeDemo.session.engine.game.state==='running')homeDemo.session.advance(Math.min(.1,dt)*.6);
- homeDemo.renderer.draw();
+ const {left:x,top:y,width,height}=homeDemo.session.engine.arena;
+ homeDemo.renderer.draw({x,y,width,height},ForgeArt.field);
 }
 function isOriginal(id){return M.ORIGINAL_IDS.includes(id);}
 function listFor(side){return state[side];}
@@ -80,10 +83,10 @@ function renderSelection(){
  };
  $('lineup').classList.toggle('brawl-lineup',state.mode==='brawl');
  $('lineup').innerHTML=state.mode==='brawl'?group('brawl'):group('left')+'<div class="versus"><strong>VS</strong><button id="swap" aria-label="交换双方" title="交换双方" '+(state.mode==='boss'?'disabled':'')+'>⇄</button></div>'+group('right',true);
- renderEditing();const error=M.validate(state,registry);$('start').disabled=!!error;$('selection-note').textContent=error||'选好双方，交给它们自己打。';
+ renderEditing();const error=M.validate(state,registry);$('start').disabled=!!error;$('selection-note').textContent=error||'直接开战，或点阵容换人。';
  if(!$('selection').hidden)renderSettings();
 }
-function renderEditing(){const arr=listFor(editing.side);if(editing.index>=arr.length)editing.index=arr.length-1;const d=arr[editing.index]?registry.get(arr[editing.index]):null;$('editing').textContent=`正在选择 ${sideName(editing.side)} · 第 ${editing.index+1} 位${d?' / '+d.name:''}`;}
+function renderEditing(){const arr=listFor(editing.side);if(editing.index>=arr.length)editing.index=arr.length-1;const d=arr[editing.index]?registry.get(arr[editing.index]):null;$('editing').textContent=`${sideName(editing.side)}第${editing.index+1}位 · ${d?d.name+'　点下方角色替换':'点下方角色补位'}`;}
 function filteredRoles(){const needle=state.search.trim().toLowerCase();return roles.filter(d=>{
  if(state.filter==='original'&&!isOriginal(d.id)||state.filter==='favorites'&&!state.favorites.includes(d.id))return false;
  if(!['all','original','favorites'].includes(state.filter)&&d.rosterType!==state.filter)return false;
@@ -115,7 +118,7 @@ function drawPreview(canvas,id){
 function pick(id){const d=registry.get(id);if(!M.eligible(d,state,editing.side)){toast(d.rosterType==='boss'?'请切换到 Boss 挑战，选择红方 Boss 位置。':'这个位置需要一位 Boss。');return;}listFor(editing.side)[editing.index]=id;save();renderSelection();markCards();}
 function favorite(id){state.favorites=state.favorites.includes(id)?state.favorites.filter(x=>x!==id):[...state.favorites,id];save();const top=$('roster').scrollTop;renderRoster(false);$('roster').scrollTop=top;if(detailId===id&&$('detail').open)$('detail-favorite').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';}
 function randomTeam(side){const pool=roles.filter(d=>M.eligible(d,state,side)&&(state.mode==='boss'&&side==='left'||state.expanded||d.rosterType==='normal'));if(!pool.length)return;state[side]=state[side].map(()=>pool[Math.floor(Math.random()*pool.length)].id);}
-function showDetail(id){detailId=id;const d=registry.get(id);$('detail-title').textContent=d.name;$('detail-content').innerHTML=`<div class="detail-hero"><canvas id="detail-preview" width="288" height="200" aria-hidden="true"></canvas><div><p>${M.TYPE_NAMES[d.rosterType]}${isOriginal(id)?' · 原创角色':''}</p><p class="detail-tags">${esc((ArenaTags[id]||[]).join(' · '))}</p></div></div><p class="detail-desc">${esc(detailOf(d))}</p><div class="detail-stats"><div><small>基础生命</small><strong>${d.stats.maxHp}</strong></div><div><small>速度</small><strong>${d.stats.speed}</strong></div><div><small>半径</small><strong>${d.stats.radius}</strong></div></div>`;drawPreview($('detail-preview'),id);$('detail-favorite').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';$('detail-pick').disabled=!M.eligible(d,state,editing.side);$('detail-pick').textContent=$('detail-pick').disabled?'不适用于当前位置':'选入'+sideName(editing.side)+'第'+(editing.index+1)+'位';openDialog('detail');}
+function showDetail(id){detailId=id;const d=registry.get(id);$('detail-trial').hidden=d.rosterType!=='normal';$('detail-title').textContent=d.name;$('detail-content').innerHTML=`<div class="detail-hero"><canvas id="detail-preview" width="288" height="200" aria-hidden="true"></canvas><div><p>${M.TYPE_NAMES[d.rosterType]}${isOriginal(id)?' · 原创角色':''}</p><p class="detail-tags">${esc((ArenaTags[id]||[]).join(' · '))}</p></div></div><p class="detail-desc">${esc(detailOf(d))}</p><div class="detail-stats"><div><small>基础生命</small><strong>${d.stats.maxHp}</strong></div><div><small>速度</small><strong>${d.stats.speed}</strong></div><div><small>半径</small><strong>${d.stats.radius}</strong></div></div>`;drawPreview($('detail-preview'),id);$('detail-favorite').textContent=state.favorites.includes(id)?'★ 已收藏':'☆ 收藏';$('detail-pick').disabled=!M.eligible(d,state,editing.side);$('detail-pick').textContent=$('detail-pick').disabled?'不适用于当前位置':'选入'+sideName(editing.side)+'第'+(editing.index+1)+'位';openDialog('detail');}
 function renderSettings(tournament=false,run=null,battleMode=null){
  const slot=$(tournament?'tournament-settings-slot':'free-settings-slot');slot.appendChild($('match-settings'));
  const locked=!!run,settings=run?run.settings:state,boss=!tournament&&state.mode==='boss';
@@ -254,19 +257,6 @@ function resizeArena(){
  if(overlay.width!==canvas.width)overlay.width=canvas.width;
  if(overlay.height!==canvas.height)overlay.height=canvas.height;
 }
-function drawArenaFloor(c,arena){
- const {left,right,top,bottom}=arena;
- c.fillStyle='#17191d';c.fillRect(left,top,arena.width,arena.height);
- const l=Math.max(left,camera.x),r=Math.min(right,camera.x+camera.width);
- const t=Math.max(top,camera.y),b=Math.min(bottom,camera.y+camera.height);
- const step=24;
- for(const [pitch,color] of [[step,'#25282d'],[step*5,'#323439']]){
-  c.beginPath();
-  for(let x=left+Math.ceil((l-left)/pitch)*pitch;x<=r;x+=pitch){c.moveTo(x,t);c.lineTo(x,b);}
-  for(let y=top+Math.ceil((t-top)/pitch)*pitch;y<=b;y+=pitch){c.moveTo(l,y);c.lineTo(r,y);}
-  c.lineWidth=.55;c.strokeStyle=color;c.stroke();
- }
-}
 function drawMinimap(arena,fighters){
  const map=$('arena-minimap'),c=map.getContext('2d');
  const scale=Math.min((map.width-12)/arena.width,(map.height-12)/arena.height);
@@ -292,7 +282,7 @@ function drawBattle(dt=0){
  const fighters=dynamicCamera?engine.game.teams.flatMap(team=>team.balls).filter(ball=>
   ball.hp>0&&engine.isBallActive(ball)&&renderer.isRenderableBall(ball)):[];
  camera=M.cameraFrame(arena,fighters,cameraMinimum,reduced.matches&&fighters.length?null:camera,dt);
- renderer.draw(camera,drawArenaFloor);
+ renderer.draw(camera,ForgeArt.field);
  const c=$('hazards').getContext('2d'),{scale,x,y}=renderer.viewportTransform(camera);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
  c.setTransform(scale,0,0,scale,x,y);
@@ -423,7 +413,14 @@ $('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter
 $('search').addEventListener('input',()=>{state.search=$('search').value;save();renderRoster();});$('tag').addEventListener('change',()=>{state.tag=$('tag').value;save();renderRoster();});
 $('random-all').onclick=()=>{for(const side of state.mode==='brawl'?['brawl']:['left','right'])randomTeam(side);save();renderSelection();markCards();};
 $('detail-favorite').onclick=()=>favorite(detailId);$('detail-pick').onclick=()=>{pick(detailId);$('detail').close();};
-$('help').onclick=()=>openDialog('help-dialog');
+$('detail-trial').onclick=()=>ArenaStudio.challenge(detailId);
+$('help').onclick=()=>{
+ const section=['studio','club','tournament','battle'].find(id=>!$(id).hidden)||'selection';
+ const body=$('help-dialog').querySelector('.help-copy');
+ for(const topic of body.querySelectorAll('details'))topic.open=topic.dataset.screen===section;
+ openDialog('help-dialog');body.scrollTop=0;
+ const topic=body.querySelector('details[open]');if(topic)body.scrollTop=topic.offsetTop-body.firstElementChild.offsetTop;
+};
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close();if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});}
 $('match-settings').addEventListener('change',commitSettings);
 $('map-settings').onclick=()=>{renderMapSettings();openDialog('map-dialog');};
@@ -460,7 +457,7 @@ function focusPause(){if(session&&!paused&&!settled)pause(true);}window.addEvent
 window.addEventListener('keydown',e=>{if($('battle').hidden||document.querySelector('dialog[open]'))return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'&&session&&!settled&&e.target.id!=='team-rings'){e.preventDefault();pause();}if(e.key==='Escape'&&session&&!settled){e.preventDefault();pause(true);}});
 new ResizeObserver(resizeArena).observe($('stage'));window.addEventListener('resize',resizeArena);
 new ResizeObserver(()=>{const art=document.querySelector('.home-art');if($('home').hidden||!art.clientWidth)return;const size=Math.max(32,Math.min(art.clientWidth-12,art.clientHeight-48,600)),wrap=document.querySelector('.home-arena');wrap.style.width=size+'px';wrap.style.height=size+'px';wrap.style.maxHeight='none';}).observe(document.querySelector('.home-art'));
-$('home-back').onclick=goHome;$('home-free').onclick=enterFree;$('home-continue-free').onclick=()=>{showScreen('battle');pause(false);};
+$('home-back').onclick=()=>!$('studio').hidden&&ArenaStudio.fromSelection?enterFree():goHome();$('home-free').onclick=enterFree;$('home-continue-free').onclick=()=>{showScreen('battle');pause(false);};
 normalizeForMode();renderSelection();renderRoster();showScreen('home');requestAnimationFrame(frame);
-globalThis.ArenaApp={drawPreview,battleSounds,showScreen,goHome,enterFree,startExternalMatch,resumeExternalMatch,discardExternalMatch,renderSettings,openDialog,openSkills,toast,esc,get context(){return battleContext;},get state(){return state;},get session(){return session;},get engine(){return engine;},get mechanisms(){return mechanisms;},get series(){return series;},get paused(){return paused;},get seed(){return roundSeed;},get settled(){return settled;},get replaying(){return replaying;},get timeLimit(){return matchTimeLimit;},get timedOut(){return roundTimedOut;},startMatch,advanceSteps,pause,returnToSelection,startRound,renderSelection,renderRoster};
+globalThis.ArenaApp={teamColors,drawPreview,battleSounds,showScreen,goHome,enterFree,startExternalMatch,resumeExternalMatch,discardExternalMatch,renderSettings,openDialog,openSkills,toast,esc,get context(){return battleContext;},get state(){return state;},get session(){return session;},get engine(){return engine;},get mechanisms(){return mechanisms;},get series(){return series;},get paused(){return paused;},get seed(){return roundSeed;},get settled(){return settled;},get replaying(){return replaying;},get timeLimit(){return matchTimeLimit;},get timedOut(){return roundTimedOut;},startMatch,advanceSteps,pause,returnToSelection,startRound,renderSelection,renderRoster};
 })();

@@ -194,7 +194,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyR' && (state === 'racing' || state === 'finished' || state === 'paused')) { restart(); return; }
   if (e.code === 'KeyM') { SND.toggleMute(); syncMuteToggle(); showToast(SETTINGS.muted ? '已静音' : '已开启声音'); return; }
-  if (state === 'racing') {
+  if (state === 'racing' && racing()) {
     for (const k of karts) {
       if ((k.isPlayer || k.isPlayer2) && k.ctrl.item.includes(e.code) && !k._itemDeb && !k.finished) { useItem(k); k._itemDeb = true; }
     }
@@ -396,9 +396,21 @@ function fmtTime(t) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1); ret
 function ordinal(n) { return ['1st', '2nd', '3rd'][n - 1] || n + 'th'; }
 function hex(c) { return '#' + c.toString(16).padStart(6, '0'); }
 
-function navigatorHint(k) {
+// Keep an approaching bend visible through turn-in, including across the start line.
+function nextTurn(k) {
+  if(k.speed<3||k.motion!=='grounded'||k.finished)return null;
+  const route=world.course.routes[k.routeId];
+  if(!route.closed)return null;
+  const lookAhead=Math.max(12,Math.min(66,k.speed*1.2));
+  for(let offset=0;offset<=lookAhead;offset+=12){
+    const bend=bendAt(route,offset?sampleRoute(route,k.roadS+offset):k.frame,22);
+    if(Math.abs(bend)>.011)return {left:bend>0,near:offset<=Math.max(12,k.speed*.42)};
+  }
+  return null;
+}
+function navigatorHint(k,turn) {
   if(k.finished)return '已冲线';
-  if(k.motion==='airborne')return k.trick?'翻转！':'再按 Shift 翻转';
+  if(k.motion==='airborne')return k.trick?'翻转！':'空中翻转';
   if(k.motion==='rescue')return '救援中';
   const route=world.course.routes[k.routeId];
   if(!route.closed)return '捷径';
@@ -408,9 +420,40 @@ function navigatorHint(k) {
   if(fork && fork.entry>k.roadS && fork.entry-k.roadS<90) return fork.side>0?'◀　左侧捷径':'右侧捷径　▶';
   const obj=traffic.ahead(k,world.course,87);
   if(obj)return obj.truck?(obj.lane>0?'左侧慢车　▶':'◀　右侧慢车'):'注意移动路障';
-  const bend=bendAt(route,sampleRoute(route,k.roadS+18),35);
-  if(Math.abs(bend)>.011)return bend>0?'❮❮　左弯':'右弯　❯❯';
+  if(turn)return turn.left?(turn.near?'❮❮　左弯':'❮　前方左弯'):(turn.near?'右弯　❯❯':'前方右弯　❯');
   return '';
+}
+function driverHint(k,idx,turn,tier,draft){
+  const shift=GAME.mode==='1p'?'Shift':idx===1?'右 Shift':'左 Shift';
+  const letters=idx===2 || (GAME.mode==='1p'&&down('KeyW','KeyA','KeyS','KeyD'));
+  const direction=turn?.near?(turn.left?(letters?'A':'←'):(letters?'D':'→')):'转向';
+  if(k.finished)return '等待另一位车手';
+  if(k.stunTimer>0)return '被击中';
+  if(k.motion==='rescue')return '等待救援';
+  if(k.motion==='airborne')return k.trick?'对准赛道落地':k.driftHeld?'松开再按 '+shift:'点按 '+shift;
+  if(k.railTimer>0)return '驶离护栏';
+  if(k.drifting){
+    const combo=GAME.event==='drift'?' ×'+k.combo:'';
+    if(tier)return '松 Shift 喷射 · '+tier+' 档'+combo;
+    return (k.steerTarget||k.driftCharge?'漂移蓄力':'转向蓄力')+combo;
+  }
+  if(k.driftKey){
+    if(k.speed<=CFG.driftMinSpeed)return '先提速至 '+Math.ceil(CFG.driftMinSpeed*3.6);
+    return '同时按 '+(direction==='转向'?(letters?'A 或 D':'← 或 →'):direction);
+  }
+  if(k.feedbackTimer>0)return k.feedback;
+  if(draft)return '尾流蓄力';
+  if(k.boostTimer>0)return '喷射加速';
+  if(k.speed<=CFG.driftMinSpeed)return (letters?'W':'↑')+' 加速';
+  if(turn?.near||GAME.event==='drift')return direction+' + '+shift+' 漂移';
+  return letters?'A / D 转向':'← → 转向';
+}
+for(const gauge of document.querySelectorAll('.gauge')){
+  for(const threshold of DRIFT_STAGES.slice(0,-1)){
+    const mark=document.createElement('i');
+    mark.style.left=threshold/DRIFT_STAGES.at(-1)*100+'%';
+    gauge.append(mark);
+  }
 }
 function updatePlayerHUD(k,idx) {
   const inRace=racing(), skills=GAME.event==='drift';
@@ -434,10 +477,10 @@ function updatePlayerHUD(k,idx) {
   driver.style.setProperty('--rev',Math.min(1,Math.abs(k.speed)/82)*265+'deg');
   driver.classList.toggle('nitro',k.boostTimer>0&&!reducedMotion());
   $('boost'+idx).style.width=Math.min(1,value)*100+'%';
-  $('feedback'+idx).textContent=k.finished?'等待另一位车手':k.stunTimer>0?'被击中':k.drifting?
-    (tier?'松手喷射 · '+tier+' 档':'漂移蓄力')+(skills?' ×'+k.combo:''):
-    draft?'尾流蓄力':k.feedbackTimer>0?k.feedback:k.boostTimer>0?'喷射加速':k.speed<3?(idx===1?'↑ 加速':'W 加速'):'Shift 漂移';
-  $('cue'+idx).textContent=state==='racing'?navigatorHint(k):'';
+  driver.classList.toggle('charging',k.drifting);
+  const turn=nextTurn(k);
+  $('feedback'+idx).textContent=driverHint(k,idx,turn,tier,draft);
+  $('cue'+idx).textContent=state==='racing'?navigatorHint(k,turn):'';
 }
 
 function drawMinimap() {
@@ -582,6 +625,7 @@ function resumeGame() {
 }
 function backToMenu() {
   state = 'menu';
+  clearTimeout(toastTimer);toastEl.classList.remove('show');
   ghost.start(null);
   for(const obj of [...itemBoxes,...bananas,...shells])obj.mesh.visible=false;
   traffic.group.visible=false;
@@ -621,6 +665,8 @@ function syncSettingsUI() {
   $('volSfxVal').textContent = $('volSfx').value;
   $('muteToggle').classList.toggle('on', SETTINGS.muted);
   $('motionToggle').checked=SETTINGS.reduceMotion;
+  $('lapsGroup').closest('.settingRow').hidden=GAME.event==='drift';
+  $('diffGroup').closest('.settingRow').hidden=!racing();
   const oneLap=GAME.event==='cup'||GAME.event==='time';
   const locked=state!=='menu';
   document.querySelectorAll('#lapsGroup .pill').forEach(p=>{
@@ -661,7 +707,6 @@ document.querySelectorAll('.segbtn[data-mode]').forEach(btn => {
     btn.parentElement.querySelectorAll('.segbtn').forEach(b => b.classList.remove('on'));
     btn.classList.add('on');
     GAME.mode = btn.dataset.mode;club.selectCup();refreshRecord();
-    $('quickKeys').textContent=GAME.mode==='2p'?'P1　方向键 / 右 Shift / Enter　　P2　WASD / 左 Shift / 空格':'↑ 加速　↓ 刹车　← → 转向　Shift 漂移　空格 道具';
   });
 });
 buildLobby();

@@ -34,10 +34,15 @@ def desktop(page, out):
     page.goto(URL, wait_until='networkidle')
     page.set_default_timeout(5000)
     page.click('#modeSiege')
+    page.select_option('#siegeRole', 'setup')
+    assert page.inner_text('#btnEnter').startswith('进入布阵')
     page.select_option('#siegeRole', 'dawn')
+    assert '攻破' in page.inner_text('#siegeGoal')
+    assert 'J' in page.inner_text('#siegeTip')
     page.click('#btnEnter')
     page.wait_for_function("W.Pilot.unit?.typeId==='dawn'&&W.Lab.time>.12")
     controls_fit(page)
+    assert '攻破主堡' in page.inner_text('#objectiveLabel')
     page.keyboard.down('d')
     page.wait_for_function("W.Pilot.unit.pos.x>-46")
     page.mouse.move(910, 358)
@@ -58,6 +63,7 @@ def desktop(page, out):
     page.mouse.click(*point(page, 'ember'))
     page.wait_for_function("W.Pilot.unit?.typeId==='ember'&&W.Game.state.camera.x>280")
     assert page.evaluate("W.Game.state.units.filter(u=>u.manual).length") == 1
+    page.wait_for_function("document.getElementById('objectiveLabel').textContent.includes('守住主堡')")
     page.mouse.click(184, 370, button='right')
     page.wait_for_function('W.Combat.snapshot()?.length===3')
     page.screenshot(path=out / 'siege-ember.png')
@@ -120,6 +126,8 @@ def touch(page, out):
     page.goto(URL, wait_until='networkidle')
     page.set_default_timeout(5000)
     page.select_option('#siegeRole', 'ember')
+    assert '守住主堡' in page.inner_text('#siegeGoal')
+    assert '右侧' in page.inner_text('#siegeTip')
     page.tap('#btnEnter')
     page.wait_for_function("W.Pilot.unit?.typeId==='ember'&&W.Lab.time>.1")
     controls_fit(page)
@@ -151,6 +159,11 @@ def touch(page, out):
     assert page.evaluate("W.Pilot.unit.typeId==='dawn'")
     page.tap('#btnRelease')
     assert page.evaluate("!W.Pilot.unit")
+    page.tap('#btnHome')
+    page.tap('#modeSandbox')
+    page.tap('#btnEnter')
+    assert page.inner_text('#toast') == ''
+    assert page.is_disabled('#btnStart')
 
 
 with tempfile.TemporaryDirectory(prefix='war-possession-') as temporary, sync_playwright() as playwright:

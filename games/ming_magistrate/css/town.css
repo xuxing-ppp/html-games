@@ -1,14 +1,21 @@
 /* 一河灯火 — off-white mounting, green silk edging, vermilion seals. */
-.title-copy .ink-action{min-width:276px}
+.title-copy .ink-action{width:306px}
+.title-copy .action-label{min-width:0}
+.title-copy .action-label small{display:block;font:normal 16px/1.45 var(--body-font,serif);margin-top:3px;letter-spacing:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.title-copy:has(.title-tools button:nth-child(3)) .title-tools{gap:3px}
+.title-tools button{white-space:nowrap}
 .title-tools{display:flex;gap:20px;align-items:center}
 .title-tools button{padding-inline:8px}
-@media(max-width:600px){.title-copy .ink-action{min-width:247px;padding-inline:16px}}
+@media(max-width:600px){.title-copy .ink-action{width:min(290px,calc(100vw - 86px));padding-inline:12px;gap:8px}
+.title-copy .title-tools button{font-size:16px;padding-inline:5px}
+.title-copy .action-label small{font-size:15px}}
 .title-copy .town-entry{background:#335650;color:#fff9e7;border-bottom:3px solid #203d39}
 .title-copy .town-entry:hover:not(:disabled){color:white;background:#244840}
 @media(max-height:740px){.title-screen{padding-block:14px}.title-copy{gap:10px;padding-block:8px}.title-copy h1{margin-bottom:8px}.title-copy .game-version{margin-bottom:0}}
 @media(max-width:600px) and (min-height:520px){.title-screen{align-items:center;padding-top:12px}}
 @media(max-height:519px){
-  .title-copy .ink-action{min-width:224px}
+  .title-copy .ink-action{width:min(290px,38vw);padding:8px 12px;gap:6px}
+  .title-copy .action-label small{font-size:15px}
   .title-copy{display:grid;grid-template-columns:minmax(210px,auto) auto;gap:6px 20px;align-items:center;padding:4px 0 4px 23px}
   .title-copy>p,.title-copy h1,.title-copy .game-version{grid-column:1/3}
   .title-copy .game-version{margin:0}
@@ -148,6 +155,7 @@
 .town-conversation .town-reading{flex:auto}
 .town-document{margin-top:8px;color:#3c5146;display:flex;gap:14px;align-items:baseline}
 .town-document strong{font-family:var(--title-font);flex:none;border-bottom:1px solid #ac945e}
+.town-briefing{font-size:var(--ui);color:var(--silk);border-left:2px solid var(--silk);padding-left:.7em}
 .town-reply{color:var(--silk);font-size:var(--ui)}
 .town-reject{color:var(--red-dark)}
 .town-lines{display:flex;gap:10px;margin-left:auto;align-items:center}

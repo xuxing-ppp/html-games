@@ -19,7 +19,16 @@ async function init(config,snapshot){const conf=core.validate({...config});let a
  if(snapshot){if(snapshot.format!=='life-lab'||snapshot.version!==1||!Array.isArray(snapshot.runs))throw Error('不支持的实验快照');if(!Number.isSafeInteger(snapshot.generation)||snapshot.generation<0||!Number.isFinite(snapshot.speed)||snapshot.speed<1||snapshot.speed>60)throw Error('快照状态无效');let i=0;for(const pair of snapshot.runs){if(!Array.isArray(pair)||pair.length!==2)throw Error('细胞数据无效');const[v,n]=pair;if(!Number.isFinite(v)||v<0||v>1||conf.mode==='classic'&&v!==0&&v!==1||!Number.isSafeInteger(n)||n<=0||i+n>aa.length)throw Error('细胞数据无效');aa.fill(v,i,i+n);if(v>.5)count+=n;i+=n;}if(i!==aa.length)throw Error('快照细胞数量与地图尺寸不符');}
  clearTimeout(timer);running=false;c=conf;a=aa;b=bb;generation=snapshot?.generation||0;speed=snapshot?.speed||12;pop=count;epoch++;send({type:'ready',config:c,snapshotView:snapshot?.view});status();render();}
 async function drain(){while(queue.length&&!busy){const m=queue.shift();await execute(m);}}
-async function execute(m){try{switch(m.type){case'init':await init(m.config,m.snapshot);break;case'step':await nextStep();break;case'edit':edit(m.cells);break;case'clear':await fill(false);break;case'random':await fill(true);break;case'params':c=core.validate({...c,...m.params});epoch++;status();break;case'export':await exportState(m.id,m.view);break;}}catch(e){fail(e);}}
+function cut(m) {
+  const points=[];
+  const row=Math.floor(m.row),col=Math.floor(m.col);
+  for(let y=-3;y<=3;y++)for(let x=-5;x<=5;x++){
+    const r=y+row,k=x+col;
+    if(r>=0&&r<c.rows&&k>=0&&k<c.cols&&a[r*c.cols+k]>.5)points.push([y,x]);
+  }
+  send({type:'cut',points});
+}
+async function execute(m){try{switch(m.type){case'init':await init(m.config,m.snapshot);break;case'step':await nextStep();break;case'cut':cut(m);break;case'edit':edit(m.cells);break;case'clear':await fill(false);break;case'random':await fill(true);break;case'params':c=core.validate({...c,...m.params});epoch++;status();break;case'export':await exportState(m.id,m.view);break;}}catch(e){fail(e);}}
 return function(m){if(m.type==='terminate'){running=false;clearTimeout(timer);queue=[];epoch++;return;}if(m.type==='view'){view=m.view;render();return;}if(m.type==='running'){running=m.value;schedule();status();return;}if(m.type==='speed'){speed=Math.max(1,Math.min(60,m.value));schedule();status();return;}if(busy){queue.push(m);return;}execute(m);};
 }
 function createLifeEngine(onmessage){const coreCode=`const parseRule=${LifeCore.parseRule.toString()};const core={parseRule,validate:${LifeCore.validate.toString()},rowsStep:${LifeCore.rowsStep.toString()}};`;

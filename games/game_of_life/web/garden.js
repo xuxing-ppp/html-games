@@ -48,11 +48,6 @@
     }
   }
   refreshSound();
-  if (cleared) {
-    $('garden-start').querySelector('span').textContent=cleared===levels.length?'花园回顾':'继续花园';
-    Pond.paint(false,cleared);
-  }
-
   let index=Math.min(cleared,levels.length-1), level=levels[index], seeds=[], frames;
   let turn=0, furthest=0, timer=null, hint=false, cursor=-1, focus=-1;
   let transposed=false, motion, startTime=0;
@@ -62,29 +57,32 @@
   const guiding=()=>turn===0 && !timer && (hint || index===0 && !seeds.length);
   function pause() {clearTimeout(timer);timer=null;}
 
-  function showTitle() {
-    pause(); cancelAnimationFrame(motion);
-    $('garden').hidden=$('app').hidden=true;
-    $('wilds').hidden=$('home').hidden=false;
-    $('garden-start').querySelector('span').textContent=cleared===levels.length?'花园回顾':cleared || seeds.length?'继续花园':'萤火花园';
-    Pond.paint(false,cleared);
+  function leave() {
+    pause();
+    cancelAnimationFrame(motion);
+    $('wilds').hidden=$('garden').hidden=true;
   }
-  window.LifeGarden={showTitle,notes,get sound(){return sound;}};
-  $('garden-back').onclick=showTitle;
-  $('lab-back').onclick=showTitle;
-  $('lab-open').onclick=()=>{
-    $('wilds').hidden=true;
-    $('app').hidden=false;
-    Pond.paint(false,cleared);
-  };
-  $('garden-start').onclick=()=>{
-    $('home').hidden=true;
-    $('garden').hidden=false;
-    Pond.paint(true);
+  function open() {
+    $('app').hidden=true;
+    $('wilds').hidden=$('garden').hidden=false;
+    document.body.dataset.scene='garden';
+    $('mode-name').textContent='';
     if (!frames) enter(index);
     else {resize(); refresh();}
-    if (cleared===levels.length && (!seeds.length || won())) book();
-    notes(392,523,587);
+  }
+  function pattern() {
+    const points=[];
+    frames[turn].cells.forEach((value,i)=>{
+      if (value) points.push([Math.floor(i/cols)-3,i%cols-5]);
+    });
+    return points;
+  }
+  window.LifeGarden={open,leave,pattern,notes,get canPlant(){return seeds.length>0;},get sound(){return sound;}};
+  $('lab-back').onclick=()=>{LifeApp.leave();open();};
+  $('lab-open').onclick=()=>{leave();LifeApp.setup();};
+  $('extend').onclick=()=>{
+    leave();
+    LifeApp.extend(pattern(),level.name+' · 第 '+turn+' 代');
   };
 
   function enter(i) {
@@ -113,7 +111,7 @@
     }
     updateSeeds();
   }
-  function step() {
+  function step(single=false) {
     timer=null;
     const previous=frames[turn++];
     furthest=Math.max(furthest,turn);
@@ -123,7 +121,7 @@
     } else if (ended()) notes(330,247);
     else {
       if (frames[turn].flowers.length>previous.flowers.length) notes(659,988);
-      timer=setTimeout(step,370);
+      if (!single) timer=setTimeout(step,415);
     }
     refresh(true);
   }
@@ -143,16 +141,20 @@
   $('select-level').onclick=book;
   $('garden-help').onclick=()=>{pause();refresh();$('garden-guide').showModal();};
   document.querySelectorAll('[data-dismiss]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  $('one').onclick=()=>{
+    if(ended() || timer || !seeds.length)return;
+    hint=false;cursor=focus=-1;step(true);
+  };
   $('grow').onclick=()=>{
     if (timer) pause();
     else if (won()) {
-      if (index+1===levels.length) showTitle();
+      if (index+1===levels.length) book();
       else {enter(index+1);notes(523,784);}
       return;
     } else if (ended()) {updateSeeds();return;}
     else {
       hint=false;cursor=focus=-1;
-      timer=setTimeout(step,370);
+      timer=setTimeout(step,415);
       notes(392);
     }
     refresh();
@@ -170,43 +172,68 @@
   document.addEventListener('visibilitychange',()=>{
     if (document.hidden && visible() && timer) {pause();refresh();}
   });
+  function neighbors(id,cells=frames[turn].cells) {
+    const x=id%cols,y=Math.floor(id/cols);
+    let n=0;
+    for(let row=Math.max(0,y-1);row<=Math.min(rows-1,y+1);row++)
+      for(let col=Math.max(0,x-1);col<=Math.min(cols-1,x+1);col++)
+        if(row!==y||col!==x) n+=cells[row*cols+col];
+    return n;
+  }
   function message() {
     const frame=frames[turn];
-    if (won()) return index===levels.length-1?'十二朵睡莲，开满了月下的池塘！':
-      index===0?'花开了！首页的池塘里也多了一朵睡莲。':'花开了！用了 '+turn+' 轮。';
-    if (frame.thorn!==null) return '碰到红刺了，换个位置试试。';
-    if (ended()) return '还有 '+(level.buds.length-frame.flowers.length)+' 个花苞没开，试试调整种子。';
-    if (timer) return '叶子正在生长…';
-    if (turn) return '生长已暂停，可以拖动时间条回看。';
-    if (guiding()) {
-      if (level.seeds.every(i=>seeds.includes(i))) return '种好了，开始生长吧！';
-      return level.tip;
+    if (won()) {
+      if (index===0) return LifeApp.config?'两朵都开了！下一关试着分两边种。':'花开了！点「自由生长」看叶子转向。';
+      if (index===3) return '五片叶子会自己走！试试把它移栽到河湾。';
+      if (index===levels.length-1) return '十二关全开花了！把这簇叶子带去河湾吧。';
+      return '花开齐了！用了 '+turn+' 代。';
     }
-    if (frames[1].thorn!==null) return '红刺要被碰到了，试着挪一颗种子。';
-    if (frames[1].flowers.length===level.buds.length) return '花苞亮了！按「开始生长」让它们开花。';
-    if (seeds.length===level.seeds.length)
-      return index===0?'试试把种子移到两片叶子中间。':'开始生长，看叶子能否碰到所有花苞。';
-    if (index===1) return '每个金色花苞旁，凑齐三片叶子。';
-    return level.thorns ? '让所有花苞开放，别碰到红刺。' : '点空地播种，唤醒所有金色花苞。';
+    if (frame.thorn!==null) return '碰到红刺了。拖回上一代，看它周围的叶子。';
+    if (ended()) {
+      if (!frame.cells.some(Boolean)) return '叶子消失了。下次让每片叶子挨着两三片。';
+      if(frame.cells.every((v,i)=>v===frames[turn-1].cells[i]))return '叶子不再变化了。重摆一颗，打破平衡。';
+      return '还差 '+(level.buds.length-frame.flowers.length)+' 朵。重摆种子试试。';
+    }
+    if (timer) return '空地周围正好有三片叶子，就会发芽。';
+    if (turn) return '已暂停。拖动进度条回看，或只走下一代。';
+    if (index===0) {
+      if(!seeds.length)return '点中间的 ＋，给两个花苞各凑三片叶子。';
+      if(seeds[0]===38)return '花苞都挨着三片叶子了！点「开始生长」。';
+      return '这里没让两朵同时亮起。点两片叶子中间，挪动种子。';
+    }
+    if (guiding()) return level.seeds.every(i=>seeds.includes(i))?'种好了，开始生长吧！':level.tip;
+    if (frames[1].thorn!==null) return '红刺也要发芽了，试着挪一颗种子。';
+    if (frames[1].flowers.length===level.buds.length) return '花苞亮了！点「开始生长」看它们开花。';
+    if (index===1) return (transposed?'上下':'左右')+'各种一颗。花苞的数字凑到 3 就能开花。';
+    if (index===2) return '小绿点是下一代的新芽。试着让叶子往外传。';
+    if (index===3) return '让叶子动起来，路过金色花苞。';
+    if (seeds.length===level.seeds.length) return '点「下一代」慢慢看，或点新位置挪动最后一颗。';
+    return level.thorns ? '让所有金色花苞开放，别碰到红刺。' : '点空地播种，让叶子经过每个金色花苞。';
   }
   function refresh(animate=false) {
-    $('seed-count').textContent='种子 '+(level.seeds.length-seeds.length)+' / '+level.seeds.length;
+    $('seed-count').textContent='剩 '+(level.seeds.length-seeds.length)+' 粒种子';
     $('bloom-count').textContent='开花 '+frames[turn].flowers.length+' / '+level.buds.length;
     $('garden-text').textContent=message();
     $('garden-text').classList.toggle('win',won());
-    $('turn').textContent='第 '+turn+' / '+level.turns+' 轮';
+    $('turn').textContent='第 '+turn+' / '+level.turns+' 代';
     $('timeline').max=furthest;
     $('timeline').value=turn;
     $('timeline').disabled=!furthest;
-    $('timeline').setAttribute('aria-valuetext','第 '+turn+' 轮');
-    $('grow').textContent=timer?'暂停':won()?(index+1===levels.length?'看看池塘':'下一关 →'):
+    $('timeline').setAttribute('aria-valuetext','第 '+turn+' 代');
+    $('grow').textContent=timer?'暂停':won()?(index+1===levels.length?'回顾关卡':'下一关 →'):
       ended()?'调整种子':turn?'继续生长':'开始生长';
+    $('one').disabled=!!timer || !seeds.length || ended();
     $('grow').disabled=!seeds.length;
+    $('extend').disabled=!!timer;
+    $('extend').querySelector('span').textContent=LifeApp.config?'带入苗床':'自由生长';
+    $('eco-open').classList.toggle('ready',won());
+    $('timeline').parentElement.classList.toggle('unused',!furthest);
     $('tip').disabled=!!timer || turn!==0 || index===0 && !seeds.length;
     $('tip').setAttribute('aria-pressed',String(hint));
     $('reset-garden').disabled=!seeds.length;
     $('reset-garden').lastChild.textContent=turn || timer?'重摆':'清空';
     field.style.cursor=timer || turn?'default':'pointer';
+    $('meadow').classList.toggle('waiting',index===0&&!seeds.length);
     if (animate && !still.matches) {
       startTime=performance.now();
       cancelAnimationFrame(motion); motion=requestAnimationFrame(transition);
@@ -223,6 +250,7 @@
     const w=$('meadow').clientWidth, h=$('meadow').clientHeight;
     const rotated=h>w;
     const s=Math.min(w/(rotated?rows:cols),h/(rotated?cols:rows),106);
+    $('meadow').style.setProperty('--seed-size',s+'px');
     const width=s*(rotated?rows:cols),height=s*(rotated?cols:rows);
     field.style.width=width+'px';field.style.height=height+'px';
     field.width=Math.round(width*devicePixelRatio);field.height=Math.round(height*devicePixelRatio);
@@ -254,7 +282,8 @@
   field.onblur=()=>{focus=-1;if(visible()&&!turn&&!timer)draw(1);};
   document.addEventListener('keydown',e=>{
     if (!visible() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key==='Escape') {showTitle();return;}
+    if (e.key==='Escape') {if(timer){pause();refresh();}else if(hint){hint=false;refresh();}return;}
+    if (e.key.toLowerCase()==='n') {$('one').click();return;}
     if (e.key.toLowerCase()==='r') {$('reset-garden').click();return;}
     if (e.key===' ') {e.preventDefault();if(!e.repeat)$('grow').click();return;}
     if (timer || turn!==0 || e.target===$('timeline')) return;
@@ -281,25 +310,24 @@
     ctx.setLineDash([]);
   }
   function sprout(i,selected) {
-    ctx.save();ctx.rotate(.19*Math.sin(i*37));
-    if (selected) ring(.43,'#ffe88d');
-    ellipse(ctx,0,.17,.29,.13,'#0b352fa3');
-    leaf(ctx,-.04,.28,.62,-1.02,selected?'#ffdb76':'#98e986','#fff9b6');
-    leaf(ctx,-.04,.28,.47,-2.21,selected?'#ffa84f':'#5bc576','#e3fc8e');
-    leaf(ctx,-.04,.28,.39,-.45,selected?'#ffb548':'#329864','#a9fc82');
-    ellipse(ctx,.12,-.112,.037,.04,'#fcfff4');
-    ctx.restore();
+    if(selected) ring(.422,'#bd712b');
+    Pond.sprout(ctx,i,selected);
   }
-  function bud(ready) {
-    glow(ctx,0,0,.64,'#ffbc496b','#ffeb5c00');
-    if (ready) glow(ctx,0,0,.76,'#ffe273bf','#ffdb4300');
-    ring(.405,ready?'#fffbc4':'#f9ce72',!ready);
-    ellipse(ctx,0,.13,.21,.13,'#bd722d');
-    leaf(ctx,0,.23,.35,-2.49,'#eba53d');
-    leaf(ctx,0,.23,.35,-.66,'#eba53d');
-    ellipse(ctx,-.09,-.038,.113,.205,'#ffd369',-.42);
-    ellipse(ctx,.09,-.038,.113,.205,'#ffd369',.42);
-    ellipse(ctx,0,-.113,.092,.19,'#fff6ae');
+  function bud(ready,count) {
+    glow(ctx,0,0,.64,ready?'#ffdb3bdb':'#ffbe4163','#ffeb5c00');
+    if(ready) ring(.413,'#d07521');
+    ellipse(ctx,0,.23,.28,.083,'#8e602348');
+    leaf(ctx,0,.23,.39,-2.72,'#367942');
+    leaf(ctx,0,.23,.37,-.4,'#448244');
+    ellipse(ctx,-.09,-.025,.151,.245,'#db731f',-.46);
+    ellipse(ctx,.09,-.025,.151,.245,'#ec8c29',.46);
+    ellipse(ctx,0,-.094,.139,.238,'#ffba29');
+    ellipse(ctx,.025,-.17,.067,.127,'#ffdc58',.22);
+    if(index<2&&!turn) {
+      ellipse(ctx,.28,.27,.19,.19,ready?'#185940':'#80511d');
+      ctx.fillStyle='#fff9df';ctx.font='bold .252px sans-serif';ctx.textAlign='center';
+      ctx.textBaseline='middle';ctx.fillText(String(count),.28,.29);
+    }
   }
   function thorn(hit) {
     if (hit) glow(ctx,0,0,.78,'#fe636a','#ff544100');
@@ -323,11 +351,14 @@
       const [x,y]=coordinates(i), hovered=active===i && !timer && !turn && !fixed(i);
       const guide=guiding() && level.seeds.includes(i) && !seeds.includes(i);
       ctx.save();ctx.translate(x+.5,y+.5);
-      ctx.beginPath();ctx.roundRect(-.477,-.477,.954,.954,.135);
-      ctx.fillStyle=hovered?'#497c56':frame.cells[i]?'#286656':guide?'#336851':(x+y)%2?'#104046ed':'#103a41ed';
-      ctx.fill();ctx.lineWidth=.015;
-      ctx.strokeStyle=hovered?'#fef6b7':guide?'#baffb9':frame.cells[i]?'#8fce80a8':'#87c3b440';
-      ctx.stroke();
+      const around=active>=0&& !turn&& !timer&&frame.cells[i]&&
+          Math.max(Math.abs(active%cols-i%cols),Math.abs(Math.floor(active/cols)-Math.floor(i/cols)))===1;
+      const target=level.buds.includes(i);
+      Pond.tile(ctx,hovered?'#f5dfa0':frame.cells[i]?(around?'#b2dc7a':'#d7eeb0'):
+        guide?'#a2d67a':target?'#fff0ba':(x+y)%2?'#fffbe9':'#faf6e1');
+      if (hovered || guide) {
+        ctx.lineWidth=.035;ctx.strokeStyle=guide?'#327648':'#be853a';ctx.stroke();
+      }
       if (frame.flowers.includes(i)) blossoms.push(i);
       else if (level.thorns?.includes(i)) {
         if (!turn && frames[1].thorn===i) ring(.44,'#ff7762');
@@ -337,26 +368,35 @@
         const selected=turn===0 && seeds.includes(i);
         const k=previous?.cells[i] || !turn && !selected ? 1 : Math.min(1,f*2.4);
         ctx.scale(k,k);sprout(i,selected);
-      } else if (level.buds.includes(i)) bud(turn===0 && frames[1].cells[i]);
+      } else if (level.buds.includes(i)) bud(turn===0 && frames[1].cells[i],neighbors(i));
       else if (guide) {
         glow(ctx,0,0,.5,'#a6fc7980','#73ef6400');
-        ring(.34,'#deff88',true);
-        ctx.fillStyle='#f5ffac';ctx.fillRect(-.15,-.024,.3,.048);ctx.fillRect(-.024,-.15,.048,.3);
+        ring(.34,'#235e3b',true);
+        ctx.fillStyle='#1c5b37';ctx.fillRect(-.15,-.024,.3,.048);ctx.fillRect(-.024,-.15,.048,.3);
       } else if (previous?.cells[i] && f<1) {
         ctx.globalAlpha=.75*(1-f);ctx.scale(1-f,1-f);sprout(i,false);
       } else if (turn===0 && frames[1].cells[i]) {
-        ring(.11,'#b1f1a4');ellipse(ctx,0,0,.05,.05,'#b5f9bd');
-      } else ellipse(ctx,0,0,.028,.028,'#83caae59');
-      if (i===focus && !turn) ring(.43,'#fff0ac',true);
+        ring(.11,'#379a54');ellipse(ctx,0,0,.05,.05,'#4fa35d');
+      } else ellipse(ctx,0,0,.028,.028,'#4087543d');
+      if (i===focus && !turn) ring(.43,'#145b3b',true);
       ctx.restore();
     }
+    // A flower on green leaves is still alive. A small gold print on
+    // bare soil only remembers an earlier bloom and cannot be transplanted.
     for(const pos of blossoms){
       const [x,y]=coordinates(pos), opened=!previous?.flowers.includes(pos);
       ctx.save();ctx.translate(x+.5,y+.5);
-      glow(ctx,0,0,.85,'#ffd14d94','#ffee6800');
-      const r=opened ? Math.min(1,f*4) : 1;
-      flower(ctx,0,0,.43*r,'#ffe588','#ff934a',pos+r);
-      ellipse(ctx,-.04,-.025,.045,.045,'#fffaac');
+      if(frame.cells[pos]){
+        const r=opened ? Math.min(1,f*4) : 1;
+        glow(ctx,0,0,.85,'#ffd14d94','#ffee6800');
+        ctx.scale(r,r);
+        leaf(ctx,0,.36,.46,-2.73,'#3c883f');
+        leaf(ctx,0,.36,.47,-.38,'#25774a');
+        flower(ctx,0,-.095,.365,'#ffb71d','#db571c',pos+1);
+        ellipse(ctx,-.036,-.116,.038,.038,'#fffaac');
+      } else {
+        flower(ctx,0,0,.265,'#edb747','#ab671a',pos+1);
+      }
       if (f<1 && (won() || opened)) {
         for(let j=0;j<12;j++){
           const a=j*TAU/12+pos, q=.28+f*(won()?1.6:.7)*(.6+.4*Math.sin(pos+j)**2);
@@ -367,4 +407,5 @@
       ctx.restore();
     }
   }
+  open();
 })(globalThis);

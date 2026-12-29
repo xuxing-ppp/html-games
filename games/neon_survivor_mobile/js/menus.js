@@ -8,7 +8,14 @@
   let onActFn = null;
   let charSelStage = "ruins"; // 选角界面当前所属地图(时长成绩按 图×难度 区分)
 
-  const STAGE_ICON = { ruins: "◈", crimson: "▲", frozen: "❄", void: "✸" };
+  const STAGE_ICON = { ruins: "◈", crimson: "▲", frozen: "❄", void: "✸", rail: "≋" };
+  const STAGE_TIP = {
+    ruins: ["No hazards. Start here.", "适合初试，无环境伤害"],
+    crimson: ["Dodge burning zones.", "避开地面的灼烧圈"],
+    frozen: ["Frost slows you down.", "寒潮会拖慢脚步"],
+    void: ["Gravity pulls you off course.", "留意引力的牵引方向"],
+    rail: ["Lure foes onto lit tracks.", "离开亮轨，诱敌触电"]
+  };
 
   function statTile(label, val) {
     return '<div class="ars-stat"><span class="ars-stat-n">' + val + '</span><span class="ars-stat-l">' + label + '</span></div>';
@@ -99,7 +106,6 @@
 
   const Menus = {
     init: function () {
-      screens.transit = document.getElementById("transitScreen");
       screens.title = document.getElementById("titleScreen");
       screens.exit = document.getElementById("exitScreen");
       screens.newgameconfirm = document.getElementById("newGameConfirmScreen");
@@ -136,11 +142,9 @@
     },
     hideAll: function () { for (const k in screens) if (screens[k]) screens[k].classList.add("hidden"); },
 
-    // ── 选角界面(10 名角色，图标列表 + 常驻详情)
+    // ── 选角界面(12 名角色，图标列表 + 常驻详情)
     showCharSelect: function (sel) {
       charSelStage = sel.stage || charSelStage;
-      const back = document.querySelector('[data-act="toStage"]');
-      if (back) back.textContent=charSelStage==="city"?L("◀ LAST TRAIN","◀ 末班列车"):L("◀ BACK TO STAGES","◀ 返回选关");
       this.setDiffHighlight(sel.diff);
       // 图标网格:每个角色一个紧凑图标块(选中金色描边)
       const wrap = document.getElementById("charCards");
@@ -158,6 +162,7 @@
       // 常驻详情面板:显示当前选中角色的完整介绍
       this.renderCharDetail(cur);
       this.show("charselect");
+      wrap.querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     },
     // 渲染详情面板(左头像列 + 右正文列)
     renderCharDetail: function (id) {
@@ -214,8 +219,7 @@
           ? dn + " " + SV.Util.fmtTime(dd.bestTime) + (dd.clears > 0 ? "(" + dd.clears + "✓)" : "")
           : dn + " —");
       }
-      if(charSelStage==="city") html+='<div class="cd-best">'+L("Last train · Power two beacons and escape within six minutes.","末班列车 · 接通两座信标，在六分钟内登车。")+'</div>';
-      else html += '<div class="cd-best">' + stage.name + " ✓" + cs.clears + L(" clears · ", " 通关 · ") + dh + "</div>";
+      html += '<div class="cd-best">' + stage.name + " ✓" + cs.clears + L(" clears · ", " 通关 · ") + dh + "</div>";
       html += "</div>";
       wrap.innerHTML = html;
       wrap.scrollTop = 0;
@@ -263,9 +267,10 @@
         const p = [];
         if (s.damage != null) p.push(L("Damage ", "伤害 ") + Math.round(s.damage * 10) / 10);
         if (s.dot != null) p.push(L("Poison ", "毒伤 ") + Math.round(s.dot * 10) / 10 + L("/tick", "/跳"));
-        if (s.cooldown != null) p.push(L("Interval ", "间隔 ") + Math.round(s.cooldown * 100) / 100 + "s");
-        if (s.tick != null) p.push(L("Interval ", "间隔 ") + Math.round(s.tick * 100) / 100 + "s");
-        if (s.count != null) p.push(L("Count ", "数量 ") + s.count);
+        if (s.cooldown != null) p.push(L("Cooldown ", "冷却 ") + Math.round(s.cooldown * 100) / 100 + "s");
+        if (s.pulses) p.push(s.pulses + L(" pulses × ", " 次放电 × ") + Math.round(s.tick * 100) / 100 + "s");
+        else if (s.tick != null) p.push(L("Interval ", "间隔 ") + Math.round(s.tick * 100) / 100 + "s");
+        if (s.count != null) p.push((s.pulses ? L("Anchors ", "锚点 ") : wid === "prism" ? L("Refractions ", "折射 ") : L("Count ", "数量 ")) + s.count);
         if (s.radius != null) p.push(L("Radius ", "半径 ") + Math.round(s.radius));
         if (s.length != null) p.push(L("Length ", "长度 ") + Math.round(s.length));
         return p.join(" · ") || def.desc;
@@ -303,7 +308,8 @@
         html += '<button class="card stage-card' + (id === cur ? " selected" : "") + '" data-act="pickStage" data-stage="' + id + '" style="border-color:' + pal.gridStrong + '">';
         html += '<div class="card-icon" style="color:' + (pal.star || "#fff") + '">' + (STAGE_ICON[id] || "◆") + "</div>";
         html += '<div class="card-name">' + st.name + "</div>";
-        html += '<div class="card-desc">' + L("Survive ", "存活 ") + Math.round(st.goalMin / 60) + L(" minutes", " 分钟") + "</div>";
+        html += '<div class="card-desc">' + L(...STAGE_TIP[id]) + "</div>";
+        html += '<div class="stage-time" style="color:' + pal.star + '">' + L("Survive ", "存活 ") + Math.round(st.goalMin / 60) + L(" minutes", " 分钟") + "</div>";
         html += "</button>";
       }
       wrap.innerHTML = html;

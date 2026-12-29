@@ -21,11 +21,29 @@ with sync_playwright() as p:
     page.locator('#menuHelpBtn').click();assert page.locator('#drivingGuide').is_visible()
     page.keyboard.press('Escape');assert page.locator('#drivingGuide').is_hidden()
     assert page.locator('#menuHelpBtn').evaluate('(e)=>e===document.activeElement')
+    for mode in ['2p','1p']:
+        page.locator(f'[data-mode="{mode}"]').click()
+        for event in ['time','drift','race']:
+            page.locator(f'[data-event="{event}"]').click()
+            text=page.locator('#quickKeys').inner_text()
+            assert ('道具' in text)==(event=='race')
+            assert ('左 Shift' in text)==(mode=='2p')
+            assert ('5000' in page.locator('#ruleSummary').text_content())==(event=='drift')
+            assert ('影子车' in page.locator('#guideGoal').text_content())==(event=='time' and mode=='1p')
+            page.locator('#menuSettingsBtn').click()
+            assert page.locator('#diffGroup').is_visible()==(event=='race')
+            assert page.locator('#lapsGroup').is_visible()==(event!='drift')
+            page.keyboard.press('Escape')
     seen=set()
     for i in range(12):
         seen.add(page.locator('.trackBtn.on').get_attribute('data-track'));page.locator('#trackNext').click()
     assert len(seen)==12
     page.locator('.setup-tabs [data-page="car"]').click();page.locator('[data-car="2"]').click();page.locator('[data-paint="1"]').click()
+    page.locator('#tuneModel').click();page.locator('#modelNames button').last.click()
+    assert '仅预览' in page.locator('#modelType').inner_text()
+    assert '海燕' in page.locator('#quickKeys').inner_text() and '海燕' in page.locator('#launchLabel').inner_text()
+    page.keyboard.press('Escape');assert page.locator('#tuneModel').evaluate('(e)=>e===document.activeElement')
+    assert '道具' in page.locator('#quickKeys').inner_text()
     page.locator('.setup-tabs [data-page="rules"]').click();page.locator('#weatherBtn').click();page.locator('[data-mode="2p"]').click()
     settings=page.evaluate('JSON.stringify([g.GAME.track,g.GAME.car,g.GAME.paint,g.GAME.weather,g.GAME.mode])')
     for w,h in SIZES:

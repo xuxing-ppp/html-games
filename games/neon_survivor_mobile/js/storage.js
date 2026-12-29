@@ -12,7 +12,7 @@
     eshotMark: false,                // 敌方子弹标红(边缘描红,便于与己方弹幕区分)
     musicVol: 1.0, sfxVol: 1.0,   // 音乐/音效音量(0..1);默认均满档
     language: "en",              // 界面语言: en | zh-CN（旧存档缺失时默认英文）
-    savedRun: null, cityRun:null, // 经典生存和末班列车各有一份独立快照
+    savedRun: null,               // 单槽局内快照（由 Game 负责版本与内容校验）
     lastStage: "ruins", lastDiff: "normal", lastChar: "bulwark",
     lastStartWeapons: {}       // charId -> 最近一次合法起手武器
   };
@@ -34,12 +34,6 @@
         const p = k.split(":");
         if (p.length === 2 || (p.length === 3 && p[2] === "endless")) delete d.bests[k];
       }
-    }
-    const ledger=d.cityLedger||{};
-    d.cityLedger={};
-    for(const key of Object.keys(SV.Config.DIFFICULTY)){
-      const v=ledger[key];
-      if(v&&[v.best,v.runs,v.people,v.cargo,v.full].every(n=>Number.isSafeInteger(n)&&n>=0))d.cityLedger[key]=v;
     }
     data = d;
     return data;
@@ -69,24 +63,15 @@
     setChar: function (id) { load().lastChar = id; writeNow(); },
     getStartWeapon: function (charId) { return load().lastStartWeapons[charId] || null; },
     setStartWeapon: function (charId, weaponId) { load().lastStartWeapons[charId] = weaponId; writeNow(); },
-    getSavedRun: function (city) { return load()[city?"cityRun":"savedRun"] || null; },
-    saveRun: function (snapshot, city) {
-      const key=city?"cityRun":"savedRun";
-      const d = load(), prev = d[key];
-      d[key] = snapshot;
+    getSavedRun: function () { return load().savedRun || null; },
+    saveRun: function (snapshot) {
+      const d = load(), prev = d.savedRun;
+      d.savedRun = snapshot;
       if (writeNow()) return true;
-      d[key] = prev;
+      d.savedRun = prev;
       return false;
     },
-    clearSavedRun: function (city) { load()[city?"cityRun":"savedRun"] = null; return writeNow(); },
-    recordEscape: function (s) {
-      const d=load(), score=SV.Transit.score(s), ledger=d.cityLedger||(d.cityLedger={});
-      const prev=ledger[s.difficulty]||{best:0,runs:0,people:0,cargo:0,full:0};
-      ledger[s.difficulty]={best:Math.max(prev.best,score),runs:prev.runs+1,
-        people:prev.people+s.city.people,cargo:prev.cargo+s.city.cargo,
-        full:prev.full+Number(SV.Transit.count(s.city)===SV.Config.TRANSIT.points.length)};
-      return {isBest:score>prev.best,saved:writeNow()};
-    },
+    clearSavedRun: function () { load().savedRun = null; return writeNow(); },
 
     getBest: function (stageId, diff, charId, endless) {
       const b = load().bests[bkey(stageId, diff, charId, endless)];

@@ -9,10 +9,26 @@ with sync_playwright() as p:
     page.goto(os.environ.get('KART_TEST_URL','http://localhost:8000'),wait_until='networkidle')
     page.evaluate("localStorage.setItem('kart-club-v2',JSON.stringify({races:7,coins:123,records:{'8:time:0:false:0:normal:1':12.3}}))")
     page.reload(wait_until='networkidle')
-    page.evaluate("async()=>{window.g=await import('/src/game.js');window.d=await import('/src/world/driving.js');window.c=await import('/src/world/course.js')}")
+    page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.d=await import(new URL('src/world/driving.js',location.href).href);window.c=await import(new URL('src/world/course.js',location.href).href)}")
     assert '相位' not in page.locator('body').inner_text()
     page.locator('#menuHelpBtn').click();assert page.locator('#drivingGuide').is_visible();page.keyboard.press('Escape');assert page.locator('#drivingGuide').is_hidden()
     page.locator('[data-event="time"]').click();assert page.locator('#record').inner_text()=='暂无纪录'
+    # The opening right turn on the coast should teach both halves of the drift input.
+    def drive(n):
+        page.evaluate('n=>{for(let i=0;i<n;i++)g.updateSimulation(1/60);g.renderScene(1)}',n)
+        return page.locator('#feedback1').inner_text()
+    page.locator('#startBtn').click()
+    assert '加速' in drive(210) and page.locator('#item1').is_hidden()
+    page.keyboard.down('ShiftLeft');assert '提速' in drive(1);page.keyboard.up('ShiftLeft')
+    page.keyboard.down('ArrowUp')
+    assert '→ + Shift' in drive(40) and '右弯' in page.locator('#cue1').inner_text()
+    page.keyboard.down('ShiftLeft');assert '同时按 →' in drive(2)
+    page.keyboard.down('ArrowRight');assert '蓄力' in drive(7)
+    assert '松 Shift 喷射' in drive(19)
+    page.keyboard.up('ShiftLeft');drive(1);assert page.evaluate('g.karts[0].boostTimer>0')
+    page.keyboard.up('ArrowRight');page.keyboard.up('ArrowUp')
+    page.keyboard.press('Escape');page.locator('#toMenuBtn').click()
+    assert not page.locator('#toast.show').count() and '道具' not in page.locator('#quickKeys').inner_text()
     page.locator('[data-event="race"]').click();page.evaluate('g.renderScene(1)');page.screenshot(path=str(OUTPUT/'menu.png'))
     for i in range(12):
         page.locator(f'[data-track-jump="{i}"]').click();page.locator('#startBtn').click()

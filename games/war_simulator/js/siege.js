@@ -230,9 +230,10 @@
     if(timer>=120-1e-6||!W.Game.state.units.some(u=>u.alive&&u.team==='red'))return 'blue';
     return null;
   }
-  function objective(replay){
+  function objective(replay,team){
     const hp=replay?.siege?.hp[walls.indexOf(fort)]??fort.hp;
-    return '主堡 '+Math.ceil(hp)+' · '+Math.ceil(Math.max(0,120-(replay?.time??timer)-1e-6))+'秒';
+    const action=team==='red'?'攻破主堡':team==='blue'?'守住主堡':'主堡耐久';
+    return action+' '+Math.ceil(hp);
   }
   function draw(c,replay,time){
     const view=replay?.siege;

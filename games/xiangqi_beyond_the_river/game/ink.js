@@ -92,13 +92,40 @@ function select(key){
   selection=selection===key?null:key;
   render();
 }
+// Use simulated moves, since crossing the river can cost the last qi.
+let opening=null;
+function planOpening(){
+  opening=null;
+  if(busy||previewMode||state.chapter!==1||state.completed||state.turn!==1||!state.circle||state.tutorial||state.dream)return;
+  const g=state.guild;
+  opening={lamps:new Set(),direct:false};
+  if(!g.squad.includes('knight')||state.circle.called.includes('knight')||!state.energy)return;
+  const canStrike=s=>G.targets(s,'soul:knight').some(q=>F.prospects(s,'knight',q).length);
+  opening.direct=canStrike(state);
+  if(opening.direct||!state.freeMove)return;
+  for(const q of G.targets(state,'beaconMove')){
+    const next=G.act(state,'beaconMove',q.x,q.y).state;
+    if(next.hero.hp===state.hero.hp&&canStrike(next)&&G.forecast(next,false).loss<=getForecast().loss)
+      opening.lamps.add(q.y*state.width+q.x);
+  }
+}
+function firstMove(){
+  if(!opening)return '';
+  if(opening.direct)return '<b>馬魂能出击</b>点左侧「唤馬」，再点「可击」格。落子免费，留1气攻击。';
+  if(opening.lamps.size)return '<b>迁灯引馬</b>点灯，再点「引馬」格。灯靠近敌棋，馬魂就能出击。';
+  const horse=F.piece(state,'knight');
+  if(horse&&!horse.acted&&G.targets(state,'soul:knight').length)return '<b>馬魂还可行动</b>点青色的馬看落点。它会在本回合末散去。';
+  if(!state.energy&&!state.freeMove)return '<b>气已用尽</b>看左下角预计失血。没有要出的零费牌，就可以结束回合。';
+  return state.freeMove?'<b>侠与灯共用生命</b>点侠行步，或点灯迁灯。两者每回合共用一次。':'<b>轮到手牌</b>悬停看牌，点击出招。牌角数字是耗气数。结束回合后敌棋行动。';
+}
 function handTools(){
   const c=state.circle;
   if(!c||state.tutorial)return '';
   const roster=state.guild.squad.map(k=>{
     const a=F.TYPES[k],u=F.piece(state,k),ready=!c.called.includes(k),spent=!ready&&(!u||u.acted);
     const help=ready?'点灯两格内的空地，免费唤魂':spent?'已行动':a.rule+' · 攻击1气，移步免费';
-    return `<button data-spirit="soul:${k}" aria-label="${a.name}魂 · ${help}" data-tip="${a.name} · ${a.damage}伤 · ${help}" class="${selection==='soul:'+k?'chosen':''}" ${busy||spent?'disabled':''}><b>${a.name}</b><span>${ready?'唤':spent?'已用':'出手'}</span></button>`;
+    const solo=ready&&state.guild.squad.length===1;
+    return `<button data-spirit="soul:${k}" aria-label="${a.name}魂 · ${help}" data-tip="${a.name} · ${a.damage}伤 · ${help}" class="${selection==='soul:'+k?'chosen':''} ${k==='knight'&&opening?.direct&&!state.dream?'invite':''}" ${busy||spent?'disabled':''}>${ready?'<span>唤</span>':''}<b>${a.name}</b>${solo?'<small>免费</small>':ready?'':'<span>'+(spent?'已用':'出手')+'</span>'}</button>`;
   }).join('');
   const a=F.art(state),ready=c.ready&&!c.spent;
   return `${roster?`<div class="circle-tray"><button class="circle-open" data-action="roster" aria-label="棋魂规则">棋魂</button>${roster}</div>`:''}
@@ -106,15 +133,57 @@ function handTools(){
 }
 function advice(){
   const k=F.soulKey(selection),a=F.TYPES[k];
-  if(a)return F.piece(state,k)?`<b>${a.name} · ${a.damage}伤</b>${a.rule}。点空地移步，或花1气攻击。二选一。`:`<b>唤${a.name}魂</b>灯两格内选空地。「可击」处能直接瞄准敌棋。落子后可免费移步或花1气攻击，本轮末散去。`;
-  if(selection==='fusion')return `<b>${F.art(state).name}</b>${artInfo()}。${state.circle.ready?'':'先打出一张'+D.schools[state.school].char+'招或'+D.schools[state.guild.master].char+'招。'}`;
+  if(a){
+    const qs=G.targets(state,selection),u=F.piece(state,k);
+    if(!u){
+      const cast=qs.some(q=>F.prospects(state,k,q).length);
+      const note=!qs.length?'灯旁没有空位。':cast?'点「可击」格落子，再点亮起的敌棋，花1气攻击。':
+        opening?.lamps.size&&!state.dream?'此处够不到敌棋。先点灯，迁到「引馬」格。':!state.energy?'气已用尽，落子后只能移步或挡路。':
+        '灯旁暂时打不到敌棋。可落子挡路，或留到下回合。';
+      return `<b>唤${a.name}魂 · 每战一次</b>${note}回合末散去。`;
+    }
+    const strike=qs.some(q=>G.at(state,q.x,q.y)),step=qs.some(q=>!G.at(state,q.x,q.y));
+    const note=strike?'点亮起的目标，花1气攻击。'+(step?'也可改走一步。':''):step?'点亮格免费移步。':'暂无可走的格子，改选其他招式。';
+    return `<b>${a.name} · ${strike?a.damage+'伤':state.energy?'暂无攻击目标':'气不足'}</b>${a.rule}。${note}`;
+  }
+  if(selection==='fusion'){
+    const example=state.hand.find(c=>[state.school,state.guild.master].includes(D.cards[c.key].school));
+    const next=!state.circle.ready?'先出'+(example?'「'+D.cards[example.key].name+'」等本门或师门招式':'本门或师门牌')+'。':
+      !state.energy?'还需1气。':G.targets(state,selection).length?'点亮起的敌棋出招。':'暂无目标，靠近敌棋再试。';
+    return `<b>${F.art(state).name} · 1气</b>${next}${artInfo()}。`;
+  }
+  if(state.dream)return '';
+  if(selection==='beaconMove')return opening?.lamps.size?'<b>迁灯引馬</b>点「引馬」格。接着在灯两格内唤馬，能直接攻敌。':'<b>迁灯 · 两步内</b>点亮格移动命灯。与行步共用一次，灯旁两格内可以唤魂。';
+  if(selection==='move')return '<b>行步 · 一格</b>点亮格移动侠。与迁灯共用一次，走桥渡河不花气。';
+  if(typeof selection==='number'){
+    const card=state.hand[selection],def=G.cardInfo(card,state);
+    const note=def.actualCost>state.energy?'气不足，换一招。':G.targets(state,selection).length?'点亮格出招。':'没有目标，换招或先移动。';
+    return `<b>${def.name} · ${def.actualCost}气</b>${note}${cardText(card)}`;
+  }
   return '';
 }
 function inspect(){
+  if(busy||previewMode)return '';
   const label=advice();
   if(label)return `<div class="ink-advice">${label}</div>`;
   if(state.circle?.rival&&!state.circle.avenged&&!focused&&inspectCell===null)return '<div class="ink-advice"><b>玄鸦赴约</b>击败标「仇」的阵眼并赢得本战，夺回秘籍。</div>';
-  return '';
+  if(selection!==null)return '';
+  const event=state.events.find(e=>e.type==='spirit');
+  if(inspectCell!==null){
+    const x=inspectCell%state.width,y=Math.floor(inspectCell/state.width);
+    // On re-render the pointer is still above the cell just clicked. Keep
+    // the result in view without hiding field effects or incoming damage.
+    if(threatMap(getForecast().frames).has(inspectCell)||state.shrines?.some(q=>q.x===x&&q.y===y))return '';
+    if(!(opening&&G.at(state,x,y)===state.beacon)&&!(event?.to.x===x&&event.to.y===y))return '';
+  }
+  let tip=firstMove();
+  if(event?.damage){
+    const hit=state.events.find(e=>e.type==='hit');
+    if(hit)tip='<b>'+event.name+' · '+(hit.amount?hit.amount+'伤':'被格挡')+(hit.killed?' · 击破':'')+'</b>'+
+      (event.combo==='马架重炮'?'借馬作架，多打3伤。':event.combo?'棋魂合击生效。':'')+
+      (opening?'悬停看牌，点击出招。结束回合后敌棋行动。':'');
+  }
+  return tip?`<div class="ink-advice first-move">${tip}</div>`:'';
 }
 function chooseStory(action,key){
   const next=F.choose(state,action,key);
@@ -173,13 +242,23 @@ function riverNight(){
   <g class="ferry-glow">${ripples}</g>
   <g fill="#0c1a19">${reeds}<path d="M0 153q56 39 130 52L0 209Z"/></g></svg>`;
 }
+function studyGuide(){
+  if(state.dream.id===0){
+    const horse=F.piece(state,'knight'),cannon=F.piece(state,'cannon');
+    if(cannon.acted||horse.acted&&!G.targets(state,'soul:cannon').some(q=>G.enemyAt(state,q.x,q.y)))
+      return '这一步还没架好砲。点「撤一步」，让馬跳到砲与将之间。';
+    if(horse.acted)return '馬已搭好炮架。点青色砲，再点亮起的将军，隔马多打3伤。';
+    return selection==='soul:knight'?'馬走日。找一个亮格，让馬跳到砲和将军中间。':'先点青色的馬，跳到砲和将军之间。';
+  }
+  return selection===null?'选左侧招式或青色棋魂，点亮格出手。':typeof selection==='number'?cardText(state.hand[selection]):'点棋盘上高亮的落点。';
+}
 function dreamBattle(){
   const {id,left}=state.dream,d=Dream.scenes[id],done=state.phase==='solved',over=done||!left||state.phase==='defeat';
   const meters=`<div class="dream-meters"><b>${icon('energy')}${state.energy} 气</b>${state.momentum?`<span>势 ${state.momentum}</span>`:''}<span>余 ${left} 步</span></div>`;
   const tools=(d.moves||[]).map(k=>btn(({move:'行步',beaconMove:'迁灯',ultimate:'掠影 · 3势'})[k],k,selection===k?'selected':'',busy||over||!G.targets(state,k).length?'disabled':'')).join('');
   const result=done?`<div class="ink-success"><b>破局</b><p>${d.limit-left}步完成 · 最佳${best[id]}步</p></div>${id===Dream.scenes.length-1?btn('查看九局','dream-list','end-button primary'):btn('下一局 →','dream-next','end-button primary')}`:
     over?`<div class="ink-success miss"><b>${state.phase==='defeat'?'灯灭':'步尽'}</b><p>撤一步试试另一条路。</p></div>`:'';
-  const guide=advice()|| (selection!==null?typeof selection==='number'?cardText(state.hand[selection]):'点棋盘上高亮的落点。':id===0?'点青色的馬，再点高亮空格移步。青色砲只要隔一子，就能开火。':'选左侧招式或青色棋魂，点高亮格出手。');
+  const guide=over?'':id===0?studyGuide():advice()||studyGuide();
   return `<main class="battle-layout dream-board">${scenery(state.chapter)}
     <aside class="player-panel">${meters}
       ${over?result:`${handTools()}<div class="dream-moves">${tools}</div>
@@ -198,6 +277,7 @@ function dreamBattle(){
     </aside></main>`;
 }
 function targetMark(s,index,x,y){
+  if(!s.dream&&index==='beaconMove'&&opening?.lamps.has(y*s.width+x))return '<i class="strike-note lamp-step">引馬</i>';
   const type=F.soulKey(index);
   if(!type)return '';
   if(!F.piece(s,type)){
@@ -205,7 +285,7 @@ function targetMark(s,index,x,y){
     return hits.length?'<i class="strike-note">可击</i>':'';
   }
   const p=F.plan(s,index,x,y);
-  return p.combo?'<i class="strike-note">'+(p.combo==='双照'?'双照':p.combo.includes('炮')?'架炮':'夹击')+'</i>':'';
+  return p.kind==='strike'?'<i class="strike-note">'+(!p.combo?'击':p.combo==='双照'?'双照':p.combo.includes('炮')?'架炮':'夹击')+'</i>':'';
 }
 function dreamCell(i){
   if(!state.dream)return '';
@@ -268,6 +348,6 @@ function effect(events,layer,geo,before){
     <g transform="translate(${b.x} ${b.y})"><g class="ink-drops">${dust}<path fill="none" stroke="#20372a" stroke-width="8" d="M-45 26A56 52 0 1 1 34 44M-27 56A60 61 0 0 1 -44 -42"/></g></g>
     </svg>${big?`<div class="brush-title" style="--speed:${settings.speed}"><svg viewBox="0 0 600 108" preserveAspectRatio="none"><path fill="#102924" d="M3 61 42 40 33 33 166 23 222 4 535 8 490 19 594 22 539 45 574 52 487 56 540 59 444 77 475 81 134 98 170 87 16 91 66 69Z"/><path fill="#689487" d="m18 90 96-78 22 24L161 7l17 41 32 12-71-6-32 7zM431 70l80-42 30 25z"/></svg><b>${name}</b></div>`:''}`);
 }
-return {riverNight,spiritPaper,artInfo,guildBar,rewardBar,taleModal,rosterModal,lore,handTools,inspect,action,selectPiece,
+return {riverNight,spiritPaper,artInfo,guildBar,rewardBar,taleModal,rosterModal,lore,planOpening,handTools,inspect,action,selectPiece,
   dreamHeader,dreamBattle,dreamLibrary,dreamCell,targetMark,remember,previewPath,effect};
 })();

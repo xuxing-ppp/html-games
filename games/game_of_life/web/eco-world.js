@@ -319,10 +319,58 @@
     }
     if(w.events.length) w.events=w.events.filter(e=>w.tick-e.tick<(e.type==='fire'?80:18));
   }
+  // A transplant is a temporary patch of ordinary Life on the real meadow.
+  // The patch produces grass. Grazing, fire, and changes of land can break it.
+  const core=typeof module==='undefined'?root.LifeCore:require('./core.js');
+  const rules=core.validate({cols:W,rows:H,mode:'classic',rule:'B3/S23',pbc:false});
+  function plant(w,points,x,y) {
+    const cells=new Set();
+    for(const [dy,dx] of points) {
+      if(!inside(x+dx,y+dy))continue;
+      const i=index(x+dx,y+dy);
+      if(walk(w,i))cells.add(i);
+    }
+    if(!cells.size)return 0;
+    for(const i of cells){
+      w.grass[i]=Math.max(w.grass[i],.75);
+      w.moisture[i]=Math.max(w.moisture[i],.55);
+    }
+    w.patch={planted:w.tick,cells:[...cells]};
+    record(w,'从苗床移栽了 '+cells.size+' 片叶子。');
+    sample(w);
+    return cells.size;
+  }
+  function cut(w,x,y) {
+    const points=[];
+    for(let dy=-3;dy<=3;dy++)for(let dx=-5;dx<=5;dx++){
+      if(!inside(x+dx,y+dy))continue;
+      const i=index(x+dx,y+dy);
+      if(walk(w,i)&&w.grass[i]>.5)points.push([dy,dx]);
+    }
+    return points;
+  }
+  function develop(w) {
+    const age=w.tick-w.patch.planted;
+    if(age%(FPS*2))return;
+    const seed=new Uint8Array(N);
+    for(const i of w.patch.cells)if(walk(w,i)&&w.grass[i]>.2)seed[i]=1;
+    const next=core.step(seed,rules), cells=[];
+    next.forEach((alive,i)=>{
+      if(alive&&walk(w,i)){
+        cells.push(i);w.grass[i]=Math.max(w.grass[i],.75);
+      }
+    });
+    if(!cells.length || age>=DAY){
+      record(w,!cells.length?'移栽的叶子停止繁衍，留下的草仍能喂兔子。':'移栽的叶子长过十二代，融入了草地。');
+      delete w.patch;
+    }else w.patch.cells=cells;
+  }
+
   function step(w) {
     w.tick++;
     const c=climate(w);
     grow(w,c);hazards(w,c);
+    if(w.patch) develop(w);
     for (const a of w.animals) {
       if (a.energy<=0) continue;
       if (w.tick-a.born>=a.life*DAY) {a.energy=0;a.cause='寿终';continue;}
@@ -389,6 +437,6 @@
     return touched;
   }
   root.EcoWorld={W,H,N,FPS,DAY,MAX,HISTORY,ARCHIVE,LOG,LAND,WATER,ROCK,TREES,coats,grounds,kinds,seasons,
-    create,step,index,clamp,climate,named,intervene,radii,sample};
+    create,step,index,clamp,climate,named,intervene,radii,sample,plant,cut};
   if (typeof module!=='undefined') module.exports=root.EcoWorld;
 })(globalThis);

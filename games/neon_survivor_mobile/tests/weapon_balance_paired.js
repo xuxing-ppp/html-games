@@ -236,8 +236,8 @@ for (const id of targets) {
 }
 if (process.argv.includes('--assert')) {
   const problems = checkLevels();
-  if (baseIds.length !== 21 || evoIds.length !== 21 || fusionIds.length !== 32)
-    problems.push('Weapon coverage differs from 21/21/32');
+  if (baseIds.length !== 23 || evoIds.length !== 23 || fusionIds.length !== 37)
+    problems.push('Weapon coverage differs from 23/23/37');
   if (peak > C.CONST.MAX_PROJECTILES) problems.push(`Projectile peak ${peak}`);
   if (problems.length) { console.error(problems.join('\n')); process.exitCode = 1; }
   else console.error(`Audit passed: ${rows} paired live runs, peak ${peak}, all base upgrades monotonic`);

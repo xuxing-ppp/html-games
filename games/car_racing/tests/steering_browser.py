@@ -6,7 +6,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(headless=True,**({'executable_path':os.environ['KART_BROWSER_PATH']} if os.environ.get('KART_BROWSER_PATH') else {}),args=['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':1280,'height':720});page.add_init_script('window.requestAnimationFrame=()=>0')
     page.goto(os.environ.get('KART_TEST_URL','http://127.0.0.1:8000'),wait_until='networkidle')
-    page.evaluate("async()=>{window.g=await import('/src/game.js');window.d=await import('/src/world/driving.js');window.c=await import('/src/world/course.js');window.T=await import('/lib/three.module.js')}")
+    page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);window.d=await import(new URL('src/world/driving.js',location.href).href);window.c=await import(new URL('src/world/course.js',location.href).href);window.T=await import(new URL('lib/three.module.js',location.href).href)}")
     page.locator('[data-track-jump="0"]').click();page.locator('[data-event="time"]').click()
     for mode in ['1p','2p']:
         page.locator(f'[data-mode="{mode}"]').click();page.locator('#startBtn').click();page.evaluate('for(let n=0;n<240;n++)g.updateSimulation(1/60)')

@@ -78,6 +78,28 @@
     ctx.beginPath();ctx.moveTo(0,-h);ctx.lineTo(0,h);ctx.stroke();ctx.restore();
   }
 
+  // A pennant marks each empty half at a valid deployment point.
+  function drawDeployment(){
+    const s=W.Game.state,i=s.input;
+    if(i.erase||i.inspect||i.panMode||!i.selectedTypeId)return;
+    for(const team of ['red','blue']){
+      if(s.units.some(u=>u.team===team))continue;
+      const red=team==='red',x=(red?-1:1)*C.BOUND_X*.48;
+      const pos=W.Terrain.freeSpot(i.selectedTypeId,team,x,0);
+      if(!pos)continue;
+      ctx.save();ctx.translate(pos.x,pos.y);ctx.scale(1/cam.zoom,1/cam.zoom);
+      const small=cssW<340;
+      const half=small?30:45,h=small?11:15;
+      if(i.mouseWorld&&Math.hypot(i.mouseWorld.x-pos.x,i.mouseWorld.y-pos.y)*cam.zoom<half+16)ctx.globalAlpha=.27;
+      ctx.fillStyle='#372638';ctx.lineWidth=2;ctx.strokeStyle=ctx.fillStyle;
+      ctx.beginPath();ctx.moveTo(-half,-h);ctx.lineTo(half,-h);ctx.lineTo(half-6,0);
+      ctx.lineTo(half,h);ctx.lineTo(-half,h);ctx.lineTo(-half+6,0);ctx.closePath();
+      ctx.stroke();ctx.fill();ctx.translate(0,-2);
+      ctx.fillStyle=red?'#c83b27':'#2564bc';ctx.fill();ctx.stroke();
+      ctx.font='bold '+(small?12:14)+'px sans-serif';ctx.fillStyle='#ffefc8';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText((small?'＋':'＋ 放')+(red?'红军':'蓝军'),0,0);ctx.restore();
+    }
+  }
   function drawGhost(){
     const st = W.Game.state, id = st.input.selectedTypeId;
     if (!id||st.input.panMode||st.input.erase||st.input.inspect) return; const wp = st.input.mouseWorld; if (!wp) return;
@@ -116,7 +138,7 @@
     ctx.save();W.Terrain.trace(ctx);ctx.clip();
     W.Siege?.draw(ctx,replay,time);W.Lab.draw(ctx,replay);W.Combat.draw(ctx,replay);
     if(!replay)for(const c of s.corpses)drawCorpse(c);
-    if(s.phase==='setup')drawGhost();
+    if(s.phase==='setup'){drawDeployment();drawGhost();}
     // The feet stay inside the board. Plumes can rise above its far edge.
     ctx.restore();
     const order=units.slice().sort((a,b)=>a.pos.y-b.pos.y);

@@ -47,5 +47,9 @@
     new ResizeObserver(paginate).observe($('unitList'));
     tab('roster');selection();paginate();
   }
-  W.Presentation={init,paginate,refresh,reset(){tab('roster');panel(false);}};
+  W.Presentation={init,paginate,refresh,reset(){
+    W.Interaction.deselect();W.Game.state.input.mouseWorld=null;
+    W.UI.selectUnit(W.Game.state.input.selectedTypeId||'tribesman');
+    tab('roster');panel(false);
+  }};
 })();

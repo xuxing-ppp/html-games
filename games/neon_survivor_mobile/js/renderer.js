@@ -136,6 +136,9 @@
     else if(pattern==="judge"){line(-.38,0,.38,0);line(0,-.46,0,.46);g.beginPath();g.ellipse(0,0,r*.2,r*.11,0,0,U.TAU);g.stroke();dot(0,0,.055);}
     else if(pattern==="reactor"){g.beginPath();g.arc(0,0,r*.22,0,U.TAU);g.stroke();g.beginPath();g.arc(0,0,r*.45,0,U.TAU);g.stroke();for(let k=0;k<6;k++){const a=k*U.TAU/6;line(Math.cos(a)*.25,Math.sin(a)*.25,Math.cos(a)*.42,Math.sin(a)*.42);}}
     else if(pattern==="bloodthorn"){line(0,-.5,0,.42);for(let k=-1;k<=1;k++){const y=-.3+k*.25;line(0,y,-.28,y+.16);line(0,y,.28,y+.16);}}
+    else if(pattern==="switch"){for(const k of [-1,1]){line(.43*k,-.4,-.06*k,0);line(.43*k,.4,-.06*k,0);line(.43*k,-.4,.43*k,.4);}}
+    else if(pattern==="weave"){for(const k of [-1,1]){line(.22*k,-.56,.22*k,.56);line(-.56,.22*k,.56,.22*k);}}
+    else if(pattern==="facets"){poly(3,.52,Math.PI/2);poly(3,.52,-Math.PI/2);dot(0,0,.1);}
     else if(pattern==="rift"){poly(4,.43,Math.PI/4);line(-.12,-.5,.12,.5);line(.12,-.5,-.12,.5);}
     else if(pattern==="shield"){poly(6,.48,0);line(-.25,-.05,0,.3);line(0,.3,.3,-.35);}
     else if(pattern==="storm"){line(-.35,-.3,.06,-.04);line(.06,-.04,-.08,.16);line(-.08,.16,.36,.34);dot(-.35,-.3,.07);dot(.36,.34,.07);}
@@ -250,7 +253,7 @@
       ctx.fillStyle = grd; ctx.fillRect(-30, -30, cssW + 60, cssH + 60);
 
       // 视差星点(屏幕空间,随相机缓动)
-      for (let i = 0, n = state.city ? 0 : stars.length; i < n; i++) {
+      for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         const sx = mod(s.nx * (cssW + 40) - cam.x * s.par, cssW + 40) - 20;
         const sy = mod(s.ny * (cssH + 40) - cam.y * s.par, cssH + 40) - 20;
@@ -266,13 +269,13 @@
       this.computeView();
 
       // 网格地面(pattern 锚定世界原点,自然滚动)
-      if (!state.city && gridPattern) {
+      if (gridPattern) {
         ctx.fillStyle = gridPattern;
         ctx.fillRect(view.l, view.t, view.r - view.l, view.b - view.t);
       }
 
-      if (state.city) SV.RailArt.streets(ctx,state,view);
       // 竞技场边界
+      if(state.stage?.envField?.type==="rail")this._drawRail(state);
       this._drawArenaBorder(state);
 
       this._drawGems(state);
@@ -294,6 +297,7 @@
 
       // ── 实体核心(普通混合)
       this._drawEnemyCores(state);
+      this._drawLinks(state);
       this._drawBossCues(state);
       this._drawChargeWarnings(state);
       this._drawRangedWarnings(state);
@@ -302,8 +306,7 @@
       this._drawEShots(state);
       this._drawBeams(state);
       this._drawSwings(state);
-      if (state.city) SV.RailArt.mutation(ctx,state);
-      if(!state.city || state.city.status!=="aboard") this._drawPlayerCore(state);
+      this._drawPlayerCore(state);
 
       // 粒子 + 浮字
       SV.Effects.draw(ctx, view);
@@ -315,9 +318,82 @@
 
       // 屏外 Boss 箭头(屏幕空间,独立于上面的 restore)
       this._drawBossArrows(state);
-      if(state.city)SV.RailArt.guide(ctx,state,cam,cssW,cssH);
     },
 
+    // Circuit traces follow world coordinates. Only the broad amber strip is dangerous.
+    _drawRail: function(state) {
+      const c=state.rail, env=state.stage.envField;
+      ctx.save();
+      for(let i=Math.floor(view.l/320);i<=Math.ceil(view.r/320);i++){
+        for(let j=Math.floor(view.t/240);j<=Math.ceil(view.b/240);j++){
+          ctx.save();ctx.translate(i*320,j*240);
+          if((i+j)%2)ctx.scale(-1,-1);
+          ctx.beginPath();
+          ctx.strokeStyle="#4bb7df2e";ctx.lineWidth=1.3;
+          for(let n=0;n<3;n++){
+            const d=n*6;
+            ctx.moveTo(-151,40+d);ctx.lineTo(-68-d,40+d);ctx.lineTo(-36-d,8+d);
+            ctx.lineTo(84,8+d);ctx.lineTo(112,36+d);ctx.lineTo(150,36+d);
+          }
+          ctx.stroke();
+          ctx.fillStyle="#73f7ff46";
+          ctx.fillRect(-155,36,6,20);ctx.fillRect(150,32,4,21);
+          ctx.strokeStyle="#77cbf524";ctx.beginPath();ctx.arc(69,-68,24,0,U.TAU);ctx.stroke();
+          ctx.fillStyle="#ffcf7f44";ctx.rotate(.7854);ctx.fillRect(-3,-101,8,8);
+          ctx.restore();
+        }
+      }
+      if(c) {
+        const vertical=c.axis==="x";
+        if(vertical)ctx.transform(0,1,1,0,0,0);
+        const lo=vertical?view.t:view.l, hi=vertical?view.b:view.r, w=env.width;
+        const charge=c.fired?Math.max(0,1+c.timer/env.dur):1-c.timer/env.warm;
+        ctx.translate(0,c.at);
+        ctx.fillStyle=c.fired?"#ffeaad":"#ff7038";
+        ctx.globalAlpha=c.fired ? .56*charge:.12+.17*charge;
+        ctx.fillRect(lo,-w,hi-lo,w*2);
+        ctx.globalAlpha=1;ctx.fillStyle=c.fired?"#fff4be":"#ffae52";
+        for(const dir of [-1,1]){
+          ctx.fillRect(lo,dir*w-1,hi-lo,2);
+          ctx.fillRect(lo,dir*(w-5),hi-lo,1);
+          for(let x=Math.floor(lo/70)*70;x<hi;x+=70){
+            const y=dir*(w-14);
+            ctx.beginPath();ctx.moveTo(x-6,y);ctx.lineTo(x+6,y);ctx.lineTo(x,y+dir*8);ctx.fill();
+          }
+        }
+        ctx.fillRect(lo,0,(hi-lo)*charge,2);
+      }
+      ctx.restore();
+    },
+    _drawLinks: function(state) {
+      const p=state.player;
+      ctx.save();
+      for(const w of state.weapons) {
+        if(!w.left||!w.anchors)continue;
+        const def=SV.Config.weaponDef(w.id),web=w.anchors.length===3&&def.stats(w.level).web;
+        ctx.strokeStyle=def.color;ctx.lineWidth=1.5;
+        for(let i=0;i<w.anchors.length;i++){
+          const q=w.anchors[i],next=w.anchors[(i+1)%w.anchors.length];
+          ctx.globalAlpha=.46;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+          if(web)ctx.lineTo(next.x,next.y);
+          ctx.stroke();
+          ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.PI/4);
+          ctx.fillStyle="#071326";ctx.globalAlpha=.95;
+          ctx.fillRect(-6,-6,12,12);ctx.strokeRect(-6,-6,12,12);ctx.fillStyle=def.color;ctx.fillRect(-2,-2,4,4);
+          ctx.restore();
+        }
+      }
+      if(state.special==="spark"||state.special==="mirror") {
+        const ch=SV.Config.CHARACTERS[state.charId], m=ch.mechanics;
+        const shield=state.special==="mirror";
+        const progress=shield?1-(p.mirrorCd||0)/m.cooldown:(p.charge||0)/m.distance;
+        ctx.strokeStyle=ch.color;ctx.lineWidth=2;
+        const radius=shield?m.reach:26;
+        ctx.beginPath();ctx.arc(p.x,p.y,radius,0,U.TAU);ctx.globalAlpha=.2;ctx.stroke();
+        ctx.globalAlpha=.86;ctx.beginPath();ctx.arc(p.x,p.y,radius,-Math.PI/2,U.TAU*progress-Math.PI/2);ctx.stroke();
+      }
+      ctx.restore();
+    },
     _drawArenaBorder: function (state) {
       const half = (state.stage && state.stage.half) || 2000;
       ctx.save();
@@ -535,6 +611,27 @@
       }
       for (let i = 0; i < bosses.length; i++) {
         const e = bosses[i];
+        if(e.volley){
+          ctx.save();
+          const m=SV.Config.BOSSES[e.bossType].mechanics;
+          for(const q of e.volley){
+            const angle=q.angle;
+            ctx.strokeStyle=e.color;ctx.lineWidth=2;
+            ctx.globalAlpha=U.clamp(1-(e.ct+q.delay)/m.warn,.36,1);
+            ctx.beginPath();ctx.arc(q.x,q.y,9,0,U.TAU);ctx.stroke();
+            // Direction stays visible even when the emitter is outside the viewport.
+            ctx.fillStyle=e.color;
+            const travel=U.clamp(1-(e.ct+q.delay)/m.warn,0,1);
+            for(const pos of [.35,1.28]){
+              const x=m.offset*(pos+(reduced?0:travel*.24));
+              shard(q.x+Math.cos(angle)*x,q.y+Math.sin(angle)*x,angle,9);
+            }
+            ctx.setLineDash([10,6]);
+            ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(angle)*m.offset*2,q.y+Math.sin(angle)*m.offset*2);ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.restore();
+        }
         if (!e.isBoss || e.x < view.l - 300 || e.x > view.r + 300 || e.y < view.t - 300 || e.y > view.b + 300) continue;
         ctx.save();
         const mech = (SV.Config.BOSSES[e.bossType] && SV.Config.BOSSES[e.bossType].mechanics) || {};
@@ -1052,7 +1149,10 @@
       for (let i = 0; i < beams.length; i++) {
         const b = beams[i];
         ctx.globalAlpha = (b.lance ? 0.85 : 1) * (b.life / b.max); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = b.width;
-        if (b.visualStyle === "rail") { ctx.setLineDash([18,5,3,5]); this._strokePoly(b.pts); ctx.setLineDash([]); }
+        if (b.visualStyle === "filament") {
+          ctx.strokeStyle=b.color;ctx.lineWidth=b.width*2;this._strokePoly(b.pts);
+          ctx.lineWidth=1.5;ctx.strokeStyle="#fff";this._strokePoly(b.pts);
+        } else if (b.visualStyle === "rail") { ctx.setLineDash([18,5,3,5]); this._strokePoly(b.pts); ctx.setLineDash([]); }
         else if (b.visualStyle === "lightning") { ctx.lineJoin="bevel"; this._strokePoly(b.pts); }
         else if (b.visualStyle === "spear") { this._strokePoly(b.pts); const q=b.pts[b.pts.length-1],a=Math.atan2(q[1]-b.pts[0][1],q[0]-b.pts[0][0]);ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-Math.cos(a-.55)*14,q[1]-Math.sin(a-.55)*14);ctx.lineTo(q[0]-Math.cos(a+.55)*14,q[1]-Math.sin(a+.55)*14);ctx.closePath();ctx.fill(); }
         else this._strokePoly(b.pts);

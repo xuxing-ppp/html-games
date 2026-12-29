@@ -410,7 +410,32 @@
           for(let i=0;i<26;i++) disk(g,x+Math.sin(i)*age*.21,y+Math.cos(i)*age*.21,.12,.14,'#fff4ca');
         }
       }
-      if (ui.pointer && ui.tool!=='look') {
+      if(w.patch){
+        for(const i of w.patch.cells) {
+          if(w.grass[i]<=.2)continue;
+          const [x,y]=coord(i);
+          g.save();g.translate(x,y);g.scale(1.08,1.08);
+          disk(g,0,0,.535,.535,'#fff59dda');
+          g.strokeStyle='#ffe464';g.lineWidth=.077;g.stroke();
+          Pond.sprout(g,i);
+          g.restore();
+        }
+      }
+      if(ui.pointer && (ui.tool==='plant'||ui.tool==='cut')){
+        const [cx,cy]=ui.pointer.map(Math.floor);
+        const cutting=ui.tool==='cut';
+        if(cutting){
+          const [x,y]=point(cx-5,cy-3);
+          g.fillStyle='#fff7ce47';g.fillRect(x,y,rot?7:11,rot?11:7);
+          g.lineWidth=.085;g.strokeStyle='#fffad1';g.strokeRect(x,y,rot?7:11,rot?11:7);
+        }
+        for(const [dy,dx] of cutting?EcoWorld.cut(w,cx,cy):ui.pattern){
+          const [x,y]=point(cx+dx+.5,cy+dy+.5), i=index(cx+dx,cy+dy);
+          const ok=w.terrain[i]!==ROCK&&w.terrain[i]!==WATER;
+          disk(g,x,y,.43,.43,ok?'#fff3a0c9':'#f5724dbb');
+          if(ok){g.save();g.translate(x,y);Pond.sprout(g,i);g.restore();}
+        }
+      } else if (ui.pointer && ui.tool!=='look') {
         const [x,y]=point(...ui.pointer);
         g.strokeStyle=['meteor','fire'].includes(ui.tool)?'#ff5c39':'#fff8c7';g.lineWidth=.095;
         g.fillStyle=['meteor','fire'].includes(ui.tool)?'#fc5e3538':'#fffaca33';

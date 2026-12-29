@@ -1,0 +1,108 @@
+"""The same three leaves, from the opening lesson to a saved, edible crop."""
+import json
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+URL = os.environ.get('LIFE_URL', (Path(__file__).resolve().parents[1] / 'index.html').as_uri())
+OUT = os.getenv('LIFE_SHOTS')
+
+
+def shot(page, name):
+    if OUT:
+        Path(OUT).mkdir(exist_ok=True)
+        page.wait_for_timeout(280)
+        page.screenshot(path=str(Path(OUT) / (name + '.png')), animations='disabled')
+
+
+def test_journey(browser, mobile):
+    size = {'width': 390, 'height': 844} if mobile else {'width': 1280, 'height': 720}
+    page = browser.new_page(viewport=size, has_touch=mobile, is_mobile=mobile,
+                            reduced_motion='reduce' if mobile else 'no-preference')
+    page.set_default_timeout(5000)
+    errors = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    choose = page.tap if mobile else page.click
+    label = 'phone' if mobile else 'wide'
+    page.goto(URL, wait_until='networkidle')
+    assert '三片' in page.inner_text('#garden-text')
+    assert page.evaluate('localStorage.getItem("life-habitat-v1")') is None
+    shot(page, label + '-begin')
+    choose('#field')
+    assert page.is_enabled('#grow') and '开始生长' in page.inner_text('#garden-text')
+    choose('#one')
+    page.wait_for_selector('#garden-text.win')
+    choose('#extend')
+    page.wait_for_function('LifeApp.population===3')
+    page.wait_for_timeout(200)
+    assert page.evaluate('LifeView.transposed') is mobile
+    assert page.evaluate('LifeApp.generation') == 0
+    shot(page, label + '-continued')
+    choose('#step')
+    page.wait_for_function('LifeApp.generation===1')
+    assert '河湾' in page.inner_text('#lab-text')
+    choose('#eco-open')
+    page.wait_for_selector('#ecology')
+    choose('#eco-world')
+    choose('#eco-empty')
+    choose('#eco-accept')
+    choose('#eco-pause')
+    choose('[data-pick="plot"]')
+    choose('#eco-picker button:first-child')
+    choose('#eco-map')
+    world = json.loads(page.evaluate('localStorage.getItem("life-habitat-v1")'))
+    assert len(world['patch']['cells']) == 3
+    a, b, c = world['patch']['cells']
+    assert b == a + 1 and c == b + 1
+    shot(page, label + '-wild')
+    choose('#eco-pause')
+    page.wait_for_function("document.querySelector('#eco-sprouts').innerText.includes('第 1 /')")
+    choose('#eco-pause')
+    choose('#eco-world')
+    new = json.loads(page.evaluate('localStorage.getItem("life-habitat-v1")'))
+    assert new['patch']['cells'] == [b-52, b, b+52]
+    choose('#eco-return')
+    choose('[data-pick="plot"]')
+    choose('#eco-picker button:last-child')
+    choose('#eco-map')
+    page.wait_for_function('LifeApp.stampName==="河湾取样"')
+    # The sample is a stamp. The original board is unchanged until a tap.
+    assert page.evaluate('LifeApp.population') == 3
+    assert page.evaluate('LifeApp.generation') == 1
+    assert page.evaluate('LifeApp.stamp.length') == 5
+    choose('#grid')
+    page.wait_for_function('LifeApp.population===5')
+    choose('#lab-back')
+    assert page.is_visible('#garden-text.win')
+    assert '第 1' in page.inner_text('#turn')
+    choose('#extend')
+    assert page.evaluate('LifeApp.population') == 5
+    choose('#eco-open')
+    choose('#eco-exit')
+    assert page.is_visible('#grid')
+    assert page.evaluate('LifeApp.population') == 5
+    choose('#menu')
+    assert '替换' in page.inner_text('#setup-form button[type=submit]')
+    choose('#continue')
+    assert page.evaluate('LifeApp.population') == 5
+    choose('#paint')  # Put away the garden stamp.
+    choose('#more')
+    choose('#clear')
+    page.wait_for_function('LifeApp.population===0')
+    choose('#quick-seed')
+    page.wait_for_function('LifeApp.population===3')
+    choose('#step')
+    page.wait_for_function('LifeApp.generation===2')
+    assert page.evaluate('LifeApp.population') == 3
+    assert not errors, errors
+    page.close()
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    try:
+        test_journey(browser, False)
+        test_journey(browser, True)
+        print('PASS: guided seed, live shape, wild transplant, grazing crop, sampling and safe return.')
+    finally:
+        browser.close()

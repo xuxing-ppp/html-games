@@ -20,7 +20,7 @@
     $('pilotHp').textContent=Math.ceil(unit.hp)+' / '+unit.maxHp;
     $('pilotLife').style.width=100*unit.hp/unit.maxHp+'%';
     $('pilotLife').style.backgroundColor=unit.hp<unit.maxHp*.28?'#ff785e':'#99de7b';
-    $('btnCast').textContent=name+(unit.abilityCd>0?' '+unit.abilityCd.toFixed(1)+'s':' · E');
+    $('btnCast').textContent=name+(unit.abilityCd>0?' '+unit.abilityCd.toFixed(1)+'秒':touch?.matches?'':' · E');
     $('btnCast').classList.toggle('ready',unit.abilityCd<=0);
     $('btnFire').style.setProperty('--charge',(1-W.Util.clamp(unit.attackCooldown/(T[unit.typeId].attackInterval*.77),0,1))*100+'%');
     $('pilotStatus').textContent=unit.airTime>0?'击飞':unit.stunTime>0?'震慑':unit.wardTime>0?'护甲':unit.slowTime>0?'减速':unit.chargeTime>0?'冲锋':unit.rally?'鼓舞':'';
@@ -30,7 +30,9 @@
     document.body.classList.toggle('piloting',!!unit&&!picking);
     $('pilotHud').hidden=!unit||picking;
     $('pickBar').hidden=!picking;
-    $('btnPossess').textContent=picking?'取消选择':unit?'换人 · Q':'附身 · F';
+    $('btnPossess').textContent=picking?'取消选择':unit?(touch?.matches?'换人':'换人 · Q'):(touch?.matches?'附身':'附身 · F');
+    $('btnRelease').textContent=touch?.matches?'脱离':'脱离 · Esc';
+    $('btnFire').textContent=touch?.matches?'按住普攻':'普攻 · J';
     $('btnPause').disabled=picking||!live();
     $('btnFast').disabled=$('btnSlow').disabled=picking||!live();
     $('btnRelease').hidden=!unit||picking;
@@ -41,7 +43,7 @@
       $('pilotName').style.color=unit.team==='red'?'#ff9981':'#91d6ff';
       $('pilotPortrait').src=W.Renderer.thumbnail(unit.typeId,unit.team);
       $('btnCast').title=W.Combat.skill(unit)[2];
-      $('pilotMove').textContent=touch?.matches?'左侧拖动走位 · 右侧按住射击':'WASD 移动 · 鼠标瞄准 · 左键连击 · 右键放技能';
+      $('pilotMove').textContent=touch?.matches?'左侧移动 · 右侧瞄准攻击':'WASD 移动 · 左键连击 · 按住 J 自动瞄准攻击';
       hud();
     }
   }
@@ -65,7 +67,7 @@
     sync();cv.focus?.({preventScroll:true});
     $('touchHint').hidden=!touch?.matches;
     W.Sound?.cue('possess');
-    W.UI.flash(W.Combat.skill(unit)[0]+' · '+W.Combat.skill(unit)[2]);
+    W.UI.flash(state.paused?'已附身，点「继续」开始操作':W.Combat.skill(unit)[0]+' · '+W.Combat.skill(unit)[2]);
   }
   function choose(){
     if(!live())return;
@@ -261,7 +263,7 @@
       c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.lineWidth=2;c.strokeStyle='#fffce0';c.stroke();c.restore();
     }
     if(!unit||picking)return;
-    if(!unit.alive){release('已阵亡 · 按 F 选择下一名士兵');return;}
+    if(!unit.alive){release('士兵阵亡 · 点「附身」换一名士兵');return;}
     if(unit.flashTimer>0&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
       c.save();c.strokeStyle='#ff573a';c.lineWidth=10;
       c.globalAlpha=unit.flashTimer*4;c.strokeRect(0,0,w,h);c.restore();
@@ -287,7 +289,7 @@
   function init(){
     $('btnPossess').onclick=choose;
     $('btnRelease').onclick=()=>release('已交还自动指挥');
-    $('btnCast').onclick=()=>{if(unit&&!state.paused)skill=true;};
+    $('btnCast').onclick=()=>{if(!unit)return;if(state.paused)W.UI.flash('已暂停，点「继续」再释放技能');else skill=true;};
     $('btnFire').addEventListener('pointerdown',e=>{
       if(!unit||state.paused)return;
       e.currentTarget.setPointerCapture(e.pointerId);fire=e.pointerId;attack=true;aim=null;

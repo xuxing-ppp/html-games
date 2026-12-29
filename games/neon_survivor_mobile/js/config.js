@@ -31,6 +31,8 @@
     LATE_BALANCE_START: 8,
     LATE_BALANCE_END: 15,
     LATE_BOSS_STAGGER: 2,
+    VOLLEY_RANGE: 300,       // Rejoin the fight before painting lanes across the player.
+    VOLLEY_APPROACH: 115,
     LATE_RELIEF_SECONDS: 8,
     LATE_RELIEF_SPAWN: 0.5,
     HAZARD_TICK: 0.5,
@@ -305,6 +307,16 @@
         return { damage: (13 + (lv - 1) * (10 / 7)) * 1.1, cooldown: Math.max(1.7, 3.6 - (lv - 1) * 0.24), count: 1 + Math.floor(lv / 2), dur: 2.5 + (lv - 1) * 0.18, speed: 260, life: 2.7 };
       }
     },
+    prism: {
+      name: "折光棱镜", icon: "△", color: "#81ffef", max: 8, kind: "prism", tags: ["ranged","spell"],
+      desc: "光束命中最近目标后向周围敌人折射。同一轮仅命中每个敌人一次。",
+      stats(lv) { const n=lv-1; return {damage:12+3.5*n,cooldown:1.22-.067*n,count:1+Math.floor(n/2),radius:134+9*n,split:.65}; }
+    },
+    tether: {
+      name: "磁轨锚", icon: "⌖", color: "#ffbd63", max: 8, kind: "tether", tags: ["melee","ranged"],
+      desc: "向近敌身后投锚，连线反复放电。横向移动，让电弧扫过追兵。",
+      stats(lv) { const n=lv-1; return {damage:9+2.45*n,cooldown:2.4-.1*n,count:1+(lv>=5?1:0),length:225+15*n,width:9+n,tick:.36,pulses:4}; }
+    },
     timestop: {
       name: "时停力场", icon: "◷", color: "#bfe9ff", max: 8, kind: "timestop",
       desc: "锁定敌群密集处,天降时停力场,延迟落地冻结范围内敌人(冻结者不动不射弹,但仍有接触伤害)。",
@@ -325,8 +337,10 @@
     };
   }
 
-  // 进化(16 对)。reqPassive 必须满级,武器满级,则在升级时以高优先级出现。
+  // 武器满级且对应被动达到进化门槛，升级时以高优先级出现。
   const EVOLUTIONS = {
+    prism: {to:"prism_evo",name:"万华镜",reqPassive:"area",desc:"分出六束光，穿透折射路径上的敌人。同一轮不重复伤害。",color:"#b8fff0",icon:"✧"},
+    tether: {to:"tether_evo",name:"三相电网",reqPassive:"cooldown",desc:"投出三支锚，锚点之间也连成电网。每次放电独立判定。",color:"#ffe3a4",icon:"⌬"},
     blade: { to: "blade_evo", name: "死亡之轮", reqPassive: "maxhp", desc: "8 刃缓速环绕，每把刀刃按实际接触持续切割近身敌人。", color: "#ffd0a0", icon: "☀" },
     missile: { to: "missile_evo", name: "聚能核弹", reqPassive: "damage", desc: "高伤穿透核弹:击杀后在飞行时限内无限追猎,伤害不衰减。", color: "#ff9a3c", icon: "✸" },
     chain: { to: "chain_evo", name: "特斯拉风暴", reqPassive: "cooldown", desc: "连跳 8 次,每跳伤害递增。", color: "#d0c4ff", icon: "⚟" },
@@ -351,6 +365,8 @@
   };
   // 进化后的武器用同名 _evo def(继承数值,kind 行为增强)。在 weapons.js 中以 evolved 标记处理。
   const WEAPON_EVOS = {
+    prism_evo: {...WEAPONS.prism,...EVOLUTIONS.prism,evo:true,stats:()=>({damage:63,cooldown:.72,count:6,radius:216,split:.84,pierce:true})},
+    tether_evo: {...WEAPONS.tether,...EVOLUTIONS.tether,evo:true,stats:()=>({damage:36,cooldown:1.61,count:3,length:348,width:14,tick:.34,pulses:4,web:true})},
     blade_evo: Object.assign({}, WEAPONS.blade, { name: EVOLUTIONS.blade.name, color: EVOLUTIONS.blade.color, icon: EVOLUTIONS.blade.icon, evo: true, stats: function (lv) { const s = WEAPONS.blade.stats(8); return { damage: 57.84, count: 8, radius: s.radius * 1.5, spin: 3.2 }; } }),
     missile_evo: Object.assign({}, WEAPONS.missile, { name: EVOLUTIONS.missile.name, color: EVOLUTIONS.missile.color, icon: EVOLUTIONS.missile.icon, evo: true, desc: EVOLUTIONS.missile.desc, stats: function (lv) { const s = WEAPONS.missile.stats(8); return Object.assign({}, s, { damage: 150, cooldown: 1.9, count: 3, chase: 99, infiniteChase: true, chaseDecay: 1 }); } }),
     chain_evo: Object.assign({}, WEAPONS.chain, { name: EVOLUTIONS.chain.name, color: EVOLUTIONS.chain.color, icon: EVOLUTIONS.chain.icon, evo: true, stats: function (lv) { const s = WEAPONS.chain.stats(8); return Object.assign({}, s, { damage: 47.5, chains: 8, range: s.range + 60 }); } }),
@@ -406,7 +422,7 @@
     spear_timestop: Object.assign({}, WEAPONS.spear, { name: "时隙长枪", color: "#d7eaff", icon: "⇥", evo: true, kind: "fusion", tags: ["melee", "spell"], fuse: ["spear_evo", "timestop_evo"], stats: function () { return { damage: 241.8, cooldown: 0.9, radius: 260, width: 8, arc: 0.28, armorBreak: 1.2, echoDelay: 0.7, echoDmg: 179.8, freeze: 0.8 }; } }),
     lance_chain: Object.assign({}, WEAPONS.lance, { name: "雷霆光轨", color: "#e6a6ff", icon: "ϟ", evo: true, kind: "fusion", tags: ["ranged", "spell"], fuse: ["lance_evo", "chain_evo"], stats: function () { return { damage: 29.28, beams: 2, spin: 1.8, length: 330, width: 8, tick: 0.12, chainDmg: 25.2, chainHops: 5, chainRange: 200, chainMul: 0.75 }; } })
   };
-  // ── 协同进化组合表(升级池触发:两武器均已进化)。32 组,每把基础武器至少 3 条路线。
+  // ── 协同进化组合表(升级池触发:两武器均已进化)。每把基础武器至少 3 条路线。
   const FUSIONS = [
     { w1: "blade_evo", w2: "aura_evo", to: "blade_aura", name: "湮灭之轮", desc: "刃刃溅射,黑洞聚怪,近身绞杀一切。", color: "#ffd0a0", icon: "☀" },
     { w1: "missile_evo", w2: "chain_evo", to: "missile_chain", name: "雷暴蜂群", desc: "分裂追踪弹命中触发连锁闪电,自动索敌+群体。", color: "#ff9a3c", icon: "⚡" },
@@ -441,6 +457,25 @@
     { w1: "spear_evo", w2: "timestop_evo", to: "spear_timestop", name: "时隙长枪", desc: "长枪穿刺后,原路径延迟重演冻结一击。", color: "#d7eaff", icon: "⇥" },
     { w1: "lance_evo", w2: "chain_evo", to: "lance_chain", name: "雷霆光轨", desc: "旋转激光扫中目标后向光束外跳出闪电。", color: "#e6a6ff", icon: "ϟ" }
   ];
+  // Each optical or magnetic upgrade keeps both parent recipes in the regular upgrade pool.
+  const links = [
+    ["prism","tether","lightweave","极光织网","三锚连网。每次放电，你再向网线间的漏网之敌折射光束。","✧","#92ffdc",
+      {damage:43,cooldown:1.42,count:3,length:366,width:15,pulses:4,tick:.27,web:true,split:.85,radius:255}],
+    ["tether","chain","teslagrid","雷网中继","电弧锚的每次放电从最远的命中点继续跳电。","Ϟ","#b499ff",
+      {damage:42,cooldown:1.5,count:3,length:365,width:16,pulses:4,tick:.29,chains:6,range:182,split:.68}],
+    ["tether","shockwave","aftershock","震地桩","第一支锚砸向近敌。每次放电，三个锚点都引发震荡。","◎","#ffb36a",
+      {damage:41,cooldown:1.58,count:3,length:254,width:17,pulses:4,tick:.3,radius:126,shock:.66}],
+    ["prism","frost","iceprism","霜花镜阵","光路贯穿，命中后短暂冻结。折射光击穿整排敌人。","✵","#a6eeff",
+      {damage:90,cooldown:.69,count:7,radius:252,split:.86,pierce:true,freeze:.26}],
+    ["prism","grenade","glassfire","琉璃焰","折射终点引爆碎片。重叠的爆炸对同一目标只结算一次。","✹","#ff9978",
+      {damage:90,cooldown:.72,count:6,radius:231,split:.9,pierce:true,shatter:66,blast:.7}]
+  ];
+  for (const [left,right,to,name,desc,icon,color,values] of links) {
+    const w1=left+"_evo", w2=right+"_evo";
+    FUSIONS.push({w1,w2,to,name,desc,icon,color});
+    const tags=Array.from(new Set([...WEAPONS[left].tags,...WEAPONS[right].tags]));
+    WEAPON_EVOS[to]={name,desc,icon,color,tags,kind:"fusion",evo:true,fuse:[w1,w2],stats:()=>({...values})};
+  }
   // 协同进化只有一个完成态，不参与普通武器的 1-8 级升级。
   for (const id in WEAPON_EVOS) if (WEAPON_EVOS[id].kind === "fusion") WEAPON_EVOS[id].max = 1;
   // 合并查询入口
@@ -451,7 +486,7 @@
     blade:"rotor", missile:"rocket", chain:"bolt", aura:"halo", shotgun:"scatter", frost:"crystal", lance:"laser",
     boomerang:"starblade", grenade:"fuseball", railgun:"needle", poison:"bio", vortex:"spiral", sentry:"turret",
     meteor:"comet", shockwave:"wave", hex:"sigil", crescent:"moon", detonate:"burst", spear:"spear",
-    polymorph:"ramcloud", timestop:"clock"
+    prism:"prism", tether:"anchor", polymorph:"ramcloud", timestop:"clock"
   };
   function baseWeaponId(id) { return id && id.replace(/_evo$/, ""); }
   function weaponVisual(id) {
@@ -481,7 +516,7 @@
   };
 
   // 武器「数量」字段的中文量词(用于升级文案/暂停摘要)
-  const COUNT_NOUN = { blade: "光刃", missile: "导弹", shotgun: "弹丸", boomerang: "回旋", sentry: "炮塔", grenade: "榴弹", meteor: "陨石", shockwave: "波", hex: "印记", crescent: "月牙", vortex: "龙卷", detonate: "殉爆", polymorph: "变形弹", polymorph_timestop: "变形弹", timestop: "力场",
+  const COUNT_NOUN = { prism:"折射", tether:"电锚", blade: "光刃", missile: "导弹", shotgun: "弹丸", boomerang: "回旋", sentry: "炮塔", grenade: "榴弹", meteor: "陨石", shockwave: "波", hex: "印记", crescent: "月牙", vortex: "龙卷", detonate: "殉爆", polymorph: "变形弹", polymorph_timestop: "变形弹", timestop: "力场",
     blade_boomerang: "光刃", blade_frost: "光刃", missile_aura: "导弹", missile_railgun: "天矛", chain_sentry: "炮塔", shotgun_shockwave: "弹丸", shockwave_frost: "波", boomerang_crescent: "月轮", grenade_meteor: "母弹", vortex_meteor: "龙卷", vortex_detonate: "龙卷", sentry_hex: "炮塔", shockwave_polymorph: "波", hex_crescent: "月牙", detonate_polymorph: "变形弹" };
   // 升级 delta 文案的字段→模板(N=变化量;count 用 COUNT_NOUN)
   const STAT_LABEL = {
@@ -493,8 +528,12 @@
     life: "弹存 +{N}s"
   };
 
-  // ── 可选角色(10 名):startWeapons/startWeaponTags 仅限制起手选择，局内武器池始终全开。
+  // ── 可选角色(12 名):startWeapons/startWeaponTags 仅限制起手选择，局内武器池始终全开。
   const CHARACTERS = {
+    spark: { name:"逐电",title:"放电跑者",icon:"ϟ",color:"#ffca63",appearance:{shape:"triangle",deco:"spark"},startWeapons:["tether","prism","shockwave","boomerang","blade"],startPassives:{speed:1},hpMul:.94,speedMul:1.08,special:"spark",
+      mechanics:{distance:320,radius:118,damage:14,growth:1.3},ability:{trigger:"移动充能",base:"跑满一圈电量，向四周放电",links:"移速加快充能，范围和伤害强化脉冲",damageName:"疾走脉冲"},desc:"持续移动积累电量，蓄满时自动放电。"},
+    mirror: { name:"镜卫",title:"反射守卫",icon:"◇",color:"#93f8ff",appearance:{shape:"diamond",deco:"mirror"},startWeapons:["prism","tether","frost","sentry","aura"],startPassives:{area:1},hpMul:1.06,speedMul:.98,special:"mirror",
+      mechanics:{cooldown:4.5,reach:49,radius:132,damage:31,growth:2.1},ability:{trigger:"每 4.5 秒可格挡一次",base:"挡下普通敌人的碰撞或子弹，震伤周围敌人",links:"范围和伤害强化反击，首领攻击无法格挡",damageName:"碎镜"},desc:"镜盾可抵挡一次普通敌人的碰撞或子弹，碎裂时反击。"},
     bulwark: { name: "铁壁", title: "重装战士", icon: "🛡", color: "#aab4ff", startWeaponTags: ["melee"], startPassives: { armor: 1 }, hpMul: 1.2, speedMul: 0.96, special: "bulwark", mechanics: { interval: 2.5, radius: 95, knock: 95, stationaryDr: 0.55 }, ability: { trigger: "站定时每 2.5s", base: "半径95的零伤害击退波", links: "仅起手限近战；范围强化扩大半径，冷却缩减短间隔" }, desc: "HP ×1.2、移速 ×0.96；起手仅可选近战武器，站定额外减伤并周期击退敌人。", appearance: { shape: "circle", deco: "ring" } },
     arcanist: { name: "星语", title: "秘法师", icon: "✦", color: "#c06bff", startWeaponTags: ["spell"], startPassives: { area: 1 }, hpMul: 0.85, speedMul: 1.0, charMods: { pickupMul: 0.75 }, special: "arcanist", weaponSpec: { tag: "spell", damageMul: 1.2, areaMul: 1.1 }, ability: { trigger: "使用法术武器", base: "伤害 +20%、范围 +10%", links: "仅起手限法术；局内全武器开放" }, desc: "HP ×0.85、拾取 ×0.75；法术武器伤害 +20%、范围 +10%。", appearance: { shape: "diamond", deco: "spark" } },
     ranger: { name: "流光", title: "游击射手", icon: "➤", color: "#5ad1ff", startWeaponTags: ["ranged"], startPassives: { cooldown: 1 }, hpMul: 0.85, speedMul: 1.12, charMods: { pickupMul: 0.8 }, special: "ranger", weaponSpec: { tag: "ranged", damageMul: 1.15, cooldownMul: 0.9 }, ability: { trigger: "使用远程武器", base: "伤害 +15%、攻击间隔 ×0.9", links: "仅起手限远程；局内全武器开放" }, desc: "HP ×0.85、移速 ×1.12、拾取 ×0.8；远程专精并自带冷却 1 级。", appearance: { shape: "triangle", deco: "arrow" } },
@@ -506,7 +545,7 @@
     phantom: { name: "幻步", title: "残像舞者", icon: "✧", color: "#73dcff", startWeapons: ["blade", "aura", "lance", "boomerang", "vortex", "sentry"], startPassives: { speed: 1 }, hpMul: 0.95, speedMul: 1.1, special: "phantom", mechanics: { moveStep: 180, delay: 0.45, radius: 70, maxAfterimages: 4, damageBase: 14, damagePerLevel: 0.7 }, ability: { trigger: "每移动 180px 留下残像，0.45s 后爆发", base: "伤害 14+0.7×真实等级，半径70，最多4道", links: "攻击、暴击、吸血、范围；移速自然提高触发频率", damageName: "残影爆发" }, desc: "HP ×0.95、移速 ×1.1；以高速移动铺设延时爆发残像。", appearance: { shape: "star", deco: "arrow" } },
     allrounder: { name: "全能者", title: "均衡之刃", icon: "✦", color: "#b8c6ff", startPassives: { maxhp: 1, speed: 1, damage: 1, cooldown: 1, area: 1, armor: 1, regen: 1, magnet: 1, luck: 1, crit: 1, lifesteal: 1 }, hpMul: 1.0, speedMul: 1.0, ability: { trigger: "无额外机制", base: "全部被动各 1 级", links: "全部 21 把基础武器可选起手" }, desc: "开局获得全部被动各 1 级，全面成长，适合任何流派。", appearance: { shape: "circle", deco: "core" } }
   };
-  const CHARACTER_ORDER = ["allrounder", "bulwark", "arcanist", "ranger", "assassin", "collector", "berserker", "lingerer", "overclocker", "phantom"];
+  const CHARACTER_ORDER = ["allrounder", "bulwark", "arcanist", "ranger", "assassin", "collector", "berserker", "lingerer", "overclocker", "phantom", "spark", "mirror"];
 
   function startWeaponIds(ch) {
     if (typeof ch === "string") ch = CHARACTERS[ch];
@@ -564,6 +603,9 @@
   // ── Boss。tier:难度级(每关按 5/9.5/13.5min 依 T1→T2→T3 递增出)。skill 为图鉴文案。
   // shotStyle:Boss 弹幕专属视觉风格(ring 空心魔环 / bolt 高速光矛 / rune 符文菱形),普通敌弹不受影响
   const BOSSES = {
+    switchman: {name:"道岔守卫",icon:"⋈",hp:1000,speed:46,dmg:18,attacks:{projectile:[9]},mechanics:{warn:1.08,interval:3.9,shotSpeed:182,gap:51,offset:203},r:35,color:"#ff9968",xp:65,tier:1,shape:"hex",pattern:"switch",shotStyle:"bolt",skill:"双侧交错射击，离开橙色预告线。"},
+    kaleidoscope: {name:"万象镜兽",icon:"✥",hp:1790,speed:40,dmg:20,attacks:{projectile:[11]},mechanics:{warn:1.1,interval:4.25,shotSpeed:163,offset:219,arms:3,spread:.29},r:40,color:"#e38aff",xp:92,tier:2,shape:"diamond",pattern:"facets",shotStyle:"rune",skill:"三面镜向同一处齐射。预警时从镜子之间穿过。"},
+    loom: {name:"天轨织机",icon:"▥",hp:2320,speed:42,dmg:22,attacks:{projectile:[13]},mechanics:{warn:1.28,interval:4.6,shotSpeed:197,offset:265,gap:56,secondDelay:.54},r:47,color:"#ff698f",xp:136,tier:3,shape:"square",pattern:"weave",shotStyle:"ring",skill:"先横后纵两轮弹幕，找出两轮都能躲过的空格。"},
     duke: { name: "肥胖公爵", icon: "☠", hp: 980, speed: 40, dmg: 21, attacks: { projectile: [10, 10] }, mechanics: { summonInterval: 5, summonCount: 3, ringInterval: 3.2, ringShots: 12, ringSpeed: 165, seamSpeed: 205 }, r: 40, color: "#d65a8a", xp: 60, tier: 1, shape: "hex", pattern: "crown", shotStyle: "ring", skill: "召唤僵尸 + 环形弹幕 + 预测封路弹" },
     wraith: { name: "双生怨灵", icon: "☾", hp: 736, speed: 100, dmg: 15, attacks: { projectile: [11] }, mechanics: { orbitRadius: 250, orbitRate: 1.3, attackInterval: 2.1, shotSpeed: 260, enragedOrbitMul: 1.6, enragedInterval: 1.2, enrageRingInterval: 5.0, enrageRingShots: 6, enrageRingSpeed: 190 }, r: 24, color: "#9b6bff", xp: 50, tier: 2, count: 2, shape: "diamond", pattern: "crescent", shotStyle: "bolt", skill: "环绕飞行 + 较缓的预测扇形弹幕(同伴死则狂暴并间歇释放六向弹环)" },
     scavenger: { name: "拾荒机兵", icon: "⚙", hp: 875, speed: 62, dmg: 19, attacks: { projectile: [10] }, mechanics: { warn: 0.9, interval: 4.5, chargeSpeed: 270, chargeDuration: 0.45, recovery: 0.75, exitShots: 5, exitSpread: 0.24, shotSpeed: 220 }, r: 35, color: "#f1ad62", xp: 55, tier: 1, shape: "square", pattern: "nodes", shotStyle: "bolt", skill: "追击 + 预警冲刺 + 冲刺终点扇射" },
@@ -654,6 +696,7 @@
 
   // ── 关卡配色
   const PAL = {
+    rail: {bg0:"#05101d",bg1:"#11263a",grid:"rgba(67,197,255,.12)",gridStrong:"rgba(71,218,247,.22)",star:"#ffcc72"},
     ruins: { bg0: "#070611", bg1: "#0d0a22", grid: "rgba(120,90,220,0.10)", gridStrong: "rgba(150,110,255,0.16)", star: "#cfe8ff" },
     crimson: { bg0: "#14050a", bg1: "#2a0a12", grid: "rgba(220,90,90,0.10)", gridStrong: "rgba(255,110,110,0.18)", star: "#ffd0c0" },
     frozen: { bg0: "#050f14", bg1: "#0a1f2e", grid: "rgba(90,180,220,0.10)", gridStrong: "rgba(110,220,255,0.18)", star: "#e0f5ff" },
@@ -707,49 +750,25 @@
   }
 
   // ── 关卡(全部直接可选,无需解锁)。bosses=[[候选池,min秒]],bgm=BGM 曲目 id
+  function wRail(t) {
+    const w=wRuins(t);
+    if(w.runner)w.runner*=1.25;
+    if(t>=2)w.shooter=(w.shooter||0)+1.4;
+    if(t>=6)w.charger=(w.charger||0)+1.2;
+    return w;
+  }
   const STAGES = {
+    rail: {name:"极光磁轨",goalMin:20*60,half:1620,palette:PAL.rail,weights:wRail,bgm:"ruins",
+      bosses:[[["switchman","duke","bloodhunter"],300],[["kaleidoscope","wraith","twins"],570],[["loom","architect","eclipseeye"],810]],
+      signature:true,envField:{type:"rail",interval:17,warm:2.25,dur:.48,width:44,damage:11,enemyFraction:.62}},
     ruins: { name: "霓虹废墟", goalMin: 20 * 60, half: 1700, palette: PAL.ruins, weights: wRuins, bosses: [[['scavenger', 'duke', 'riftsentry'], 300], [['wraith', 'stormherald', 'magnetwarper'], 570], [['furnace', 'architect', 'inquisitor'], 810]], envField: null, bgm: "ruins" },
     crimson: { name: "血色荒原", goalMin: 20 * 60, half: 1500, palette: PAL.crimson, weights: wCrimson, bosses: [[['scavenger', 'thornwarden', 'bloodhunter'], 300], [['wraith', 'queen', 'bloodoracle'], 570], [['furnace', 'colossus', 'eclipseeye'], 810]], envField: { type: "burn", interval: 12, dur: 4, r: 90, dps: 14, warm: 2 }, bgm: "crimson" },
     frozen: { name: "冰封核心", goalMin: 20 * 60, half: 1600, palette: PAL.frozen, weights: wFrozen, bosses: [[['duke', 'thornwarden', 'frostwarden'], 300], [['stormherald', 'queen', 'twins'], 570], [['architect', 'colossus', 'voidseer'], 810]], envField: { type: "freeze", interval: 15, dur: 1.5, slowF: 0.35 }, bgm: "frozen" },
     void: { name: "虚空深渊", goalMin: 20 * 60, half: 1900, palette: PAL.void, weights: wVoid, bosses: [[['riftsentry', 'bloodhunter', 'frostwarden'], 300], [['magnetwarper', 'bloodoracle', 'twins'], 570], [['inquisitor', 'eclipseeye', 'voidseer'], 810]], envField: { type: "gravity", interval: 18, dur: 1.0, pull: CONST.PLAYER_BASE_SPEED * 0.7 }, bgm: "void" }
   };
-  const STAGE_ORDER = ["ruins", "crimson", "frozen", "void"];
-
-  // Last train is a separate extraction rule set. Classic stage balance stays independent.
-  const TRANSIT = {
-    half: 1280, limit: 360, radius: 106, repair: [6,7,14,17], boardingRadius: 126,
-    // Telegraph two flanking squads on the optional sites. One open arc for retreat.
-    alertTime:1.7, guardRadius:272,
-    guards:[[],[],["runner","charger","runner","shooter","brute","runner","runner"],
-      ["runner","brute","charger","shooter","runner","charger","sniper","runner","brute"]],
-    signalCount: 2, trainDelay: 22, finalCall: 32, expressWindow: 8, blackout: 14,
-    points: [
-      { x:320, y:0, id:"A", color:"#59faff", en:"Clinic", zh:"急救站", people:3 },
-      { x:640, y:640, id:"B", color:"#ffbd50", en:"Foundry", zh:"铸造厂", people:4 },
-      { x:-640, y:640, id:"C", color:"#9fffa7", en:"Docks", zh:"南港码头", people:5 },
-      { x:-640, y:-640, id:"D", color:"#da93ff", en:"Reactor", zh:"反应堆", people:6 }
-    ],
-    station: { x:0, y:0, id:"◎", color:"#ffdf86", en:"Central", zh:"中央站" },
-    cores: [
-      { en:"Prism", zh:"棱镜光束", color:"#65ebff", cooldown:1.7, damage:5, count:3, range:178 },
-      { en:"Singularity", zh:"微型黑洞", color:"#cd98ff", cooldown:3.6, damage:7, count:6, range:104, pull:44, intercept:4 },
-      { en:"Blade storm", zh:"环刃风暴", color:"#ffb657", cooldown:2.1, damage:8, count:5, range:118 }
-    ],
-    damageGrowth:.045, maxGrowth:2.5, boost:1.45, mutationAt:3,
-    encounterRate:2.2, maxEncounter:13,
-    density:1.38, pressure:.095, alarmSpawn:1.45, autoPull:182,
-    rescuePeople:4, eventLoot:2, chargeFactor:2, escortGap:95,
-    contractFirst:15, interval:36, window:26, eventDistance:430, eventRadius:75,
-    // One shuffled dispatch from each type per cycle, with a guaranteed first outage.
-    events:["rescue","cache","outage","rush"], emergencyKills:18, emergencySpawn:1.65,
-    bosses: [[["scavenger","duke"],90],[["riftsentry","bloodhunter"],198],[["stormherald","magnetwarper"],296]],
-    sealBonus:600, evacValue:100, lootValue:160, killValue:2,
-    armoryXp:1.6, clinicHeal:.4, portLoot:2, reactorSurge:16,
-    palette:{bg0:"#050819", bg1:"#0a1127", grid:"rgba(31,77,135,.08)", gridStrong:"#5be9ff", star:"#86cbff"}
-  };
+  const STAGE_ORDER = ["ruins", "crimson", "frozen", "void", "rail"];
 
   SV.Config = {
-    TRANSIT: TRANSIT,
     CONST: CONST,
     AUTO: AUTO,
     COLORS: COLORS,

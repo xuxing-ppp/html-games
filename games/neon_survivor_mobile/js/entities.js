@@ -6,6 +6,7 @@
   const C = SV.Config.CONST;
   const EN = SV.Config.ENEMIES;
   const BOSSES = SV.Config.BOSSES;
+  const CONTACT_RADIUS = Math.max(...Object.values(EN).concat(Object.values(BOSSES)).map(def => def.r));
   const CU = SV.Config.CURVES;
   function L(en, zh) { return SV.I18n ? SV.I18n.pick(en, zh) : zh; }
 
@@ -274,6 +275,12 @@
       default: return 1;
     }
   }
+  function shatterMirror(state) {
+    const p = state.player, spec = characterMechanics(state), m = mods(state);
+    p.mirrorCd = spec.cooldown;
+    burstSpecial(state, p.x, p.y, spec.radius * m.areaMul,
+      (spec.damage + spec.growth * state.level) * m.damageMul, "#93f8ff", "mirror");
+  }
   function burstSpecial(state, x, y, radius, damage, color, skillId) {
     const near = SV.Spatial.queryCircle(x, y, radius + 55);
     for (let i = 0; i < near.length; i++) {
@@ -409,8 +416,7 @@
         }
       }
     }
-    real *= charDamageScale(state, e); // 角色动态伤害(处决/血怒),每击现算
-    if(state.city && opts.wid && !opts.transit && real>0 && e.hp>0) SV.Transit.hook(state,e,opts.wid);
+    if (!opts.environment) real *= charDamageScale(state, e); // 角色动态伤害(处决/血怒),每击现算
     e.hp -= real;
     // 按武器累计伤害(图鉴/结算"每武器伤害"用)。opts.wid 为来源武器 id,归一到 canonical 桶
     if (opts.wid && state.weaponDamage) {
@@ -630,6 +636,7 @@
     const p = state.player;
     const m = mods(state);
     const ax = SV.Input.axis.x, ay = SV.Input.axis.y;
+    const startX=p.x, startY=p.y;
     const moving = ax || ay;
     if (moving) p.facing = Math.atan2(ay, ax);
     const spd = p.speed * m.speedMul * (p.slow > 0 ? (1 - p.slowF) : 1);
@@ -655,6 +662,15 @@
     if (p.x < -half) p.x = -half; else if (p.x > half) p.x = half;
     if (p.y < -half) p.y = -half; else if (p.y > half) p.y = half;
 
+    if(state.special==="spark"&&moving){
+      const spec=characterMechanics(state);
+      p.charge=(p.charge||0)+Math.hypot(p.x-startX,p.y-startY);
+      if(p.charge>=spec.distance){
+        p.charge-=spec.distance;
+        burstSpecial(state,p.x,p.y,spec.radius*m.areaMul,(spec.damage+spec.growth*state.level)*m.damageMul,"#ffca63","spark");
+      }
+    }
+    if(state.special==="mirror")p.mirrorCd=Math.max(0,(p.mirrorCd||0)-dt);
     if (p.iframes > 0) p.iframes -= dt;
     if ((p.eshotIframe || 0) > 0) p.eshotIframe -= dt;
     if ((p.burstIframe || 0) > 0) p.burstIframe = p.burstIframe - dt < 1e-9 ? 0 : p.burstIframe - dt;
@@ -869,6 +885,7 @@
         if (e.hex <= 0) hexDetonate(state, e, true);
       }
 
+      if (e.hp <= 0) continue; // Settle deaths below, before the next attack can fire.
       const fractureMech = characterMechanics(state);
       const fracture = state.timeFractureActive > 0 ? (e.isBoss ? (fractureMech.bossScale || 0.70) : (fractureMech.normalScale || 0.35)) : 1;
       // 断层同比减慢 AI 行动计时与移动，不缩短 DoT/控制持续时间。
@@ -888,19 +905,22 @@
 
     // 玩家接触判定
     if (p.iframes <= 0) {
-      const near = Sp.queryCircle(p.x, p.y, p.r + 44);
+      const near = Sp.queryCircle(p.x, p.y, p.r + CONTACT_RADIUS);
       for (let i = 0; i < near.length; i++) {
         const e = near[i];
         // 变羊:无接触伤害(随机游走不伤人);冻结敌不动不射弹,但接触伤害保留(与变羊区分)
-        if (e.dmg <= 0 || e.sheep > 0) continue;
+        if (e.hp <= 0 || e.dmg <= 0 || e.sheep > 0) continue;
         const rr = p.r + e.r;
         if (U.dist2(p.x, p.y, e.x, e.y) < rr * rr) {
-          damagePlayer(state, e.dmg, false, e.bossType || e.type);
+          const block = state.special === "mirror" && !e.isBoss && !p.mirrorCd;
+          if (!block) damagePlayer(state, e.dmg, false, e.bossType || e.type);
           // 击退敌人
           const a = U.angleTo(p.x, p.y, e.x, e.y);
           const kb = 90 / e.mass;
           e.x += Math.cos(a) * kb; e.y += Math.sin(a) * kb;
           constrainEnemy(state, e);
+          // The burst reuses the spatial query buffer. Resolve only one contact per tick.
+          if (block) { shatterMirror(state); break; }
           if (p.iframes > 0) break;
         }
       }
@@ -913,6 +933,11 @@
       const fractureMech = characterMechanics(state);
       const fracture = state.timeFractureActive > 0 ? (s.boss ? (fractureMech.bossScale || 0.70) : (fractureMech.normalScale || 0.35)) : 1;
       s.x += s.vx * dt * fracture; s.y += s.vy * dt * fracture; s.life -= dt * fracture;
+      if(state.special==="mirror"&&!s.boss&&!p.mirrorCd&&U.dist2(s.x,s.y,p.x,p.y)<fractureMech.reach**2){
+        es.splice(i,1);
+        shatterMirror(state);
+        continue;
+      }
       const rr = s.r + p.r;
       if (U.dist2(s.x, s.y, p.x, p.y) < rr * rr) {
         if (!(p.eshotIframe > 0)) { damagePlayer(state, s.dmg, true, s.srcType || null); p.eshotIframe = C.ESHOT_IFRAME; }
@@ -937,10 +962,34 @@
     enemies.length = w;
   }
 
+  // Snapshot a single strip and resolve it once, even if a save falls within the flash.
+  function railTick(state,env,dt) {
+    let rail=state.rail;
+    state.envTimer-=dt;
+    if(state.envTimer<=0){
+      state.envTimer+=env.interval;
+      const axis=state.lastRailAxis==="y"?"x":"y";
+      state.lastRailAxis=axis;
+      rail=state.rail={axis,at:state.player[axis],timer:env.warm,fired:false};
+    }
+    if(!rail)return;
+    rail.timer-=dt;
+    if(rail.timer<=0&&!rail.fired) {
+      rail.fired=true;
+      const onLine=e=>Math.abs(e[rail.axis]-rail.at)<env.width+e.r;
+      if(onLine(state.player))damagePlayer(state,env.damage*CU.dmgFactor(state.time/60),false,"rail");
+      for(const e of state.enemies){
+        if(e.hp>0&&!e.isBoss&&onLine(e))damageEnemy(state,e,e.maxHp*env.enemyFraction,{environment:true,nocrit:true,text:false});
+      }
+    }
+    if(rail.timer < -env.dur)state.rail=null;
+  }
+
   // 关卡环境机制(灼烧/冰冻/引力),周期触发,随时间增强。game.step 在 updateEnemies 后调用。
   function envTick(state, dt) {
     const env = state.stage && state.stage.envField;
     if (!env) return;
+    if(env.type==="rail")return railTick(state,env,dt);
     state.envTimer -= dt;
     if (state.envTimer > 0) return;
     state.envTimer = env.interval;
@@ -1016,6 +1065,7 @@
     makePlayer: makePlayer,
     makeEnemy: makeEnemy,
     makeBoss: makeBoss,
+    segmentDist2: segmentDist2,
     makeGem: makeGem,
     makePickup: makePickup,
     reserveEntityId: function (nextId) { if (isFinite(nextId) && nextId > _id) _id = Math.floor(nextId); },

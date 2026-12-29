@@ -1,12 +1,12 @@
 // Shared deterministic combat environment. No browser, bonus XP or invulnerable player.
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-function load(root = path.resolve(__dirname, '..'), initialSeed = 0x51a7, extra = []) {
+function load(root = path.resolve(__dirname, '..'), initialSeed = 0x51a7) {
   let seed = initialSeed;
   const math = Object.create(Math);
   math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const box = { Math: math, console, window: null, document: {} }; box.window = box; box.SV = {};
   vm.createContext(box);
-  for (const name of ['util','config','pool','spatial','entities','ai','weapons','waves','upgrades','auto',...extra]) {
+  for (const name of ['util','config','pool','spatial','entities','ai','weapons','waves','upgrades','auto']) {
     let source=fs.readFileSync(path.join(root,'js',name+'.js'),'utf8');
     if(name==='entities')source=source.replace('    e.hp -= real;', '    if (SV.auditHit && e.hp > 0) SV.auditHit(state,e,real,opts.wid);\n    e.hp -= real;')
       .replace('    p.hp -= real;', '    if (SV.auditHurt) SV.auditHurt(state,real,srcType);\n    p.hp -= real;');
@@ -37,10 +37,10 @@ function load(root = path.resolve(__dirname, '..'), initialSeed = 0x51a7, extra 
   };
   return SV;
 }
-function state(SV, { difficulty = 'hard', stage = 'ruins', weapon = 'blade', minute = 0 } = {}) {
-  const C = SV.Config, ch = C.CHARACTERS.allrounder;
-  const s = { stage: C.STAGES[stage], stageId: stage, difficulty, charId: 'allrounder',
-    charMul: { hpMul: ch.hpMul, speedMul: ch.speedMul }, charMods: ch.charMods || {}, special: null,
+function state(SV, { difficulty = 'hard', stage = 'ruins', weapon = 'blade', minute = 0, charId = 'allrounder' } = {}) {
+  const C = SV.Config, ch = C.CHARACTERS[charId];
+  const s = { stage: C.STAGES[stage], stageId: stage, difficulty, charId,
+    charMul: { hpMul: ch.hpMul, speedMul: ch.speedMul }, charMods: ch.charMods || {}, special: ch.special || null,
     passives: { ...ch.startPassives }, player: SV.Entities.makePlayer(),
     time: minute * 60, level: 1, xp: 0, xpNext: C.CURVES.xpForLevel(1), evolutions: 0,
     enemies: [], gems: [], pickups: [], eshots: [], hazards: [], afterimages: [],
@@ -59,10 +59,8 @@ function step(SV, s, dt = 1 / 60, move = () => SV.Auto.tick(s, dt)) {
   const hw = size.w / (2 * cam.zoom), hh = size.h / (2 * cam.zoom);
   cam.x = SV.Util.clamp(s.player.x, -half + hw, half - hw);
   cam.y = SV.Util.clamp(s.player.y, -half + hh, half - hh);
-  if(s.city)SV.Transit.update(s,dt);
   SV.Waves.update(s, dt); SV.Entities.rebuildGrid(s);
   SV.Entities.updateCharacterState(s, dt); SV.Weapons.updateAll(s, dt);
-  if(s.city)SV.Transit.discharge(s,dt);
   move(); SV.Entities.updatePlayer(s, dt); SV.Entities.updateEnemies(s, dt); SV.Entities.envTick(s, dt);
 }
 module.exports = { load, state, step };

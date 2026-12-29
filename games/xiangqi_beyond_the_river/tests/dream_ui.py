@@ -35,6 +35,7 @@ with sync_playwright() as p:
     click('new')
     click('depart')
     click('enter')
+    assert '击败' in page.locator('.board-heading').inner_text()
     click('[data-spirit="soul:knight"]')
     key = page.locator('.cell.legal').first.get_attribute('data-cell')
     click(f'[data-cell="{key}"]')
@@ -49,8 +50,12 @@ with sync_playwright() as p:
     assert page.evaluate('state.dream.id===0 && state.dream.left===2')
     click('[data-cell="29"]')
     click('[data-cell="24"]')
+    assert '已搭好炮架' in page.locator('.player-panel').inner_text()
     click('dream-undo')
     assert page.evaluate('state.dream.left===2 && !G.at(state,1,4).acted')
+    click('[data-cell="29"]')
+    click('[data-cell="16"]')
+    assert '撤一步' in page.locator('.ink-advice').inner_text()
     click('dream-reset')
     page.evaluate("settings.reduced=true")
     for i, line in enumerate(page.evaluate('XQDreams.scenes.map(d=>d.line)')):
@@ -121,6 +126,27 @@ with sync_playwright() as p:
     for w,h in [(1440,900),(1280,720),(960,540),(1280,720)]:
         page.set_viewport_size({'width':w,'height':h})
         run_checks()
+    # Follow only the suggested legal cells in two different openings.
+    for seed in [1,2]:
+        page.mouse.move(2,2)
+        page.evaluate("""seed=>{
+          state=G.enter(G.newRun({seed}),'1-0-1');resetView();render();
+        }""",seed)
+        previous=page.evaluate('JSON.stringify(state)')
+        if seed==2:
+            assert '迁灯引馬' in page.locator('.first-move').inner_text()
+            click('beaconMove')
+            assert page.evaluate('JSON.stringify(state)')==previous
+            click('[data-cell]:has(.lamp-step)')
+        assert '唤馬' in page.locator('.first-move').inner_text()
+        click('[data-spirit="soul:knight"]')
+        click('[data-cell]:has(.strike-note)')
+        energy=page.evaluate('state.energy')
+        click('[data-cell].legal:has(.enemy)')
+        assert page.evaluate('state.energy')==energy-1
+        assert page.evaluate('G.guild.piece(state,"knight").acted')
+        page.mouse.move(2,2)
+        assert '馬击' in page.locator('.inspect-panel').inner_text()
     assert not errors,errors
     browser.close()
 print('PASS 9 dream studies, undo, saves, recruitment, apprenticeship, rival and resizing')

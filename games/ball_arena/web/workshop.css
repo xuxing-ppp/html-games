@@ -4,7 +4,7 @@
 .home-buttons>button{gap:12px;font-size:17px}
 .home-buttons>button[id^=home-continue]{grid-column:1/-1}
 .home-buttons>button span{color:#ecc576}
-#home-studio span{color:#281e18}
+#home-free span{color:#281e18}
 @media(max-width:600px){
  .home-menu{display:block}
  .home-menu h2 br{display:none}
@@ -24,12 +24,12 @@
 .forge-mode{gap:0;margin-right:auto;border:1px solid var(--line);border-radius:7px}
 .forge-mode button{padding:8px 19px;border-color:transparent;background:transparent}
 .forge-mode [aria-pressed=true]{background:#473a28;color:#ffe39e}
-#forge-save{color:#ffe3a2;border-color:#725937}
+#detail-trial,#forge-save{color:#ffe3a2;border-color:#725937}
 .forge-work{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(390px,1fr);min-height:0;flex:1;gap:clamp(16px,3vw,50px);align-items:center}
-#forge-stage{container-type:size;align-self:stretch;display:grid;place-items:center;min-height:0;background:#0c151f;border:1px solid #334552;position:relative;overflow:hidden;border-radius:12px}
-#forge-stage::after{content:'';position:absolute;inset:9px;border:1px solid #91dbfb33;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 94%,100% 94%,100% 6%,0 6%)}
+#forge-stage{container-type:size;align-self:stretch;display:grid;place-items:center;min-height:0;background:#12161c;border:1px solid #534b3e;position:relative;overflow:hidden;border-radius:12px}
+#forge-stage::after{content:'';position:absolute;inset:9px;border:1px solid #e9c28142;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 94%,100% 94%,100% 6%,0 6%)}
 #forge-canvas{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;touch-action:none}
-.studio:not([data-mode=orb]) #forge-canvas{outline:2px solid #9f8359;outline-offset:-2px}
+.studio:not([data-mode=orb]) #forge-canvas{outline:2px solid var(--amber);outline-offset:-2px}
 [data-mode=field] #forge-canvas{cursor:crosshair}
 .forge-badge,.forge-caption{position:absolute;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 5px #000}
 .forge-badge{top:4%;font-size:clamp(19px,5.3cqh,36px);letter-spacing:.15em;font-weight:850}
@@ -251,4 +251,18 @@
  #pixel-dialog .dialog-head,#pixel-dialog .dialog-actions{padding:6px 14px}
  .pixel-layout{padding:10px}
  #pixel-art{width:min(43vw,calc(100dvh - 150px))}
+}
+
+/* Keep the current task and the close button visible on short screens. */
+#help-dialog[open],#detail[open]{display:flex;flex-direction:column;overflow:hidden}
+#help-dialog .help-copy,#detail-content{overflow:auto;min-height:0}
+#help-dialog details{border-bottom:1px solid var(--line)}
+#help-dialog summary{font-weight:700;cursor:pointer;padding:10px 0}
+#help-dialog details[open] summary{color:var(--amber)}
+#help-dialog .help-copy p{line-height:1.7;margin-bottom:10px}
+#detail .dialog-actions{flex-wrap:wrap}
+#toast{pointer-events:none}
+@media(max-width:600px),(max-height:500px){
+ #detail .dialog-actions{gap:5px;padding:8px}
+ #detail .dialog-actions button{padding:8px 6px;font-size:12px}
 }

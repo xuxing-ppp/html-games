@@ -89,6 +89,55 @@
     attackPulse(e, e.x, e.y, 115);
   }
 
+  // Snapshot actual launch points and directions for both the renderer and the shot pass.
+  // Even a save, a freeze or a change of direction cannot move the telegraphed paths.
+  function railVolley(st,e,p,dt) {
+    const m=bossMech(e);
+    if(!e.volley){
+      const far=U.dist2(p.x,p.y,e.x,e.y)>C.VOLLEY_RANGE**2;
+      toPlayer(e,p,bossMove(st,far?C.VOLLEY_APPROACH:e.speed));
+      e.t1-=dt;
+      if(far||e.t1>0||!E.canEnemyRanged(st,e))return;
+      e.volley=[];e.ct=m.warn;e.cstate="lanes";
+      e.round=(e.round||0)+1;
+      const shot=(x,y,angle,delay=0)=>e.volley.push({x,y,angle,delay});
+      if(e.bossType==="kaleidoscope"){
+        const turn=e.round*Math.PI/7;
+        for(let i=0;i<m.arms;i++){
+          const a=turn+i*U.TAU/m.arms;
+          for(let j=-1;j<=1;j++)shot(p.x+m.offset*Math.cos(a),p.y+m.offset*Math.sin(a),a+Math.PI+j*m.spread);
+        }
+      }else{
+        const loom=e.bossType==="loom";
+        const rows=loom?2:1;
+        for(let k=0;k<rows;k++) {
+          const horizontal=loom?k===0:e.round%2===1;
+          for(let j=-3;j<=3;j++) {
+            // Always leave at least one wider gap on the arena side of the player.
+            const edge=horizontal?p.y:p.x;
+            if(j===(edge>0?-1:1))continue;
+            const sign=(j+e.round)%2?1:-1;
+            const a=horizontal?0:Math.PI/2;
+            const off=j*m.gap, from=-sign*m.offset;
+            shot(p.x+(horizontal?from:off),p.y+(horizontal?off:from),a+(sign<0?Math.PI:0),k?m.secondDelay:0);
+          }
+        }
+      }
+    }
+    e.vx=e.vy=0;
+    e.ct-=dt;
+    if(e.ct>0)return;
+    for(let i=e.volley.length-1;i>=0;i--){
+      const q=e.volley[i];
+      if(e.ct+q.delay>0)continue;
+      if(U.dist(q.x,q.y,p.x,p.y)>72)shotAngle(st,e,q.x,q.y,q.angle,m.shotSpeed,bossAttack(e,"projectile"),6);
+      e.volley.splice(i,1);
+    }
+    if(!e.volley.length){
+      e.volley=null;e.cstate="walk";e.t1=bossInterval(st,m.interval)-m.warn;
+    }
+  }
+
   const Beh = {
     chase: function (e, p, dt) { toPlayer(e, p, e.speed); },
     tank: function (e, p, dt) { toPlayer(e, p, e.speed); },
@@ -264,7 +313,9 @@
     },
     boss: function (e, p, dt) {
       const st = SV.Game.state;
-      if (e.bossType === "duke") {
+      if (e.bossType==="switchman"||e.bossType==="kaleidoscope"||e.bossType==="loom"){
+        railVolley(st,e,p,dt);
+      } else if (e.bossType === "duke") {
         const m = bossMech(e);
         toPlayer(e, p, bossMove(st, e.speed));
         e.t1 -= dt; e.t2 -= dt;

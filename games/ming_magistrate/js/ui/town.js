@@ -64,6 +64,7 @@
     const fresh = !r.asked.length, done = r.proof.filter(Boolean).length;
     const head = fresh ? '点图走访，可先去' + places[book.lead] :
       done===2 ? '两句都已核清，可回堂拟判' :
+      done===1 ? '已核一句，可再走访或回堂核对另一句' :
       !placesLeft.length ? '五处都问过了，回堂亮证吧' : '点图再问，或回堂出示证物';
     function marker(id) {
       const [x,y] = pin[id], site = book.visits[id], court = id === 'court';
@@ -133,9 +134,12 @@
       book.claims.map((c,n)=>button([c.subject,r.proof[n]&&el('span',null,' ✓')],()=>v.townAct('speak',n),
         {'aria-pressed':i===n,'data-town-line':n})));
     const witness = proof && M.townBook.witness(month,i,proof,T.past(g));
+    const prompt = !items.length ? '先回县城走访，问出证物再来。' :
+      r.proof[other] ? '还差这一句。手里没有相应的证物，可以回城再问。' :
+      '上方两句口供可切换。找出与口供相悖的证物，逐句核清再拟判。';
     const response = proof ? [p('你出示了「'+book.visits[proof].item.name+'」','town-reply'),
       witness && p(witness.words),p((witness?named(line.person)+'答：“':'')+line.reply+(witness?'”':''))] :
-      [p(line.words),g.rejected&&p(T.objection(g),'town-reject')];
+      [p(line.words),g.rejected ? p(T.objection(g),'town-reject') : month===0 && p(prompt,'town-briefing')];
     return stage(v,{
       art:witness?.art??line.art, where:witness?'当堂作证':month===3?'府堂答辩':month===5?'重阳会审':line.art==='estate-dock'?'堂上 · 西埠口供':'堂上 · 问供', title:book.title,
       person:witness?.person??line.person, tag:tabs, key:['court',month,i,proof,g.rejected].join('-'), copy:response,

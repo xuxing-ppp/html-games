@@ -203,7 +203,15 @@
     const CN = CFG.COUNT_NOUN;
     const noun = CN[w.id] || CN[w.id.replace(/_evo$/, "")] || "";
     const p = [];
-    if (s.count != null && noun) p.push(s.count + " " + noun);
+    if (s.count != null && noun) p.push(s.count + " " + (s.count === 1 ? noun.replace(/s$/, "") : noun));
+    if (!noun && s.pulses) p.push(s.count + L(" anchors", " 支锚"));
+    if (!noun && s.pierce && s.split) p.push(s.count + L(" rays", " 次折射"));
+    if (s.pulses) p.push(s.pulses + L(" pulses", " 次放电"));
+    if (s.split && (s.pulses || s.pierce || w.id === "prism"))
+      p.push((s.chains ? L("Arc ", "跳电 ") : L("Refraction ", "折射伤害 ")) + Math.round(s.damage * s.split));
+    if (w.id === "aftershock") p.push(L("Shock ", "震荡伤害 ") + Math.round(s.damage * s.shock));
+    if (w.id === "iceprism") p.push(L("Freeze ", "冰冻 ") + s.freeze + "s");
+    if (w.id === "glassfire") p.push(L("Blast ", "爆炸伤害 ") + Math.round(s.damage * s.blast));
     if (s.damage != null) p.push(Math.round(s.damage) + L(" damage", " 伤害"));
     if (s.cooldown != null) p.push("CD " + (Math.round(s.cooldown * 100) / 100) + "s");
     if (s.radius != null) p.push(L("Radius ", "半径 ") + Math.round(s.radius));

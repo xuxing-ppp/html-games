@@ -26,6 +26,7 @@ button:focus-visible,input:focus-visible,select:focus-visible { outline:2px soli
   box-shadow:0 4px 0 #b33932,0 8px 14px #040c2255; letter-spacing:.08em;
 }
 .primary:hover:not(:disabled) { background:#ffad69; border-color:#ffca84; transform:translateY(-2px) }
+.primary.on-target { outline:2px solid var(--mint); outline-offset:3px }
 button:active:not(:disabled) { transform:translateY(2px) }
 input { min-width:0; accent-color:var(--mint) }
 input[type=number] { width:75px }
@@ -53,14 +54,24 @@ canvas { display:block; width:100%; height:100%; position:absolute; inset:0; tou
   -webkit-text-stroke:.025em; letter-spacing:.04em;
 }
 .home-title h2 span { color:#ff9349; text-shadow:0 .025em 0 #f36534,0 .065em 0 #a5312c,0 .11em 0 #09152f, .05em .18em 0 #07152c99 }
-.adventure,.actions { display:flex; align-items:stretch; gap:14px }
-.adventure button { border-radius:16px; padding:clamp(10px,2vh,22px) clamp(15px,1.6vw,28px); font-size:clamp(16px,1.5vw,24px) }
-#campaign { min-width:min(21vw,332px); display:flex; justify-content:space-between; align-items:center; gap:1.2em; font-size:clamp(19px,1.85vw,30px) }
-#campaign span { font-family:sans-serif }
-#levels { background:#102e4ce0; border:2px solid #477394; display:flex; align-items:center; gap:12px }
-#levels:hover { background:#244868 }
+.actions { display:flex; align-items:stretch; gap:14px }
+.adventure {
+  display:grid; grid-template-columns:1.65fr 1fr; width:clamp(360px,34vw,534px);
+  gap:clamp(12px,2vh,20px) 12px;
+}
+.adventure button {
+  display:flex; align-items:center; justify-content:space-between; white-space:nowrap;
+  padding:clamp(10px,1.65vh,22px) clamp(12px,1.35vw,24px); border-radius:14px;
+  font-size:clamp(16px,1.42vw,24px); gap:8px;
+}
+#campaign { font-size:clamp(19px,1.82vw,30px) }
+.adventure span { font-size:.75em; letter-spacing:normal; font-weight:650 }
+#expedition span { color:var(--mint) }
+#levels,#workshop,#expedition { border-color:#477394; background:#112e4beb }
+#levels:hover,#workshop:hover,#expedition:hover { background:#20516a }
+#workshop { justify-content:center }
 #stars { color:var(--gold); font-size:.85em }
-#continue { margin-top:20px }
+#continue { border-color:var(--mint); color:var(--mint) }
 #setup {
   display:flex; gap:clamp(12px,2.4vw,34px); align-items:center;
   position:absolute; bottom:6%; left:7%; padding:14px 18px;
@@ -98,6 +109,7 @@ canvas { display:block; width:100%; height:100%; position:absolute; inset:0; tou
 .details select { padding:5px }
 .details label { white-space:nowrap }
 #message { min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.duel #message:not(.error) { color:var(--mint) }
 #bend-label { display:flex; align-items:center; gap:6px }
 #bend { width:clamp(100px,23vw,340px); height:26px }
 .error { color:#ff9d8d!important }
@@ -160,8 +172,7 @@ dialog::backdrop { background:#060e19ba }
   .home-title { width:100%; height:100%; text-align:center; padding-top:10vh }
   .home-title h2 { font-size:min(16vw,11vh); width:max-content; margin:0 auto }
   .game-version { position:absolute; top:4vh; left:5vw }
-  .adventure { position:absolute; top:62%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; gap:10px }
-  #continue { position:absolute; left:50%; transform:translateX(-50%); top:68%; margin:0; min-height:34px; font-size:14px; padding:5px 12px }
+  .adventure { position:absolute; top:62%; left:50%; transform:translate(-50%,-50%); max-width:92vw; gap:11px 8px }
   #setup { bottom:4%; left:5%; right:5%; justify-content:center; gap:12px; flex-wrap:wrap }
 }
 @media (max-width:600px) {
@@ -169,8 +180,7 @@ dialog::backdrop { background:#060e19ba }
   #setup strong { width:100%; text-align:center; font-size:14px }
   #setup button { min-height:34px; width:100% }
   #setup label { gap:4px; font-size:13px }
-  #levels { gap:6px }
-  .adventure button { padding:11px 14px }
+  .adventure button { padding:9px 11px }
   #flight { flex-wrap:wrap; gap:10px }
   .guidance { flex-basis:100%; gap:10px }
   #launch { flex:1; font-size:18px; padding:9px }
@@ -191,7 +201,6 @@ dialog::backdrop { background:#060e19ba }
   #setup strong { font-size:16px }
   .home-title h2 { margin-bottom:3vh }
   .adventure button { padding:8px 14px; border-radius:10px }
-  #continue { margin-top:10px; padding:5px 12px; min-height:32px; font-size:14px }
   #controls { padding:5px 2vw 10px }
   .turn { margin-bottom:4px }
   .details { margin-top:4px }
@@ -209,13 +218,16 @@ dialog::backdrop { background:#060e19ba }
 }
 @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto!important; transition:none!important } }
 @media (max-width:365px) and (orientation:portrait) {
-  .adventure { top:54% }
-  #continue { top:60% }
+  .adventure button { font-size:14px; padding:7px 9px; gap:6px }
+  #campaign { font-size:16px }
   #setup { left:2%; right:2%; gap:6px; bottom:2% }
   #setup input { width:42px }
   #setup button { width:auto }
   #setup strong { width:auto }
   nav button { padding:4px 7px; font-size:13px }
+}
+@media (orientation:portrait) and (max-height:580px) {
+  .adventure { top:56% }
 }
 @media (max-height:475px) {
   #map-dialog { padding:10px 14px }

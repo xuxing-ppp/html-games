@@ -262,7 +262,13 @@ body.touch .joystick.active{ border-color:var(--cyan); box-shadow:0 0 18px rgba(
 .diff-label{ font-size:13px; color:var(--dim); }
 .diff-btn{ min-width:64px; }
 .diff-btn.active{ background:linear-gradient(135deg,var(--cyan),var(--purple)); color:#0a0814; font-weight:800; box-shadow:0 4px 16px rgba(90,209,255,.4); }
-.stage-card{ width:180px; min-height:200px; cursor:pointer; }
+#selectScreen .screen-card.wide, #charSelectScreen .screen-card.wide{ width:min(1080px,100%); max-width:1080px; }
+#selectStages{
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(6px,1vw,16px);
+  width:100%; max-width:100%; padding:8px 4px;
+}
+#selectStages .stage-card{ width:100%; min-width:0; min-height:202px; padding:17px 7px; }
+.stage-time{ margin-top:auto; font-size:13px; }
 .stage-card.selected{ outline:2px solid var(--gold); }
 .stage-best{ margin-top:auto; font-size:11px; color:var(--gold); font-variant-numeric:tabular-nums; }
 
@@ -279,7 +285,11 @@ body.touch .joystick.active{ border-color:var(--cyan); box-shadow:0 0 18px rgba(
 .char-grid{
   display:flex; flex-wrap:nowrap; overflow-x:auto; gap:10px; width:100%;
   justify-content:center; justify-content:safe center;
-  padding-bottom:4px; -webkit-overflow-scrolling:touch;
+  padding:4px; -webkit-overflow-scrolling:touch; touch-action:pan-x;
+}
+@media(max-width:1000px) and (min-height:540px) {
+  .char-grid{ display:grid; grid-template-columns:repeat(6,1fr); max-width:610px; }
+  .char-grid .char-tile{ width:100%; min-height:54px; padding:5px 2px; }
 }
 .char-tile{
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
@@ -288,7 +298,7 @@ body.touch .joystick.active{ border-color:var(--cyan); box-shadow:0 0 18px rgba(
   transition:transform .1s, border-color .1s; -webkit-tap-highlight-color:transparent;
 }
 .char-tile .tile-icon{ font-size:26px; line-height:1; }
-.char-tile .tile-name{ font-size:12px; }
+.char-tile .tile-name{ font-size:12px; max-width:100%; overflow-wrap:anywhere; }
 .char-tile:active{ transform:scale(.95); }
 .char-tile.selected{ outline:2px solid var(--gold); border-color:var(--gold); box-shadow:0 0 12px rgba(255,216,107,.35); }
 .char-detail{
@@ -415,7 +425,7 @@ body.touch .ars-dmg{ font-size: 9px; padding: 1px 5px; }
   .stats-grid{ grid-template-columns:repeat(2,1fr); }
   .ars-stats{ grid-template-columns:repeat(2,1fr); }
   .ars-name{ min-width:64px; }
-  .stage-card{ width:140px; min-height:170px; }
+  #selectStages .stage-card{ min-height:170px; }
   .char-card{ width:140px; min-height:200px; }
   .screen-card.wide{ max-width:100%; }
 }
@@ -435,7 +445,7 @@ body.touch .mini-btn{ padding:12px 20px; font-size:15px; }
 body.touch .language-btn{ min-height:44px; min-width:76px; padding:8px 14px; }
 body.touch .title-actions .big-btn,body.touch .settings-row .mini-btn{ min-height:44px; }
 body.touch .card{ width:min(46vw, 200px); }
-body.touch .stage-card{ width:min(42vw, 150px); } /* 选关卡:竖屏 2 列排布,避免溢出 */
+
 body.touch .vol-slider{ width:120px; height:28px; }
 
 /* 竖屏旋转提示(纯 CSS 媒体查询,横屏自动消失) */
@@ -486,19 +496,17 @@ body.touch .vol-slider{ width:120px; height:28px; }
   #charSelectScreen .btn-row,#weaponSelectScreen .btn-row{ flex:0 0 auto; margin-top:2px; }
   .screen h2{ font-size: 18px; }
   .lv-hint{ font-size: 11px; }
-  /* 选关卡片:横屏下横向滚动 4 张并排 */
-  #selectStages{
-    flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
-    padding-bottom: 6px; -webkit-overflow-scrolling: touch;
-  }
-  .stage-card{ width: 120px; min-height: 140px; padding: 8px 6px; flex: 0 0 auto; }
+  #selectStages .stage-card{ min-height:140px; padding:8px 4px; gap:5px; }
+  #selectStages .card-desc, .stage-time{ font-size:12px; }
   .card-icon{ font-size: 28px; }
   .stage-card .card-name{ font-size: 13px; }
   /* 选角图标:横屏单行排布,固定窄宽度居中 */
-  .char-grid{ max-width:100%; gap:6px; }
-  .char-tile{ width:64px; min-height:50px; padding:5px 2px; }
+  .char-grid{ max-width:100%; gap:5px; flex-shrink:0; }
+  .char-tile{ width:clamp(50px,7.1vw,76px); min-height:50px; padding:5px 2px; }
   .char-tile .tile-icon{ font-size:20px; }
   .char-tile .tile-name{ font-size:10px; }
+  html[lang=en] .char-tile{ min-width:54px; }
+  html[lang=en] .char-tile[data-char=overclocker]{ min-width:66px; }
   .char-detail{ flex:1 1 auto; width:100%; height:auto; max-width:720px; min-height:84px; padding:8px 10px; gap:10px; }
   .char-detail .cd-head{ min-width:66px; }
   .char-detail .cd-icon{ font-size:28px; }
@@ -510,7 +518,9 @@ body.touch .vol-slider{ width:120px; height:28px; }
   .start-weapon-list{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; overflow-x:hidden; overflow-y:auto; width:100%; height:100%; max-height:none; }
   .start-weapon{ min-height:48px; height:auto; padding:6px; gap:6px; }
   .start-weapon-icon{ font-size:22px; flex-basis:30px; }
-  .start-weapon span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .start-weapon span:last-child{ min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
+  html[lang=en] .start-weapon{ flex-direction:column; justify-content:center; padding:5px; gap:3px; font-size:12px; text-align:center; }
+  html[lang=en] .start-weapon-icon{ flex-basis:24px; font-size:18px; }
   .start-weapon-detail{ height:100%; padding:8px 10px; gap:5px; }
   .swd-head{ gap:8px; }
   .swd-name{ font-size:16px; }.swd-icon{ font-size:28px; }

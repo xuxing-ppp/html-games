@@ -227,6 +227,20 @@
       c.restore();
     }
   }
+  // The two opening stages use the same dashed landing ring and drag cue.
+  function guide(p,r,y,t) {
+    const gap=Math.abs(y-p.y), dir=Math.sign(y-p.y);
+    c.save();
+    c.setLineDash([4,5]);
+    circle(p.x,y,r,'#2fc9bc26','#89ffeb',2);
+    c.setLineDash([]);
+    if(gap>2*r+9) {
+      const offset=Math.sin(t*.004)*Math.min(5,(gap-2*r-8)*.4);
+      at(p.x,(p.y+y)*.5+offset,Math.min(r*.35,6),dir<0?0:Math.PI,
+        ()=>path('M-1 .45 L0 -.45 1 .45',null,'#89ffeb',.55));
+    }
+    c.restore();
+  }
   function draw(game,t,fx) {
     init();if (!w||!h) return;
     const {level,plan,shot}=game;
@@ -280,18 +294,13 @@
         c.setLineDash([3,5]);
         c.beginPath();c.moveTo(p.x,cy-10*s);c.lineTo(p.x,cy+10*s);paint(null,'#89ffff69',1);
         c.setLineDash([]);
+        if(game.index===0&&!plan.collected.size) guide(p,r,cy-s*level.solution[0],t);
         circle(p.x,p.y,r*1.35,'#5dfaff29');
         circle(p.x,p.y,r,active?'#39f0d9':'#2eb7c4',cream,2);
         at(p.x,p.y,r/10,0,()=>path('M-4 -2 L0 -6 4 -2 M-4 2 L0 6 4 2',null,ink,2.2));
         if (game.handles.length>1) {
           c.fillStyle=cream;c.font='bold 13px Menlo,monospace';c.textAlign='center';
           c.fillText(i+1,p.x+r+10,p.y+4);
-        }
-        if (game.index===0 && !game.adjusted && !game.attempts && s>=13) {
-          const y=p.y+s*2.4;
-          c.fillStyle=ink;c.beginPath();c.roundRect(p.x-51,y-16,102,32,15);c.fill();
-          c.fillStyle='#89ffeb';c.font='bold 15px "PingFang SC", sans-serif';c.textAlign='center';
-          c.fillText('向上拖动 ↑',p.x,y+5);
         }
       });
     }
@@ -304,6 +313,6 @@
     background(sector);
     return {c,w,h,unit,screen};
   }
-  root.Space={draw,menu,from,blast,rocket,rock,sky,field,at,path,circle,shine,ringed};
+  root.Space={draw,menu,from,blast,rocket,rock,sky,field,at,path,circle,shine,ringed,guide};
 
 })(globalThis);

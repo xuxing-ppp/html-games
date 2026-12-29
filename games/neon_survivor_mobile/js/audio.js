@@ -32,7 +32,7 @@
   function tone(freq, dur, opts) {
     if (!ctx || muted) return;
     opts = opts || {};
-    const t0 = ctx.currentTime + (opts.delay || 0);
+    const t0 = ctx.currentTime;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = opts.type || "square";
@@ -302,11 +302,6 @@
     hurt: function () { if (throttled("hurt", 120)) { tone(160, 0.16, { type: "sawtooth", slideTo: 80, vol: 0.22 }); noise(0.1, { freq: 400, vol: 0.1 }); } },
     levelup: function () { tone(523, 0.10, { type: "square", vol: 0.18, schedule: [[0.10, 659], [0.20, 784], [0.30, 1047]] }); },
     evolve: function () { tone(392, 0.12, { type: "sawtooth", vol: 0.2, schedule: [[0.12, 523], [0.24, 659], [0.36, 784], [0.50, 1047], [0.66, 1319]] }); },
-    trainSignal: function (departing) {
-      const notes = departing ? [659, 494, 392] : [392, 494, 740];
-      notes.forEach((f, i) => tone(f, .82, { type:"sine", vol:.23, delay:i*.17 }));
-      if (departing) tone(146, 1.35, { type:"triangle", vol:.16, slideTo:207 });
-    },
     bossWarn: function () { tone(70, 0.5, { type: "sawtooth", vol: 0.3, schedule: [[0.0, 90], [0.25, 70]] }); noise(0.5, { filter: "lowpass", freq: 120, vol: 0.15 }); },
     lowHp: function () { if (throttled("lowHp", 2500)) tone(520, 0.3, { type: "square", vol: 0.16, schedule: [[0, 520], [0.1, 392], [0.2, 262]] }); },
     gameOver: function () { tone(330, 0.25, { type: "sawtooth", vol: 0.22, schedule: [[0.25, 262], [0.5, 196], [0.8, 130]] }); }

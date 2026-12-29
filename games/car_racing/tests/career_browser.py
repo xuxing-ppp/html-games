@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     url = os.environ.get('KART_TEST_URL','http://localhost:8000')
     def load():
         page.goto(url,wait_until='networkidle')
-        page.evaluate("async()=>{window.g=await import('/src/game.js');g.SETTINGS.diff='novice'}")
+        page.evaluate("async()=>{window.g=await import(new URL('src/game.js',location.href).href);g.SETTINGS.diff='novice'}")
     def click(selector):
         page.locator(selector).click(timeout=5000)
     def shot(name):
@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     click('[data-paint="5"]')
     load()
     assert page.evaluate('g.karts[0].color')==0x298aff
-    page.evaluate("async()=>{window.driving=await import('/src/world/driving.js')}")
+    page.evaluate("async()=>{window.driving=await import(new URL('src/world/driving.js',location.href).href)}")
     for track,label in [(10,'碰到路障'),(9,'碰到慢车')]:
         click(f'[data-track-jump="{track}"]')
         click('#startBtn')

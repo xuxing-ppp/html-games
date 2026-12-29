@@ -20,6 +20,14 @@ with sync_playwright() as pw:
     page.locator('#map-dialog [data-close]').click()
     page.locator('#campaign').click()
     page.clock.run_for(150)
+    assert '虚圈' in page.locator('#flight-hint').inner_text()
+    page.locator('#launch').click()
+    page.clock.run_for(2500)
+    assert '没收集到星' in page.locator('#flight-hint').inner_text()
+    page.locator('#handles input').fill('10')
+    assert '向下拖' in page.locator('#flight-hint').inner_text()
+    page.locator('#reset').click()
+    page.clock.run_for(100)
     box = page.locator('#board').bounding_box()
     x = box['x'] + box['width'] / 2
     y = box['y'] + (box['height'] + 38) / 2
@@ -29,6 +37,8 @@ with sync_playwright() as pw:
     page.mouse.move(x, y - 7 * step, steps=7)
     page.mouse.up()
     assert page.locator('#mission-stars').inner_text() == '★★★'
+    assert '预计收集 3 星' in page.locator('#flight-hint').inner_text()
+    assert page.locator('#launch.on-target').count() == 1
     page.locator('#launch').click()
     page.clock.run_for(200)
     page.locator('#pause').click()
@@ -43,6 +53,7 @@ with sync_playwright() as pw:
     page.locator('#continue').click()
     page.clock.run_for(3500)
     assert page.locator('#next').is_visible()
+    assert '一发收集 3 颗星' in page.locator('#overlay-text').inner_text()
     page.locator('#next').click()
     page.reload(wait_until='networkidle')
     page.locator('#campaign').click()
@@ -83,6 +94,23 @@ with sync_playwright() as pw:
     assert diff < .001, diff
     page.locator('#formula').fill('sin(x)')
     assert page.locator('#bend').is_hidden()
+    page.locator('#help').click()
+    assert page.locator('[data-help]').first.get_attribute('data-help') == 'duel'
+    page.locator('#help-dialog [data-close]').click()
+    # Fixed sightline. Moving the visual bend control should never dig holes.
+    point = page.evaluate("""() => {
+      const w=MissileApp.world;
+      Object.assign(w.players[0],{x:-10,y:0});Object.assign(w.players[1],{x:10,y:0});
+      w.obstacles=[{x:0,y:0,r:2,holes:[]}];
+      const r=document.querySelector('#board').getBoundingClientRect();
+      const p=MissileView.to(w.players[1]);return [r.left+p.x,r.top+p.y];
+    }""")
+    before = page.evaluate('JSON.stringify(MissileApp.world)')
+    page.mouse.click(*point)
+    assert '掩体挡住' in page.locator('#message').inner_text()
+    page.locator('#bend').fill('4')
+    assert '预计命中' in page.locator('#message').inner_text()
+    assert page.evaluate('JSON.stringify(MissileApp.world)') == before
     assert not errors, errors
     browser.close()
 print('PASS: drag, pause, resume, resize, 27 stars, persistence, map, visual aim, manual input.')

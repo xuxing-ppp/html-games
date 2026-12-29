@@ -51,7 +51,22 @@
  }
  function MapPage(v){const n=M.currentNode(v.game),explore=n.type==='explore';return el('section',{className:'map-page'},el('header',null,el('h1',null,n.title)),Atlas(v,{target:explore?null:n.target,explore}),explore&&el('footer',{className:'exploration-footer'},el('p',null,M.exploreReady(v.game)?'材料已齐，可回案头整理。':'还缺清单草稿，可去许家账房查找。'),B('随手记',()=>v.push('notes')),action('回案头整理',()=>v.dispatch({type:'finishExplore'}),{disabled:!M.exploreReady(v.game)})));}
  function Ending(v){const story=M.endingStory(v.game),index=v.ui.endingAct??0,act=story.acts[index];return el('section',{className:'story-stage ending-stage'},el(M.SceneArt,{kind:act.art}),el('div',{className:'scene-location'},el('span',null,act.date),el('h1',null,act.title)),el('article',{className:'ending-panel'},el(M.Reader,{blocks:act.text,onTerm:term=>v.push('term',{term}),readingKey:`ending-${story.type}-${story.route}-${index}`}),el('footer',null,B('上一幕',()=>v.set({endingAct:index-1}),{disabled:index===0}),el('span',null,`${index+1} / ${story.acts.length}`),index<story.acts.length-1?action('下一幕',()=>v.set({endingAct:index+1})):el('div',null,B('回看本局',()=>v.push('recap')),B('重新开始',()=>v.push('restart'))))));}
- function Title(v){return el('main',{className:'title-screen'},el(M.SceneArt,{kind:'county'}),el('section',{className:'title-copy'},el('p',null,'浙江 · 净水县'),el('h1',null,'大明县令'),el('span',{className:'game-version','data-game-version':'ming_magistrate'},'v'+globalThis.GAME_VERSION),v.saved&&action('继续游戏',v.resume),action('开始游戏',()=>v.saved||v.replaceRequired?v.push('restart'):v.restart(),{className:v.saved?'secondary':'primary'}),action(v.townSaved?'活县城 · 继续':'活县城 · 一河灯火',v.enterTown,{id:'town-start',className:'town-entry'}),el('div',{className:'title-tools'},B('帮助与设置',()=>v.push('help')),B('字体大小',()=>v.push('font')))),(v.error||v.townError)&&el('p',{className:'save-error',role:'alert'},[v.error,v.townError].filter(Boolean).join(' ')));}
+ function Title(v){
+  const town=v.townSaved, saved=v.saved;
+  const start=()=>saved||v.replaceRequired?v.push('restart'):v.restart();
+  const entry=(name,detail,fn,props={})=>action([name,el('small',null,detail)],fn,{'aria-label':name,'aria-description':detail,...props});
+  const chapter=saved?M.currentNode(saved)?.title??'回顾四案':'从一张催粮单查起，追查四案';
+  const ledger=town?(town.screen==='ending'?'岁暮 · 回顾半年判词':M.Town.chapter(town).date+' · '+M.Town.chapter(town).title):'走访质证，判词改变下月县情';
+  return el('main',{className:'title-screen'},el(M.SceneArt,{kind:'county'}),
+    el('section',{className:'title-copy'},
+      el('p',null,'浙江 · 净水县'),el('h1',null,'大明县令'),
+      el('span',{className:'game-version','data-game-version':'ming_magistrate'},'v'+globalThis.GAME_VERSION),
+      entry(saved?'继续游戏':'开始游戏',chapter,saved?v.resume:start),
+      entry(town?'活县城 · 继续':'活县城 · 一河灯火',ledger,v.enterTown,{id:'town-start',className:'town-entry'}),
+      el('div',{className:'title-tools'},saved&&B('重开四案',start),
+        B('帮助与设置',()=>v.push('help')),B('字体大小',()=>v.push('font')))),
+    (v.error||v.townError)&&el('p',{className:'save-error',role:'alert'},[v.error,v.townError].filter(Boolean).join(' ')));
+ }
  function GameView(v){if(v.town)return M.TownUI.game(v);if(!v.game)return Title(v);const g=v.game,n=M.currentNode(g),teaching=M.sceneById[g.node].index<=M.sceneById['tutorial-order'].index;
   return el('div',{className:'game-shell'},el('header',{className:'game-top'},el('div',{className:'chapter-heading'},el('strong',null,teaching?'初到净水':M.chapters[g.chapter]),el('span',null,n.date)),el('nav',{'aria-label':'案卷与设置'},B('案卷',()=>v.push('records')),g.phase==='node'&&n.type==='puzzle'&&B('请求提示',()=>v.push('hint')),B('字体大小',()=>v.push('font')),B('帮助与设置',()=>v.push('help')))),v.replay&&el('div',{className:'replay-bar'},el('span',null,'教学回放'),B('退出教学回放',v.endReplay)),v.error&&el('p',{className:'save-error',role:'alert'},v.error),el('main',{className:'play-area'},g.phase==='ending'?Ending(v):g.phase==='result'?SceneView(v):['map','explore'].includes(n.type)?MapPage(v):n.type==='puzzle'?PuzzleView(v):SceneView(v)));
  }

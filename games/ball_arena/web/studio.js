@@ -6,7 +6,7 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)'),key='ball-arena-stud
 const clone=ArenaModel.clone,roles=B.ballRegistry.listByRosterType('normal');
 const initial={orb:F.base,layout:G.preset('双子星')};
 function parseProject(p){return {orb:F.blueprint(p.orb),layout:G.read(p.layout)};}
-let saved;
+let saved,fromSelection=false;
 try{saved=JSON.parse(localStorage.getItem(key));}catch{}
 const library=Array.isArray(saved?.library)?saved.library.slice(0,12).filter(p=>p?.orb).map(parseProject).filter(p=>F.cost(p.orb)<=100&&!unpaired(p.layout)):[];
 let project=parseProject(saved?.draft?.orb?saved.draft:initial),slot=-1,dirty=false;
@@ -128,7 +128,7 @@ function store(index){
  if(index<0&&library.length>=12){A.toast('作品库已满，删除旧作品可腾出位置。');return;}
  slot=index<0?library.length:index;library[slot]=clone(project);dirty=false;
  $('blueprints').close();opponents();refresh();
- if(save())A.toast('已保存「'+project.orb.name+'」，可在对手列表中选用。');
+ if(save())A.toast('已保存「'+project.orb.name+'」，可作试打对手或签约俱乐部。');
  else A.toast('仅保存到当前页面，浏览器未允许持久保存。');
 }
 function userLoad(p,i){
@@ -182,7 +182,7 @@ function begin(){
   const sim=F.battle(state,seed(),options,A.battleSounds(()=>!trial||trial.paused));
   trial={previous,sim,state,options,view:art.viewer(sim,cv,A.state.teamRings),paused:false,speed:1,carry:0,seed:seed()};
   $('trial-speed').textContent='1 倍速';$('trial-pause').textContent='暂停';
-  $('trial-tip').textContent='试打时也可点「造小球」或「造擂台」调优。';
+  $('trial-tip').textContent='红方是你的作品。点「回去改造」调优，再用相同种子试打。';
   score();
  }catch(error){changeMode(previous);A.toast('无法开始试打，请换一个对手。');console.error(error);}
 }
@@ -194,7 +194,7 @@ function score(){
  $('trial-hp').innerHTML=hp.map(v=>'<div><strong>'+A.esc(v.name)+'</strong><span>'+Math.ceil(Math.max(0,v.hp))+' / '+v.maxHp+'</span></div><div class="hp-track"><div class="hp-fill" style="width:'+Math.max(0,Math.min(100,v.hp/v.maxHp*100))+'%"></div></div>').join('');
  $('trial-pause').disabled=$('trial-speed').disabled=sim.done;
  $('trial-reverse').hidden=!sim.done;
- if(sim.done)$('trial-tip').textContent='试试不同武器，或画一面弹墙改写最后五秒。';
+ if(sim.done)$('trial-tip').textContent=sim.winner==='left'?'保存后可在俱乐部选秀时签约这颗球。':'想改变结局？点「逆转一笔」画一面弹墙。';
 }
 function pause(on){
  if(!trial||trial.sim.done)return;
@@ -219,10 +219,25 @@ function frame(t){
  }
  raf=requestAnimationFrame(frame);
 }
+function challenge(id){
+ // This shortcut only changes the test opponent. The original teams stay intact.
+ if(!roles.some(d=>d.id===id))return;
+ fromSelection=true;opponent=id;
+ A.showScreen('studio');changeMode('orb');
+ if(!$('forge-play').disabled)begin();
+}
 $('home-studio').onclick=()=>A.showScreen('studio');
 addEventListener('arena:navigate',e=>{
  cancelAnimationFrame(raf);
- if(e.detail.screen!=='studio'){pause(true);return;}
+ if(e.detail.screen!=='studio'){
+  pause(true);
+  if(fromSelection){
+   if(trial)changeMode(trial.previous);
+   $('home-back').textContent='‹ 主界面';fromSelection=false;
+  }
+  return;
+ }
+ if(fromSelection)$('home-back').textContent='‹ 返回选人';
  opponents();refresh();last=performance.now();raf=requestAnimationFrame(frame);
 });
 addEventListener('blur',()=>pause(true));
@@ -294,5 +309,5 @@ $('field-rotate').onclick=()=>{remember();const p=project.layout[selected];p.rot
 $('field-delete').onclick=()=>{remember();project.layout.splice(selected,1);selected=-1;$('field-preset').value='';edit();};
 $('field-preset').value=Object.keys(G.layouts).find(name=>JSON.stringify(G.preset(name))===JSON.stringify(project.layout))||'';
 changeMode('orb');
-root.ArenaStudio={paint(pixels){project.orb.paint=pixels;part='shell';renderParts();edit();},get project(){return clone(project);},get trial(){return trial;},get library(){return clone(library);}};
+root.ArenaStudio={challenge,get fromSelection(){return fromSelection;},paint(pixels){project.orb.paint=pixels;part='shell';renderParts();edit();},get project(){return clone(project);},get trial(){return trial;},get library(){return clone(library);}};
 })(globalThis);

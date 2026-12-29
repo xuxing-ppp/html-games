@@ -39,9 +39,9 @@ for (const id of Object.keys(W)) {
     if (s.cooldown != null) assert(s.cooldown > 0 && s.cooldown < 10, `${id} L${lv} valid cooldown`);
   }
 }
-assert.equal(Object.values(SV.Config.BOSSES).filter(b => b.tier === 1).length, 6);
-assert.equal(Object.values(SV.Config.BOSSES).filter(b => b.tier === 3).length, 6);
-const expectedT1Hp = { duke: 980, scavenger: 875, frostwarden: 1035, bloodhunter: 900, riftsentry: 990, thornwarden: 1200 };
+assert.equal(Object.values(SV.Config.BOSSES).filter(b => b.tier === 1).length, 7);
+assert.equal(Object.values(SV.Config.BOSSES).filter(b => b.tier === 3).length, 7);
+const expectedT1Hp = { switchman: 1000, duke: 980, scavenger: 875, frostwarden: 1035, bloodhunter: 900, riftsentry: 990, thornwarden: 1200 };
 for (const [id, def] of Object.entries(SV.Config.BOSSES).filter(([, b]) => b.tier === 1)) {
   const scale = SV.Config.DIFFICULTY.normal.bossDmgMul * SV.Config.CURVES.dmgFactor(5);
   assert(def.dmg * scale <= 36, `${id} T1 normal contact damage`);
@@ -161,7 +161,7 @@ for (const stage of Object.values(SV.Config.STAGES)) {
   }
   assert(!stage.finale);
 }
-assert.equal(tierOnePools.size, 4, 'each map has a distinct T1 pool');
+assert.equal(tierOnePools.size, 5, 'each map has a distinct T1 pool');
 const maps = Object.values(SV.Config.STAGES);
 for (let a = 0; a < maps.length; a++) for (let b = a + 1; b < maps.length; b++) {
   for (let tier = 0; tier < 3; tier++) {
@@ -169,7 +169,7 @@ for (let a = 0; a < maps.length; a++) for (let b = a + 1; b < maps.length; b++) 
     assert(shared.length <= 1, `${maps[a].name} and ${maps[b].name} T${tier + 1} overlap at most once`);
   }
 }
-const newBosses = ['scavenger', 'frostwarden', 'bloodhunter', 'riftsentry', 'thornwarden', 'stormherald', 'bloodoracle', 'furnace', 'voidseer', 'eclipseeye'];
+const newBosses = ['switchman', 'kaleidoscope', 'loom', 'scavenger', 'frostwarden', 'bloodhunter', 'riftsentry', 'thornwarden', 'stormherald', 'bloodoracle', 'furnace', 'voidseer', 'eclipseeye'];
 for (const id of newBosses) assert(SV.Config.BOSSES[id]);
 
 const spawns = [], spawnedBosses = [];

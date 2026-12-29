@@ -1,134 +1,50 @@
-/* The garden looks out over the same pond throughout a run. */
-#wilds {
-  --cream: #fff6d6; --leaf: #9cf0ba; --amber: #ffe08c;
-  position:relative; height:100dvh; isolation:isolate; overflow:hidden;
-  color:var(--cream); background:#092e36;
-  font-family:"Optima","Songti SC","STSong",serif;
+#garden{height:100%;display:flex;align-items:center;flex-direction:column;gap:14px}
+#meadow{flex:auto;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
+#field{display:block;touch-action:manipulation;background:#adc693;border-radius:13px;outline:5px solid #fbf4d8;box-shadow:0 0 0 7px #3158397a,0 8px 0 5px #7f985f,0 12px 28px #23442c57}
+#field:focus-visible{outline-color:#ffce65}
+#task{max-width:100%;font-size:18px}
+#garden-text{text-align:center;font-weight:600}
+#garden-text.win{color:#ffdf76}
+#task span{white-space:nowrap;font-weight:600;font-size:16px;color:#c9ef98}
+#task #bloom-count{color:#ffdd7a}
+.reel{display:flex;align-items:center;gap:15px;justify-content:center;color:var(--paper);background:var(--fir);border-radius:18px;padding:3px 15px;min-height:28px;font-size:15px;width:min(565px,92%);margin-top:2px}
+.reel input{flex:1;min-height:23px;margin:0;accent-color:var(--sun)}
+.reel.unused{width:auto}
+.reel.unused input{display:none}
+#chapters{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;overflow:auto}
+#chapters button{font-size:15px;background:#f5ebce;border-radius:10px;padding:7px}
+#chapters .cleared{background:#c6dfaa}
+#chapters [aria-current]{box-shadow:inset 0 0 0 2px #28704c}
+@media(max-width:900px){
+  #task{font-size:16px;gap:12px;padding-inline:16px}
+  #task span{font-size:15px}
+  #garden-buttons{gap:4px}
+  #garden-buttons button{padding-inline:11px}
 }
-.symbols {position:absolute; width:0; height:0}
-#wilds button svg {
-  height:1.22em; width:1.22em; fill:none; stroke:currentColor; stroke-width:1.75;
-  stroke-linecap:round; stroke-linejoin:round; pointer-events:none;
+@media(max-width:655px){
+  #garden-buttons button svg{display:none}
+  #garden-buttons button{font-size:14px;padding-inline:7px;white-space:nowrap}
+  #garden-buttons{gap:0}
+  #task{display:grid;justify-items:center;width:100%;grid-template-columns:1fr 1fr;gap:3px 9px;font-size:16px;padding:7px 14px;border-radius:18px}
+  #garden-text{grid-area:1/1/2/3}
+  #task span{font-size:14px}
+  #seed-count{justify-self:end}
+  #bloom-count{justify-self:start}
+  #garden{gap:12px}
 }
-#landscape,#glow {position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1}
-#wilds button {
-  display:inline-flex; align-items:center; justify-content:center; gap:.45em;
-  min-height:42px; padding:8px 16px; color:inherit;
-  background:rgba(14,58,56,.84); border:1px solid #c4ffd55c; border-radius:24px;
-  font-weight:600; letter-spacing:.04em;
-  transition:background .18s, border-color .18s, box-shadow .18s;
+@media(max-height:540px){
+  #garden{gap:10px}
+  #task{font-size:15px}
+  .reel{min-height:23px;font-size:14px;padding-block:1px}
 }
-#wilds button:hover:not(:disabled), #wilds button[aria-pressed="true"] {
-  background:#245f54; border-color:#cbf8be; box-shadow:0 0 18px #caff9a15;
+#meadow{position:relative}
+#meadow.waiting:after{
+  position:absolute;top:50%;left:50%;content:'';pointer-events:none;width:var(--seed-size);height:var(--seed-size);
+  border-radius:50%;border:2px solid #65a435;transform:translate(-50%,-50%) scale(.7);opacity:0;
+  animation:invite 1.85s ease-out 4
 }
-#wilds button:focus-visible, #wilds input:focus-visible, #field:focus-visible {
-  outline:2px solid var(--amber); outline-offset:3px;
-}
-#wilds button.gold {
-  color:#23392e; background:linear-gradient(#ffebaa,#ffcb70);
-  border-color:#ffedbe; box-shadow:0 3px 0 #ae6b32, 0 4px 26px #ffbd574d;
-}
-#wilds button.gold:hover:not(:disabled) {
-  background:#fff1ad; border-color:#fff5e4; box-shadow:0 3px 0 #c27d40,0 3px 30px #ffd58785;
-}
-#wilds button.gold:active:not(:disabled) {transform:translateY(2px); box-shadow:0 1px 0 #ae6b32}
-#wilds .sound, #wilds #garden-back {width:42px; padding:0; border-radius:50%; font-size:17px}
-#wilds svg.left {transform:rotate(180deg)}
-.wild-nav {display:flex; align-items:center; gap:10px; width:100%}
-#home .wild-nav {position:absolute; inset:0 0 auto; justify-content:space-between; padding:3.2vmin 4vmin}
-#home .game-version {font:15px "Optima",serif; letter-spacing:.08em; color:#b9d6be}
-.title-path {
-  position:absolute; top:49%; left:28%; transform:translate(-50%,-50%);
-  display:flex; flex-direction:column; align-items:center; gap:clamp(14px,2.6vmin,30px);
-  font-size:clamp(19px,2.45vmin,30px);
-}
-.title-path h1 {
-  color:#fff5ce; font-size:min(8.5vw,14.5vh); line-height:1.25; font-weight:600;
-  font-family:"STKaiti","Kaiti SC","Songti SC",serif; letter-spacing:.1em;
-  padding-left:.1em; text-shadow:0 3px 6px #032d30,0 0 40px #e4ffc72b;
-  white-space:nowrap; margin:0 0 .31em;
-}
-#wilds .title-path button {
-  width:13em; justify-content:space-between; padding:.75em 1.4em; letter-spacing:.12em;
-  border-radius:2em .55em 2em .55em;
-}
-#wilds .title-path button+button {background:#0b393ccf; border-color:#b5e1b8a3}
-#wilds .title-path button+button:hover {background:#1d534e}
-#garden {
-  width:min(96%,1200px); height:100%; margin:auto;
-  display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.3dvh,18px);
-  padding:clamp(10px,2.5dvh,32px) 0 clamp(14px,3dvh,48px);
-  font-size:clamp(16px,1.9vmin,22px); text-shadow:0 1px 4px #062522;
-}
-#garden-help {margin-left:auto}
-#wilds #select-level {background:none; border-color:transparent; font-size:1.14em; padding:3px}
-#select-level b {color:var(--amber); transform:translateY(-2px)}
-#task, .reel {width:min(100%, 112dvh, 1040px); display:flex; align-items:center; gap:12px}
-#task {font-family:"PingFang SC",sans-serif; justify-content:space-between; padding:.35em .1em}
-#task span:not(#garden-text) {white-space:nowrap; font-weight:600; font-variant-numeric:tabular-nums}
-#garden-text {text-align:center; color:#fffce4}
-#garden-text.win {font-weight:700; color:var(--amber)}
-#seed-count {color:var(--leaf)}
-#bloom-count {color:var(--amber)}
-#meadow {width:100%; min-height:0; flex:1; position:relative}
-#field {position:absolute; inset:0; display:block; margin:auto; touch-action:none; border-radius:16px; cursor:pointer}
-.reel {font-family:"Optima","PingFang SC",sans-serif; font-size:.93em; color:#dbebd0; gap:16px}
-#timeline {flex:1; margin:0; accent-color:#ffc86a; padding:0; height:24px; cursor:pointer; border:0; background:transparent}
-#timeline:disabled {cursor:default; opacity:.68}
-#garden-buttons {display:flex; align-items:center; justify-content:center; gap:clamp(10px,2vw,32px); width:100%}
-#wilds #grow {width:11em; padding:.59em 1em; font-size:1.08em}
-#wilds dialog {
-  color:#fff7d7; background:linear-gradient(150deg,#14494b,#092e31); border:1px solid #7aa681;
-  box-shadow:0 24px 64px #031b20cc; border-radius:22px; width:min(94%,580px); max-height:92dvh;
-  text-align:center; padding:clamp(12px,3.2vmin,32px); margin:auto;
-}
-#wilds dialog::backdrop {background:#041c23b0; backdrop-filter:blur(5px)}
-#wilds dialog .reading {text-align:left; font:16px/1.7 "PingFang SC",sans-serif; margin:12px auto; max-height:calc(88dvh - 135px)}
-#wilds dialog h2 {margin:0; letter-spacing:.15em; font-size:24px}
-#chapters {display:grid; gap:10px; grid-template-columns:repeat(3,1fr); margin:24px 0}
-#chapters button {padding:8px}
-#wilds #chapters button[aria-current] {border-color:var(--amber)}
-#chapters .cleared {color:var(--amber)}
-#chapters button:disabled {opacity:.55}
-@media(max-aspect-ratio: 4/5) {
-  .title-path {top:64%; left:50%; font-size:clamp(18px,4.7vmin,28px); gap:2.3dvh}
-  .title-path h1 {font-size:min(14vw,9vh)}
-  #home .wild-nav {padding:18px}
-}
-@media(max-width:750px) {
-  #garden {font-size:15px; width:94%}
-  #task {display:grid; grid-template-columns:1fr 1fr; row-gap:12px}
-  #bloom-count {text-align:right}
-  #garden-text {grid-area:2/1/3/3; min-height:2.9em; line-height:1.45; display:grid; place-items:center}
-  #garden .wild-nav {gap:6px}
-  #wilds #select-level {font-size:1.03em}
-  #wilds #garden button {padding:8px 11px; gap:4px}
-  #wilds #garden #grow {width:9em; padding:12px 7px}
-  #wilds #garden .sound,#wilds #garden #garden-back {padding:0; min-height:38px; width:38px}
-  #chapters {grid-template-columns:repeat(2,1fr)}
-}
-@media(max-height:560px) {
-  #garden {gap:4px; font-size:14px; padding:6px 0 9px}
-  #wilds #garden button {min-height:32px; padding:4px 14px; font-size:14px}
-  #wilds #garden .sound, #wilds #garden #garden-back {min-height:32px; width:32px; padding:0}
-  #wilds #garden #grow {padding:6px 12px}
-  #task {display:flex; padding:0; width:min(95%,730px); gap:4px}
-  #garden-text {min-height:0; line-height:1.25}
-  .reel {width:min(94%,550px)}
-  #chapters {grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0}
-  #chapters button {min-height:32px; padding:5px}
-  .title-path {font-size:17px;gap:12px}
-  .title-path h1 {margin-bottom:.2em}
-  #wilds .title-path button {padding:.6em 1.1em}
-}
-@media(max-width:380px) {
-  #wilds #garden button {padding:6px 8px; font-size:14px}
-  #garden .wild-nav {gap:4px}
-  #garden-buttons {gap:6px}
-}
-@media(max-height:620px) and (min-width:601px) {
-  #setup {grid-template-columns:minmax(0,1fr) minmax(385px,1.4fr); gap:3%}
-}
-@media(prefers-reduced-motion:reduce) {
-  #wilds button {transition:none}
+@keyframes invite{
+  0%{opacity:0}
+  15%{opacity:.9}
+  85%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.42)}
 }

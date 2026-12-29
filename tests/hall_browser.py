@@ -127,12 +127,21 @@ try:
         elif game=='function_missel':
           page.locator('button[type=submit]').click();page.locator('#formula').fill('sin(x)');page.locator('#pause').click();page.locator('#resume').click()
         elif game=='game_of_life':
-          page.locator('#lab-open').click()
-          page.locator('button[type=submit]').click();page.wait_for_function('!!LifeApp.config');page.locator('#step').click();page.wait_for_function('LifeApp.generation===1')
+          page.locator('#field').click()
+          page.locator('#one').click()
+          page.locator('#garden-text.win').wait_for()
+          page.locator('#extend').click()
+          page.wait_for_function('LifeApp.population===3')
         elif game=='ming_magistrate':
           page.get_by_role('button',name='开始游戏',exact=True).click();page.locator('.story-stage').wait_for(state='visible')
         elif game=='neon_survivor_mobile':
-          page.locator('[data-act=start]').click();page.locator('#selectScreen').wait_for(state='visible')
+          for selector in ['[data-act=start]', '[data-stage=rail]', '[data-act=toChar]', '[data-char=spark]',
+                           '[data-act=toWeapon]', '[data-weapon=tether]', '[data-act=beginRun]']:
+            page.locator(selector).click()
+          page.wait_for_function('SV.Game.mode==="playing" && SV.Game.state.stageId==="rail"')
+        elif game=='ball_arena':
+          page.locator('#home-studio').click()
+          page.locator('#forge-stage').wait_for(state='visible')
         elif game=='war_simulator':
           page.locator('#modeSandbox').click();page.locator('#btnEnter').click();page.locator('#app').wait_for(state='visible')
         elif game=='xiangqi_beyond_the_river':

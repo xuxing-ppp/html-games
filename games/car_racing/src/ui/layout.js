@@ -53,13 +53,13 @@ export function mountLayout() {
           <div id="cupList"></div><div id="itinerary"></div><div id="cupProgress"></div>
         </div><div class="section-label">选择赛道</div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
         <section class="config-page" data-config="car" hidden><div class="section-label">选择调校<button id="tuneModel"></button></div><div id="garage" class="garage"></div><div class="setup-bottom"><div id="paintPicker"></div><span id="carInfo"></span></div></section>
-        <section class="config-page" data-config="rules" hidden><div class="section-label">赛道规则</div><p class="driving-summary">跟车蓄力，借尾流超车<br>出弯松开漂移，喷射加速</p><button id="weatherBtn" class="utility">天气：晴朗 ↻</button></section>
+        <section class="config-page" data-config="rules" hidden><div class="section-label" id="ruleTitle"></div><p class="driving-summary" id="ruleSummary"></p><button id="weatherBtn" class="utility">天气：晴朗 ↻</button></section>
       </div>
       <div class="event-grid" aria-label="比赛模式"><button class="event on" data-event="race"><b>竞速</b></button><button class="event" data-event="cup"><b>巡回杯</b></button><button class="event" data-event="time"><b>计时</b></button><button class="event" data-event="drift"><b>技巧</b></button></div>
       <div class="players-row"><span>上场人数</span><div class="seg"><button class="segbtn on" data-mode="1p">单人</button><button class="segbtn" data-mode="2p">双人</button></div></div>
     </section>
   </main>
-  <footer class="launch-row"><div class="quick-keys" id="quickKeys">↑ 加速　↓ 刹车　← → 转向　Shift 漂移　空格 道具</div><div><small id="recordLabel">个人最佳</small><strong id="record">暂无纪录</strong></div><button class="btn" id="startBtn"><b id="launchLabel">开始比赛</b> <span>❯❯</span></button></footer>
+  <footer class="launch-row"><div class="quick-keys" id="quickKeys"></div><div><small id="recordLabel">个人最佳</small><strong id="record">暂无纪录</strong></div><button class="btn" id="startBtn"><b id="launchLabel">开始比赛</b> <span>❯❯</span></button></footer>
 </div>
 
 <!-- Pause -->
@@ -154,11 +154,11 @@ export function mountLayout() {
 <div id="loading">正在启动街机赛车…</div>
 
 <div id="drivingGuide" class="overlay small hidden"><div class="card"><h1>驾驶手册</h1><div class="driving-instructions">
-<p><b>巡回杯与车库</b><br>每杯三站，每站一圈。按名次获得 15、12、10、8、6、4、2、1 分，平分时本站名次优先。总分前三解锁车漆，中途退出可按原人数续赛。完赛得金币，车库里可买车或装一件通用改装件。双人共用车型与调校。</p>
-<p><b>超车与选线</b><br>按住 ↑ 或 W 加速，松开转向键车头会自动回正。跟在前车身后 0.7 秒就能触发尾流加速。切内弯更快，擦护栏会损失速度。金色圆环可以收集并短时加速。竞速与巡回杯中注意避让慢车和移动路障，雨雪会让路面变滑。</p>
-<p><b>漂移与下坡</b><br>按住漂移键并转向蓄能，松开获得加速。下坡能积累更高速度，上坡前尽量保持速度。</p>
-<p><b>起跳与落地</b><br>黄色箭头是跳台，自动起跳。空中左右微调落点，再点按一次漂移键做特技；沿道路方向成功落地获得加速。一直按住漂移键不会自动做特技。</p>
-<p><b>选路与圆环</b><br>黄色分岔箭头指向较窄的捷径。青色路缘是自动吸附路段，可沿竖直圆环和倒挂道路正常驾驶。掉落会救援，损失时间。</p>
-<p><b>操作</b><br>单人：方向键 / WASD、Shift 漂移与空中特技、空格 / Enter 道具。<br>双人：P1 方向键、右 Shift、Enter；P2 WASD、左 Shift、空格。<br>C 切换视角，Esc 暂停，R 重开。单人计时没有道具，重跑时可以挑战同赛道、天气和车辆配置下的最佳圈影子车。技巧挑战 90 秒，漂移与成功落地共同计分，连段最高四倍。</p>
+<p><b id="guideTitle"></b><br><span id="guideGoal"></span></p>
+<p><b>起步</b><br><span id="guideKeys"></span><br>按住油门加速，松开方向键就会顺着赛道回正。</p>
+<p><b>过弯</b><br>车速超过 <span id="guideSpeed"></span> 后，按住转向键和漂移键。看车速表下的蓄力条，变蓝后松开漂移键就能喷射。擦到护栏会丢失蓄力。</p>
+<p><b>飞跃</b><br>冲上黄色跳台，腾空后重新按一下漂移键翻转。顺着道路落地可加速。</p>
+<details><summary>选路与车库</summary><p>黄色岔道通向捷径，青色路缘能吸住车辆通过倒挂路段。雨雪天路面更滑。金色圆环能短时加速，完赛后金币可用于购买车型和改装件。双人共用车库与调校。</p></details>
+<p>C 切换视角　Esc 暂停　R 重开　M 静音</p>
 </div><button id="drivingHelpClose" class="btn">返回准备</button></div></div>`;
 }

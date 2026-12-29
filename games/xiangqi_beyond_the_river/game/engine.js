@@ -198,7 +198,7 @@ const LAMP_ARTS={lampGuard:{name:'照夜',text:'获得5护盾',icon:'shield'},la
 const TRIALS=[{name:'疾风过河',text:'在第5回合结束前获胜',goal:5},{name:'拆局有方',text:'触发打断或破阵，并赢得本战',goal:1},{name:'行云流水',text:'渡河、碰撞、打断、破阵中完成两种，并获胜',goal:2}];
 function trialProgress(s){const t=s.trial;if(!t)return 0;return t.kind===0?s.turn:t.kind===1?Number(t.feats.some(k=>['interrupt','break'].includes(k))):t.feats.length;}
 function lamp(s,key){const fail=reason(s,key,s.hero.x,s.hero.y);if(fail)return {ok:false,reason:fail,state:s};const n=clone(s);n.events=[];n.momentum-=2;n.lampUsed=true;if(key==='lampGuard')shield(n,5);if(key==='lampDraw')draw(n,2);if(key==='lampEnergy'){n.energy++;emit(n,'energy',{amount:1});}emit(n,'lamp-art',{name:LAMP_ARTS[key].name});chronicle(n);return {ok:true,state:n};}
-const SKIRMISHES={hunt:{name:'猎首',text:'击败金圈阵眼即获胜，不必追杀余兵。'},powder:{name:'火攻',text:'新增连环爆符；击破伤及四邻，敌我都受伤。'},duel:{name:'双雄',text:'仅两名敌棋，各增20%生命。集中破招，快速决胜。'}};
+const SKIRMISHES={hunt:{name:'猎首',text:'击败金圈阵眼即获胜，不必追杀余兵。'},powder:{name:'火攻',text:'击破「爆」会炸伤上下左右四格。敌我都受伤。'},duel:{name:'双雄',text:'两名敌棋的生命各增加20%。'}};
 function reshapeBattle(s,n){s.skirmish=null;s.redrawUsed=false;if(s.tutorial||n.type!=='battle')return;const kind=['hunt','powder','duel'][(Math.abs(Math.trunc(n.seed||0))+(n.row||0))%3];s.skirmish=kind;
  for(const e of s.enemies)e.hp=e.maxHp=Math.ceil(e.maxHp*.8);
  if(kind==='hunt'){s.huntTarget=s.formation.eye;s.objectiveId=s.huntTarget;}

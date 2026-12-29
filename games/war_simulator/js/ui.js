@@ -44,7 +44,7 @@
 
   function onDown(e){ if(W.Pilot?.down(e))return; if(e.isPrimary===false||e.button!==0) return; const inp=W.Game.state.input; if(!W.Review?.current&&W.Interaction?.down(e))return; if(inp.panMode){W.Renderer.track(false);e.currentTarget.setPointerCapture(e.pointerId);inp.panLast={x:e.clientX,y:e.clientY};return;} if(W.Game.state.phase!=='setup'||!inp.selectedTypeId) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); W.Lab.remember(); const w=getWorld(e); inp.mouseDown=true; inp.dragged=false; inp.downPos={x:w.x,y:w.y}; inp.downTime=performance.now(); inp.lastSpawn=null; }
   function onMove(e){ if(W.Pilot?.move(e))return; if(W.Interaction?.move(e))return; const inp=W.Game.state.input, w=getWorld(e); if(inp.panLast){const cam=W.Game.state.camera;cam.x-=(e.clientX-inp.panLast.x)/cam.zoom;cam.y-=(e.clientY-inp.panLast.y)/cam.zoom;inp.panLast={x:e.clientX,y:e.clientY};return;} inp.mouseWorld=w; if(inp.mouseDown&&W.Game.state.phase==='setup'&&inp.selectedTypeId){ const dp=inp.downPos; if(Math.hypot(w.x-dp.x,w.y-dp.y)>6) inp.dragged=true; if(inp.dragged){ const ls=inp.lastSpawn, now=performance.now(); if(!ls||Math.hypot(w.x-ls.x,w.y-ls.y)>SPAWN_SPACING||now-ls.t>70){ spawnAt(w); inp.lastSpawn={x:w.x,y:w.y,t:now}; } } } }
-  function onUp(e){ if(W.Pilot?.up(e))return; if(W.Interaction?.up(e))return; if(e.button!==0) return; const inp=W.Game.state.input; inp.panLast=null; if(inp.mouseDown&&W.Game.state.phase==='setup'){ if(!inp.dragged) spawnAt(inp.downPos); inp.mouseDown=false; } }
+  function onUp(e){ if(W.Pilot?.up(e))return; if(W.Interaction?.up(e))return; if(e.button!==0) return; const inp=W.Game.state.input; inp.panLast=null; if(inp.mouseDown&&W.Game.state.phase==='setup'){ if(!inp.dragged) spawnAt(inp.downPos); inp.mouseDown=false;inp.mouseWorld=null;W.Lab.hud(true); } }
   function onContext(e){ e.preventDefault(); if(W.Game.state.phase!=='setup') return; const u=pickUnitAt(getWorld(e)); if(u){ W.Lab.remember(); W.Game.removeUnit(u); W.Game.recomputeCosts(); } }
   function onWheel(e){ e.preventDefault(); if(W.Pilot?.wheel(e))return; W.Renderer.track(false); const cam=W.Renderer.cam, cv=document.getElementById('canvas'), minZ=W.Renderer.minZoom(), before=W.Renderer.s2w(e.offsetX,e.offsetY); cam.zoom=W.Util.clamp(cam.zoom*(e.deltaY<0?1.12:1/1.12),minZ,3.5); const after=W.Renderer.s2w(e.offsetX,e.offsetY); cam.x+=before.x-after.x; cam.y+=before.y-after.y; }
 
@@ -53,8 +53,12 @@
     for(const id of ['btnFast','btnSlow'])document.getElementById(id).disabled=true; }
   function hideBanner(){document.getElementById('btnNextLevel').hidden=true; document.getElementById('banner').classList.remove('show'); }
   let lastFlash='',lastFlashAt=0;
+  function clearFlash(){
+    clearTimeout(toastTimer);lastFlash='';
+    const el=document.getElementById('toast');el.classList.remove('show');el.textContent='';
+  }
   function flash(msg){const now=performance.now();if(msg===lastFlash&&now-lastFlashAt<700)return;lastFlash=msg;lastFlashAt=now; const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); if(toastTimer)clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),1600); }
-  function updatePhaseUI(){ const battle=W.Game.state.phase==='battle';if(!battle){W.Game.state.timeScale=1;for(const id of ['btnFast','btnSlow'])document.getElementById(id).classList.remove('active');} document.body.classList.toggle('in-battle',battle); document.getElementById('btnStart').disabled=battle; const pb=document.getElementById('btnPause'); pb.textContent=W.Game.state.paused?'▶ 继续':'⏸ 暂停'; pb.classList.toggle('active',W.Game.state.paused); pb.disabled=!battle||!!W.Game.state.winner;for(const id of ['btnFast','btnSlow'])document.getElementById(id).disabled=pb.disabled; document.getElementById('btnReset').disabled=(!W.Game.state.setupSnapshot&&!battle); }
+  function updatePhaseUI(){ const battle=W.Game.state.phase==='battle';if(!battle){W.Game.state.timeScale=1;for(const id of ['btnFast','btnSlow'])document.getElementById(id).classList.remove('active');} document.body.classList.toggle('in-battle',battle); document.getElementById('btnStart').disabled=battle||!(W.Game.state.redCost&&W.Game.state.blueCost); const pb=document.getElementById('btnPause'); pb.textContent=W.Game.state.paused?'▶ 继续':'⏸ 暂停'; pb.classList.toggle('active',W.Game.state.paused); pb.disabled=!battle||!!W.Game.state.winner;for(const id of ['btnFast','btnSlow'])document.getElementById(id).disabled=pb.disabled; document.getElementById('btnReset').disabled=(!W.Game.state.setupSnapshot&&!battle); }
 
   function wire(){
     tip = document.getElementById('tooltip');
@@ -106,8 +110,8 @@
     const budget = Math.min(10000,parseInt(document.getElementById('budgetInput').value, 10) || 0);
     if (budget < 10){ flash('金额太少'); return; }
     W.Lab.remember(); W.Game.clearAll(); W.Game.randomArmy('red', budget); W.Game.randomArmy('blue', budget);   // 每边各按此预算
-    W.Game.recomputeCosts(); flash('已按每边 ¥'+budget+' 随机配兵');
+    W.Game.recomputeCosts(); flash('随机配兵完成 · 每边预算 '+budget+' 金');
   }
 
-  W.UI = { togglePause, buildSidebar, selectUnit, setTeam, showTooltip, hideTooltip, moveTooltip, pickUnitAt, updatePhaseUI, showBanner, hideBanner, flash, wire };
+  W.UI = { togglePause, buildSidebar, selectUnit, setTeam, showTooltip, hideTooltip, moveTooltip, pickUnitAt, updatePhaseUI, showBanner, hideBanner, clearFlash, flash, wire };
 })();

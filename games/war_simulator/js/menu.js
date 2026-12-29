@@ -15,8 +15,18 @@
     $('homeCampaign').hidden=mode!=='campaign';
     $('homeScenario').hidden=mode!=='experiment';
     $('homeRules').hidden=$('homeMap').hidden=mode==='campaign'||mode==='siege';
-    const setup=mode==='siege'&&$('siegeRole').value==='setup';
-    $('btnEnter').textContent=(setup?'进入布阵':modes[mode][2])+' →';
+    $('btnEnter').textContent=modes[mode][2]+' →';
+    if(mode==='siege'){
+      const touch=window.matchMedia?.('(pointer: coarse)').matches;
+      const roles={
+        dawn:['120 秒内攻破右侧主堡',touch?'左侧向右拖动过桥，按住「普攻」自动迎敌。':'按 D 过桥，按住 J 攻击，靠近敌人按 E 震退。','附身攻城'],
+        ember:['守住主堡 120 秒，或歼灭红军',touch?'在右侧按住瞄准桥头，点技能召唤陨星。':'瞄准桥头，按住左键攻击，按 E 召唤陨星。','附身守城'],
+        setup:['红军攻城，蓝军坚守 120 秒','双方已布阵。可调整兵力，开战后点「附身」亲自上阵。','进入布阵']
+      };
+      const [goal,tip,action]=roles[$('siegeRole').value]||roles.dawn;
+      $('siegeGoal').textContent=goal;$('siegeTip').textContent=tip;
+      $('btnEnter').textContent=action+' →';
+    }
     $('launchHint').hidden=!hasSession;
     $('launchHint').textContent=hasSession?'新战场将替换当前布阵。':'';
   }
@@ -36,9 +46,10 @@
     if(newSession)W.Presentation?.reset();
     home=false;hasSession=true;$('homeScreen').hidden=true;$('app').hidden=false;
     W.Renderer.resize();W.UI.updatePhaseUI();sync();$('btnHome').focus?.();
+    if(!newSession)W.Lab.hud(true);
   }
   function open(){
-    W.Pilot.reset();
+    W.Pilot.reset();W.UI.clearFlash();
     if(hasSession&&!home)savedSettings={battleMode:$('battleMode').value,scenario:$('scenario').value,levelSelect:$('levelSelect').value,mapSelect:W.Terrain.current};
     home=true;W.UI.hideTooltip();
     $('app').hidden=true;$('homeScreen').hidden=false;$('btnResume').hidden=!hasSession;
@@ -60,6 +71,7 @@
     }
     sessionMode=choice;resume(true);
     if(choice==='siege')W.Siege.lead();
+    W.Lab.hud(true);
   }
   function init(){
     for(const [mode,[id]]of Object.entries(modes))$(id).onclick=()=>select(mode);

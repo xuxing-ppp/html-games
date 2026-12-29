@@ -117,15 +117,23 @@
         box.querySelector('input').value=g.handles[i];
         box.querySelector('output').value=g.handles[i].toFixed(1);
       });
+      const clear=plan.targets===targets;
+      $('blast').classList.toggle('on-target',canAct&&clear);
       let note;
       if(shot) note=Rift.ammo[g.ammo][1]+'已发射';
       else if(result==='win') note=m.boss?'吞星机神已瓦解！':'全部靶机命中！';
       else if(result==='phase') note=Rift.phases[phase].tip;
+      else if(clear) note='预计命中全部 '+targets+' 个目标，可以发射';
+      else if(g.index===0) {
+        const next=g.ammo!==0?'切回分裂弹':g.forms.some(Boolean)?'点下方按钮切回直线':'拖青点对准虚圈，三路同时瞄准';
+        note=(result==='miss'?'未命中':result==='hit'?'命中部分靶机':'预计命中 '+plan.targets+' / '+targets)+' · '+next;
+      }
       else if(result==='shield') note='护盾拦截！拖动时相，让蓝圈在命中时消失。';
       else if(result==='clear') note='障碍已清除，下一发沿新路线飞行。';
       else if(result==='miss') note='偏离目标。试试换弧线，或打开战术提示。';
-      else if(plan.targets) note='预计击中 '+plan.targets+' / '+targets+
-        (plan.targets===targets?'　就绪！':m.boss?'　调整时相可错开护盾':'　伤害会保留');
+      else if(result==='hit') note='已击毁部分目标，还剩 '+targets+' 个。调整弹道再发射。';
+      else if(plan.targets) note='预计命中 '+plan.targets+' / '+targets+
+        (m.boss?'　调整时相可错开护盾':'　伤害会保留');
       else if(!g.changed) note=m.boss?Rift.phases[phase].tip:m.tip;
       else if(plan.events.some(e=>e.type==='shield')) note='蓝色护盾将拦截导弹，拖动时相调整。';
       else note=Rift.ammo[g.ammo][2];

@@ -79,7 +79,7 @@
     <div id="homeSiege"><label>选择身份<select id="siegeRole">
       <option value="dawn">红军攻城 · 曙光领主</option><option value="ember">蓝军守城 · 星火女巫</option><option value="setup">全局指挥 · 先布阵</option>
     </select></label></div>
-    <div id="siegeBrief"><b>攻下王城，或守住 120 秒</b><p>击破城防，摧毁蓝军主堡。可在战斗中随时附身，亲自操控任一士兵。</p></div>
+    <div id="siegeBrief" aria-live="polite"><b id="siegeGoal"></b><p id="siegeTip"></p></div>
     <div id="homeCampaign" hidden><section id="campaignPanel"><div class="campaign-heading">选择关卡</div><select id="levelSelect" aria-label="选择关卡"></select><div class="tool-row"><button id="btnCampaign">进入关卡</button><button id="btnLeaveCampaign" hidden>自由沙盘</button></div></section></div>
     <div id="homeScenario" hidden><label>战役实验<select id="scenario"><option value="legion">军团会战</option><option value="balanced">均衡交锋</option><option value="swarm">巨人与蜂群</option><option value="arrows">盾墙与箭雨</option><option value="arcane">奥术混战</option></select></label><button id="btnScenario" class="wide">载入战役 ↗</button><p id="scenarioDesc">双方各二十人。红军突骑绕阵，蓝军长戟护住弩炮。</p></div>
     <div id="homeRules" hidden><label>胜利规则<select id="battleMode"><option value="classic">歼灭战</option><option value="control">据点争夺</option><option value="storm">风暴决战</option></select></label><p id="modeDesc">击败全部敌军；180 秒后按剩余生命比例结算。</p></div>
@@ -89,7 +89,7 @@
   
 </main>
 <div id="app" hidden>
-  <header id="masthead"><div class="brand">战争沙盘</div><span class="edition" id="sessionTitle">自由沙盘</span><button id="btnHome" class="quiet">← 返回</button><button id="btnSound" class="quiet" aria-pressed="true">音效 开</button><button id="btnHelp" class="quiet">?</button></header>
+  <header id="masthead"><div class="brand">战争沙盘</div><span class="edition" id="sessionTitle">自由沙盘</span><button id="btnHome" class="quiet">← 返回</button><button id="btnSound" class="quiet" aria-pressed="true">音效 开</button><button id="btnHelp" class="quiet" aria-label="战场指南">?</button></header>
   <section id="deployment" aria-label="兵种与部署"><nav id="deploymentTabs" aria-label="部署分类"><button data-side-tab="roster" aria-pressed="true">兵种</button><button data-side-tab="deploy" aria-pressed="false">布阵</button><button data-side-tab="storage" aria-pressed="false">存档</button></nav>
   <aside id="sidebar">
     <div class="sb-title"><strong id="selectedUnitName">部落勇士</strong><button id="btnUnitDetails" aria-expanded="false">兵种详情 ↗</button></div><div id="filters"><button data-filter="all" class="active">全部</button><button data-filter="melee">近战</button><button data-filter="ranged">远程</button></div>
@@ -104,7 +104,7 @@
   <main id="stage">
     <div id="battleHud"><div class="army red"><small>红方</small><em id="redPlan"></em><b id="redCount">0</b><span id="redBudget"></span><div class="strength"><i id="redStrength"></i></div></div><div class="battle-clock"><small id="phaseLabel">准备部署</small><b id="battleTime">00:00</b><span id="objectiveLabel">歼灭全部敌军</span></div><div class="army blue"><small>蓝方</small><em id="bluePlan"></em><b id="blueCount">0</b><span id="blueBudget"></span><div class="strength"><i id="blueStrength"></i></div></div></div>
     <canvas id="canvas" tabindex="-1" aria-label="战术沙盘：左侧部署红军，右侧部署蓝军"></canvas>
-    <div id="fieldTools"><button id="btnTrack" aria-pressed="false">追镜</button><button id="btnFit" title="全景">⊡ 全景</button><button id="btnZoomIn" aria-label="放大">＋</button><button id="btnZoomOut" aria-label="缩小">−</button><button id="btnGrid">网格</button><button id="btnPan">移动镜头</button></div>
+    <div id="fieldTools"><span id="fieldCaption"></span><button id="btnTrack" aria-pressed="false">追镜</button><button id="btnFit" title="全景">⊡ 全景</button><button id="btnZoomIn" aria-label="放大">＋</button><button id="btnZoomOut" aria-label="缩小">−</button><button id="btnGrid">网格</button><button id="btnPan">移动镜头</button></div>
     <div id="pilotHud" hidden>
       <img id="pilotPortrait" alt="">
       <div class="pilot-vitals"><b id="pilotName"></b><span id="pilotHp"></span><div><i id="pilotLife"></i></div></div>
@@ -113,8 +113,8 @@
     </div>
     <div id="touchHint" hidden><span>拖动走位</span><span>按住瞄准攻击</span></div>
     <div id="pickBar" hidden><strong id="pickText"></strong></div>
-    <div id="inspectPanel" hidden><div id="inspectInfo"></div><button id="btnInspectPossess" hidden>附身操作</button></div><div id="fieldCaption"><span>红方部署</span><span>蓝方部署</span></div>
-    <div id="toast"></div>
+    <div id="inspectPanel" hidden><div id="inspectInfo"></div><button id="btnInspectPossess" hidden>附身操作</button></div>
+    <div id="toast" role="status"></div>
     <div id="banner"><div class="banner-box"><h2 id="bannerTitle">胜利</h2><p id="bannerSub">点击下方按钮再战或重置</p><div class="balance-key" id="balanceText"></div>
       <canvas id="balanceChart" width="800" height="100" aria-label="红蓝双方剩余生命占比随时间变化，浅黄色表示损失最重的时段"></canvas>
       <button class="tb-btn" id="btnReview">回看激战</button>
@@ -152,10 +152,39 @@
   <p><strong>两翼包抄</strong>　移速至少 45 的近战兵先向两翼散开，前八秒优先追击远程。其他部队从正面推进。</p>
   <button id="btnAcceptOrders" class="wide">下达军令</button>
 </dialog>
-<div id="tooltip"></div><dialog id="helpDialog"><h2>战场指南</h2>
-  <p><strong>王城攻防</strong>　红军从左向右渡河，击穿城墙或箭塔，再摧毁最右方的主堡。蓝军守住 120 秒或消灭全部红军即获胜。城门会放出滚石，爆弹与火球可以烧毁木桥、点燃树林，火焰会伤及友军。</p>
-  <p><strong>亲自上阵</strong>　交战中按 F 或点「附身」，画面定格后点选任一存活单位。也可以在查看单位时直接附身。按 Q 换人，触屏选人时可按住放大。Esc 脱离，交回自动指挥。阵亡后可以重新选人。</p>
-  <p>WASD 或方向键移动，鼠标瞄准，按住左键连击，右键或 E 放技能。按住 J 自动瞄准近敌并普攻，K 释放技能。触屏左侧拖动移动，右侧按住瞄准攻击。点「普攻」可自动瞄准。技能名称旁的数字为冷却秒数。滚轮调整远近，空格暂停或继续。</p><p>选择兵种 → 点按沙盘布阵 → 开始战斗。左红右蓝，拖动可以连续部署。阵型一次放置多名士兵；橡皮擦用于触屏删除。</p><p>据点争夺：中心圈内只有一方时积累分数，先到 30 分获胜。风暴决战：10 秒后安全圈收缩，圈外持续受伤。</p><p>鼠标滚轮缩放，WASD / 方向键平移。触屏可用全景、缩放与移动镜头按钮。选择 / 移动工具可以查看单位并拖动调整站位，战斗中点击单位查看状态。闯关模式只能调整红军，删除士兵返还预算。空格暂停，M 慢动作，R 回到布阵，G 网格。</p><p>树林内移速 80%，浅水内移速 60%。岩石阻挡士兵、近战与弹道；爆炸仍有范围伤害。地图在创建沙盘或实验前选择，现有闯关使用开阔草原。</p><p>开战后镜头会自动跟随双方。手动缩放、移动或全景会关闭跟随，点击追镜即可恢复。减少动态效果时，追镜默认关闭。战报中的黄底标记双方合计净损失生命最多的三秒。回放支持变速和拖动进度，不会改变战果。</p><p>闯关星级：获胜一星，半数存活一星，花费不超过预算的 85% 再得一星。胜利解锁下一关，最佳星级自动保存。</p><button id="btnCloseHelp" class="wide">返回战场</button></dialog>
+<div id="tooltip"></div><dialog id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">战场指南</h2>
+  <div id="helpBody">
+    <details data-topic="deploy">
+      <summary>布阵与开战</summary>
+      <p>点兵种，再点沙盘空地，左边放红军，右边放蓝军。拖动可连续放兵，右键或橡皮擦可删除。双方都有兵就能开战。</p>
+      <p>「布阵」里可选阵型、拖动士兵或撤销。闯关时只能调整红军，删除士兵返还预算。</p>
+    </details>
+    <details data-topic="pilot">
+      <summary>附身与换人</summary>
+      <p>开战后点「附身」或按 F，选任一存活士兵。按 Q 换人，按 Esc 脱离。阵亡后可再次附身。</p>
+      <p>WASD 或方向键移动，鼠标瞄准，按住左键连击，右键、E 或 K 放技能。按住 J 自动瞄准并攻击，滚轮调节远近。</p>
+      <p>触屏在左侧拖动移动，右侧按住瞄准攻击。按住普攻可自动瞄准。点技能释放，数字表示冷却秒数。选人时按住放大，滑到目标后松手。</p>
+    </details>
+    <details data-topic="siege">
+      <summary>王城攻防</summary>
+      <p>红军从左过桥，击穿城防，再摧毁最右侧的主堡。蓝军守住 120 秒或歼灭红军就能获胜。</p>
+      <p>注意城门滚石的预警。火球与爆炸能烧毁木桥、点燃树林，火焰会伤及友军。</p>
+    </details>
+    <details data-topic="battle">
+      <summary>观战、胜负与回看</summary>
+      <p>观战时 WASD 或方向键平移，滚轮缩放。手动调整会关闭追镜。空格暂停，M 慢动作，R 重新布阵，G 切换网格。</p>
+      <p>歼灭敌军即可获胜。据点争夺还可以累计独占中央据点 30 秒获胜。风暴决战在第 10 秒开始缩圈，圈外持续受伤。180 秒后据点战比较积分，其他常规战比较剩余生命比例。</p>
+      <p>战报用黄色标出双方合计损失生命最多的三秒。回看可以变速、拖动进度和缩放，不改变战果。</p>
+    </details>
+    <details>
+      <summary>地形与闯关星级</summary>
+      <p>树林内移速为 80%，浅水内为 60%。岩石阻挡士兵、近战和弹道。</p>
+      <p>闯关获胜得一星并解锁下一关，半数士兵存活、花费不超过预算的 85% 各再得一星。最佳星级自动保存。</p>
+    </details>
+  </div>
+  <button id="btnCloseHelp" class="wide">返回战场</button>
+</dialog>
 
 <script src="js/namespace.js"></script>
 <script src="js/util.js"></script>
