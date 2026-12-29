@@ -6,10 +6,10 @@ const fullScore=[
   [[1,[0,4,4]]],
   [[2,[7,10,10]]],
   [[3,[0,0,0],0,[0,1,0]]],
-  [[4,[-5,-5,-5]]],
-  [[1,[5,5,5]]],
+  [[4,[9,-4,10]]],
+  [[1,[-5,0,10]]],
   [[1,[-2,0,0],0,[0,2,0]]],
-  [[0,[0,0,0],25]],
+  [[0,[0,0,9],25]],
   [[0,[0,0,0],25],[3,[-8,-4,2]],[0,[-8,-4,6],20],[0,[-8,-4,-8]]]
 ];
 
@@ -57,7 +57,8 @@ test('piecewise functions stay connected, reflection, gravity, split, warp, chai
   assert.equal(plans[1].events.filter(e=>e.type==='rock').length,3);
   assert.equal(plans[2].events.filter(e=>e.type==='bounce').length,2);
   assert.ok(plans[3].events.some(e=>e.type==='target'&&e.from));
-  assert.ok(plans[4].events.filter(e=>e.from).length>5);
+  assert.equal(plans[4].events.filter(e=>e.from).length,5);
+  assert.ok(!plans[4].hits.has(0)&&!plans[4].hits.has(1));
   assert.ok(plans[5].paths[0].points.some(p=>p.jump));
   const gravity=R.create(6);
   prepare(gravity,fullScore[6][0]);
@@ -67,6 +68,26 @@ test('piecewise functions stay connected, reflection, gravity, split, warp, chai
   assert.equal(plans[7].targets,3);
   assert.ok(R.create(8).plan.events.some(e=>e.type==='shield'));
   assert.equal(plans[8].targets,2);
+});
+test('late missions reward different routes and still permit a bank shot around the portal',()=>{
+  for(const i of [4,5,6,7]) {
+    const g=R.create(i);
+    const count=g.items.filter(o=>o.kind===0).length;
+    for(const ammo of g.mission.kit)for(let y=-100;y<=100;y++) {
+      prepare(g,[ammo,Array(3).fill(y/10)]);
+      assert.ok(g.plan.targets<count,g.mission.name);
+    }
+  }
+  const portal=R.create(5);
+  prepare(portal,[2,[8,-6,-4]]);
+  assert.equal(portal.plan.targets,2);
+  assert.ok(portal.plan.events.some(e=>e.type==='bounce'));
+  assert.ok(!portal.plan.events.some(e=>e.type==='warp'));
+  const quarry=R.create(7);
+  prepare(quarry,[0,[0,0,9]]);
+  assert.ok(quarry.plan.targets<3);
+  quarry.timing=25;
+  assert.equal(R.plan(quarry).targets,3);
 });
 test('workshop codes round-trip numeric layouts and reject invalid input before use',()=>{
   for(const m of R.missions.filter(m=>m.map)) {

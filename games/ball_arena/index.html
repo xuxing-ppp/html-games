@@ -85,7 +85,7 @@
  <div class="tournament-heading"><div><h2>锦标赛</h2><p id="tournament-status" role="status">选择队伍规格与比赛规模</p></div><div class="tournament-heading-actions"><button id="tournament-reset" hidden>重新抽签</button></div></div>
  <div id="tournament-settings-slot"></div>
  <div id="tournament-setup" class="tournament-setup">
-  <div class="tournament-options"><fieldset><legend>上场方式</legend><div id="tournament-modes" class="tournament-mode-options"><button data-battle-mode="standard">同时上场</button><button data-battle-mode="wheel">车轮战</button></div></fieldset><fieldset><legend>队伍规格</legend><div id="tournament-teams" class="tournament-team-options" role="group" aria-label="队伍规格"><button data-team-size="1" aria-pressed="true">1V1</button><button data-team-size="2" aria-pressed="false">2V2</button><button data-team-size="3" aria-pressed="false">3V3</button></div><p id="tournament-rule" class="tournament-rule">精英占 2 人名额，普通球占 1 人；组队成员同时出战。</p></fieldset><label class="check-row"><input id="tournament-filter-elite" type="checkbox"><span><strong>过滤精英球</strong><small>开启后只从普通球抽签</small></span></label><p id="tournament-capacity"></p></div>
+  <div class="tournament-options"><fieldset><legend>上场方式</legend><div id="tournament-modes" class="tournament-mode-options"><button data-battle-mode="standard">同时上场</button><button data-battle-mode="wheel">车轮战</button></div></fieldset><fieldset><legend>队伍规格</legend><div id="tournament-teams" class="tournament-team-options" role="group" aria-label="队伍规格"><button data-team-size="1" aria-pressed="true">1V1</button><button data-team-size="2" aria-pressed="false">2V2</button><button data-team-size="3" aria-pressed="false">3V3</button></div><p id="tournament-rule" class="tournament-rule">每球单独参赛，精英也只占 1 个名额。</p></fieldset><label class="check-row"><input id="tournament-filter-elite" type="checkbox"><span><strong>过滤精英球</strong><small>开启后只从普通球抽签</small></span></label><p id="tournament-capacity"></p></div>
   <fieldset class="tournament-size-picker"><legend>锦标赛规模</legend><div id="tournament-sizes" role="group" aria-label="锦标赛规模"></div></fieldset>
  </div>
  <div id="tournament-bracket" class="tournament-bracket" hidden><div id="tournament-champion" class="tournament-champion" hidden></div><nav id="tournament-rounds" aria-label="查看轮次"></nav><div id="tournament-matches" class="tournament-matches"></div></div>
@@ -162,7 +162,7 @@
  </details>
  <details data-screen="tournament">
   <summary>锦标赛 · 抽签和晋级</summary>
-  <p>4 至 128 强单败淘汰，抽签种子决定名单和每场比赛种子。精英占两个名额，角色不重复。人数不足时请缩小规模。</p>
+  <p>4 至 128 强单败淘汰，抽签种子决定名单和每场比赛种子。单挑每球占一个名额，组队时精英占两个名额。角色不重复。人数不足时请缩小规模。</p>
   <p>同队可同时出战或按车轮战顺序登场。限时结束比较剩余总生命，平局换种子重赛。赛程自动保存，重放不会占用正式比赛。</p>
  </details>
  <details>

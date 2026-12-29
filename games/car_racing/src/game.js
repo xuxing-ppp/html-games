@@ -247,12 +247,12 @@ function updateAI(k,dt) {
   let target=startLane*(1-blend)+(k.aiOffset+turn*style.line)*blend;
   const branch=world.course.routes.shortcut;
   if(branch && k.routeId==='main' && branch.entry-k.roadS>0 && branch.entry-k.roadS<95 &&
-     D.maxMul>=.98 && style.shortcut) target=branch.side*4.6;
+     D.shortcut && style.shortcut) target=branch.side*4.6;
   const obstacle=traffic.ahead(k,world.course,66);
   if(obstacle&&Math.abs(target-obstacle.lane)<4)target=obstacle.lane>0?-4.65:4.65;
   k.steerTarget=THREE.MathUtils.clamp((k.lateral-target)*.35 - k.yaw - turn*.57,-1,1);
   k.throttle=1;k.brakeI=0;
-  k.driftKey=D.maxMul>.9 && Math.abs(turn)>style.drift && k.motion==='grounded';
+  k.driftKey=Math.abs(turn)>Math.max(D.driftMin,style.drift) && k.motion==='grounded';
   if(k.motion==='airborne')k.driftKey=k.airTime>.1&&k.airTime<.2&&style.trick;
   k._maxMul=D.maxMul*k.bravery*(1-Math.abs(turn)*.14);k._accelMul=D.accelMul;
   k.useItemCooldown-=dt;
@@ -466,6 +466,7 @@ function driverHint(k,idx,turn,tier,draft){
   if(k.bump>0)return k.feedbackTimer>0&&k.feedback.startsWith('碰到')?k.feedback:'碰撞 · 稳住方向';
   if(k.drifting){
     const combo=GAME.event==='drift'?' ×'+k.combo:'';
+    if(tier&&GAME.event==='drift'&&k.driftDistance>1)return '回正松 Shift'+combo;
     if(tier)return '松 Shift 喷射 · '+tier+' 档'+combo;
     return (k.steerTarget||k.driftCharge?'漂移蓄力':'转向蓄力')+combo;
   }
@@ -474,14 +475,15 @@ function driverHint(k,idx,turn,tier,draft){
     return '同时按 '+(direction==='转向'?(letters?'A 或 D':'← 或 →'):direction);
   }
   if(k.feedbackTimer>0){
-    if(GAME.event==='drift'&&k.landingPoints)
-      return k.feedback.split(' · ')[0]+' +'+k.landingPoints+' 分';
+    if(GAME.event==='drift'&&k.skillPoints)
+      return k.feedback.split(' · ')[0]+' +'+k.skillPoints+' 分';
     return k.feedback;
   }
   if(draft)return '尾流蓄力';
   if(k.boostTimer>0)return '喷射加速';
   if(k.speed<=CFG.driftMinSpeed)return (letters?'W':'↑')+' 加速';
-  if(turn?.near||GAME.event==='drift')return direction+' + '+shift+' 漂移';
+  if(turn?.near)return direction+' + '+shift+' 漂移';
+  if(GAME.event==='drift')return '弯中转向 + '+shift;
   return letters?'A / D 转向':'← → 转向';
 }
 for(const gauge of document.querySelectorAll('.gauge')){

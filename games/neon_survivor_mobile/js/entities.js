@@ -320,7 +320,6 @@
         if (state.collectorCrystals >= max) fireCollector(state);
       }
     }
-    SV.Game.onXP();
   }
 
   // 角色状态在武器更新前统一推进，使过载窗口对所有攻击时间源一致。
@@ -784,6 +783,15 @@
         picks.splice(i, 1);
         SV.Audio.pickup();
       }
+    }
+    // Check after all pickups, including ticks with no new gems. Deferred XP
+    // stays in the save and a single windfall can still be spent in one pause.
+    if (state.xp >= state.xpNext && state.time >= (state.upgradeResumeAt || 0)) {
+      if (state.time >= C.LATE_BALANCE_END * 60) {
+        const next = state.time + C.LATE_UPGRADE_GAP;
+        if (state.endless || next < state.stage.goalMin) state.upgradeResumeAt = next;
+      }
+      SV.Game.onXP();
     }
   }
 

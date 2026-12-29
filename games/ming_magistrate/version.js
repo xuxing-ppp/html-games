@@ -1,1 +1,1 @@
-var GAME_VERSION = "1.4.1";
+var GAME_VERSION = "1.4.2";

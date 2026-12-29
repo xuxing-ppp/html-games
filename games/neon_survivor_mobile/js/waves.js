@@ -82,6 +82,7 @@
       state.endlessBossNext = C.ENDLESS_BOSS_FIRST;
       state.pendingBosses = [];
       state.lateReliefUntil = 0;
+      state.upgradeResumeAt = 0;
     },
 
     update: function (state, dt) {
@@ -167,6 +168,11 @@
         }
       }
       if (!spawned) return;
+      // Protect the opening of group waves. Early single bosses leave the
+      // first build's XP timing alone.
+      if (state.endless || state.time >= C.LATE_BOSS_TIMES[0]) {
+        state.upgradeResumeAt = state.time + C.BOSS_UPGRADE_DELAY;
+      }
       // Late waves use a continuous relief window, not a new three-second pause per member.
       if (bossTypes.some(function (b) { return typeof b === 'string' || b.source !== 'late'; })) state.spawnPause = 3;
       SV.Audio.bossWarn();

@@ -38,7 +38,7 @@ add('ferry','渡厄',1,'neutral','self','ferry',{shield:5,draw:1,icon:'shield',t
 const enemies={pawn:{name:'卒',hp:11,damage:4,glyph:'pawn'},rook:{name:'車',hp:16,damage:5,glyph:'rook'},knight:{name:'馬',hp:14,damage:5,glyph:'knight'},cannon:{name:'砲',hp:13,damage:6,glyph:'cannon'},advisor:{name:'士',hp:14,damage:4,glyph:'shield'},elephant:{name:'象',hp:18,damage:5,glyph:'mountain'},king:{name:'將',hp:46,damage:6,glyph:'king'}};
 const fusions={rook_knight:{name:'車馬',parts:['rook','knight']},cannon_elephant:{name:'砲象',parts:['elephant','cannon']},rook_cannon:{name:'車砲',parts:['rook','cannon']},knight_cannon:{name:'馬砲',parts:['knight','cannon']},advisor_rook:{name:'士車',parts:['advisor','rook']},advisor_knight:{name:'士馬',parts:['advisor','knight']},knight_elephant:{name:'馬象',parts:['knight','elephant']},pawn_advisor:{name:'卒士',parts:['pawn','advisor']}};
 const formations=[{key:'guard_gun',name:'士护炮',kinds:['advisor','cannon','pawn'],eye:'cannon',partners:['advisor','cannon']},{key:'pincer',name:'双卒夹锋',kinds:['pawn','pawn','knight'],eye:'pawn',partners:['pawn','pawn']},{key:'chase',name:'车马追杀',kinds:['rook','knight','pawn'],eye:'rook',partners:['rook','knight']},{key:'quell',name:'象炮镇地',kinds:['elephant','cannon','pawn'],eye:'cannon',partners:['elephant','cannon']},{key:'wall',name:'士象铁壁',kinds:['advisor','elephant','rook'],eye:'elephant',partners:['advisor','elephant']},{key:'command',name:'将卒号令',kinds:['king','pawn','advisor'],eye:'king',partners:['king','pawn']}];
-const relics={heart:{name:'赤玉',icon:'heart',text:'生命上限 +8，恢复 8。'},shield:{name:'玄武印',icon:'shield',text:'护体、金钟额外护盾 3。'},impact:{name:'惊堂木',icon:'burst',text:'敌人碰撞伤害 +2。'},step:{name:'流云履',icon:'step',text:'每场首次身法牌返一气。'},sword:{name:'松纹剑',icon:'sword',text:'破绽伤害 +2。'},dart:{name:'燕尾镖',icon:'swallow',text:'首次移动，对相邻最低血敌人伤害 1。每回合一次。'},chime:{name:'断线铃',icon:'star',text:'每回合首次拆阵抽一张。'},book:{name:'残谱',icon:'stack',text:'每回合首次得势护盾 +2。'},river:{name:'河图',icon:'wave',text:'每回合首次渡河额外得一势。'},stone:{name:'山骨印',icon:'mountain',text:'每回合首次破石障返一气。'},mist:{name:'流霞佩',icon:'step',text:'每场首次凌波不耗势。'},sheath:{name:'无锋鞘',icon:'sword',text:'每场首次绝技只需二势。'}};
+const relics={heart:{name:'赤玉',icon:'heart',text:'生命上限 +8，恢复 8。'},shield:{name:'玄武印',icon:'shield',text:'护体、金钟额外护盾 3。'},impact:{name:'惊堂木',icon:'burst',text:'每回合首次敌人碰撞，伤害 +2。'},step:{name:'流云履',icon:'step',text:'每场首次身法牌返一气。'},sword:{name:'松纹剑',icon:'sword',text:'每回合首次命中破绽，伤害 +2。'},dart:{name:'燕尾镖',icon:'swallow',text:'首次移动，对相邻最低血敌人伤害 1。每回合一次。'},chime:{name:'断线铃',icon:'star',text:'每回合首次拆阵抽一张。'},book:{name:'残谱',icon:'stack',text:'每回合首次得势护盾 +2。'},river:{name:'河图',icon:'wave',text:'每回合首次渡河额外得一势。'},stone:{name:'山骨印',icon:'mountain',text:'每回合首次破石障返一气。'},mist:{name:'流霞佩',icon:'step',text:'每场首次凌波不耗势。'},sheath:{name:'无锋鞘',icon:'sword',text:'每场首次绝技只需二势。'}};
 const mutations={armor:{name:'重甲',icon:'shield',text:'正面伤害 -2，破绽忽略。'},swift:{name:'疾行',icon:'step',text:'步行 +1，额外暴露破绽。'},watch:{name:'戒备',icon:'eye',text:'离开邻位受伤 2，每回合一次。'},reverb:{name:'回响',icon:'undo',text:'强招原区域下回合半伤余波。'}};
 const schools={sword:{name:'游身剑',char:'剑',icon:'sword',text:'轻功近身，用剑连斩。',ultimate:'掠影'},palm:{name:'卸力掌',char:'掌',icon:'push',text:'推敌撞墙，或打落悬崖。',ultimate:'回澜'},finger:{name:'点穴指',char:'指',icon:'star',text:'隔空点穴，打断敌招。',ultimate:'截脉'}};
 const layouts=['渡口','桥阵','山道','庭院','断岸','旷野'],events=['访剑','赌棋','破庙','残谱','渡口','镖局','旧棋摊','断桥'];
@@ -78,6 +78,13 @@ const chapters=[
 ];
 layouts.push('城关','镜河','浮台');events.push('船翁','机关匠','照影','问心');
 const bossCycles={1:['点将','蓄力','渡口强攻','收式'],2:['布枢','机关冲击','换位刺击','散热'],3:['車压阵','馬占势','蓄无界','断河','收势']};
+const secondCycle=[bossCycles[3][1],bossCycles[3][0],...bossCycles[3].slice(2)];
+const bossCycle=e=>e.boss===3&&e.phase2?secondCycle:bossCycles[e.boss];
+const bossHelp={
+ 1:'蓄力时盯住命灯，下一回合强攻。及时拆掉阵旗可破招。',
+ 2:'机关冲击呈十字，向四面各伸两格。打碎发招的枢可解围。换位刺击还会扫到目标的相邻格。',
+ 3:'半血后車、馬换序，馬落地时会扫到两格内。断河沿侠和命灯蓄力时的位置各劈一线，提前分头避开。'
+};
 const enemyHelp={pawn:'追击后刺击固定交点；夹锋推进后封住两侧。',rook:'直冲三格，攻击首个棋子；折冲有第二段。',knight:'走日字，蓝圈是马腿；占住马腿可堵住。',cannon:'沿固定方向隔一个炮架射击，炮架后的第一个棋子是命中目标；没炮架时会主动布架。蓄砲命中后才产生以目标为中心的十字溅射，炮架后无目标则不溅射；旁边离开炮线的侠或命灯仍可能受伤。',advisor:'同岸护阵，推拉过河使其失阵、关闭保护。',elephant:'斜跃两格，中点是象眼；镇地伤害在回合末。',king:'普通将号令与短线出招；首领按公开招式循环。'};
 const lessons=[
  {title:'一 · 落子出招',subtitle:'行步与出牌',steps:['点行步，再选绿色的交点。','试锋攻击相邻的卒。','打出护体，再结束回合。']},
@@ -89,7 +96,7 @@ const lessons=[
  {title:'七 · 借势连招',subtitle:'运转自己的武学',steps:['先运心法，再移动、碰撞或封招。','用一势凌波；每回合仅一次。','凑足三势，施展绝技。']},
  {title:'八 · 携灯入阵',subtitle:'自由破局',steps:['看敌人锁定的是侠，还是灯。','行步与迁灯共用一次，先救险处。','击破阵眼返气，借势清除余敌。']}
 ];
-const api={cards,enemies,fusions,formations,relics,mutations,schools,layouts,events,chapters,bossCycles,enemyHelp,lessons};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.XQData=api;
+const api={cards,enemies,fusions,formations,relics,mutations,schools,layouts,events,chapters,bossCycles,bossCycle,bossHelp,enemyHelp,lessons};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.XQData=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 /* Run growth and illustrated battlefields. */

@@ -232,19 +232,23 @@
     return p.join(" · ") || def.desc;
   }
 
+  // Small late-game improvements should not read as a zero-effect card.
+  function percentGain(d) {
+    return d < 0.0001 ? "<0.01%" : Math.round(d * 10000) / 100 + "%";
+  }
   // 各被动在 Entities.mods() 中的曲线参数(与 entities.js 保持一致),用于计算"下一级真实增量"。
   // 收益递减(rootDim/capDim)后,实际增量小于首级——升级卡需展示真实增量而非首级文案。
   const PASSIVE_CURVE = {
     maxhp:     { kind: "root", per: 28,    mul: "hp", fmt: function (d) { return L("Max HP +", "最大生命 +") + Math.round(d); } },
     speed:     { kind: "root", per: 0.09,  fmt: function (d) { return L("Speed +", "移速 +") + Math.round(d * 100) + "%"; } },
     damage:    { kind: "root", per: 0.11,  fmt: function (d) { return L("Damage +", "伤害 +") + Math.round(d * 100) + "%"; } },
-    cooldown:  { kind: "cap", cap: 0.70, v1: 0.075, fmt: function (d) { return L("Cooldown -", "冷却 -") + Math.round(d * 100) + "%"; } },
+    cooldown:  { kind: "cap", cap: 0.70, v1: 0.075, fmt: function (d) { return L("Cooldown -", "冷却 -") + percentGain(d); } },
     area:      { kind: "root", per: 0.11,  fmt: function (d) { return L("Area +", "范围 +") + Math.round(d * 100) + "%"; } },
-    armor:     { kind: "cap", cap: 0.60, v1: 0.095, fmt: function (d) { return L("Damage taken -", "减伤 -") + Math.round(d * 100) + "%"; } },
+    armor:     { kind: "cap", cap: 0.60, v1: 0.095, fmt: function (d) { return L("Damage taken -", "受到伤害 -") + percentGain(d); } },
     regen:     { kind: "root", per: 2,     fmt: function (d) { return L("Regen +", "再生 +") + (Math.round(d * 10) / 10) + "/s"; } },
     luck:      { kind: "root", per: 0.17,  fmt: function (d) { return L("Luck +", "幸运 +") + Math.round(d * 100) + "%"; } },
-    crit:      { kind: "cap", cap: 1.0, v1: 0.09, fmt: function (d) { return L("Critical +", "暴击 +") + Math.round(d * 100) + "%"; } },
-    lifesteal: { kind: "cap", cap: C.LIFESTEAL_ATTR_CAP, v1: C.LIFESTEAL_FIRST, fmt: function (d) { return L("Life steal +", "吸血 +") + (Math.round(d * 1000) / 10) + "%"; } }
+    crit:      { kind: "cap", cap: 1.0, v1: 0.09, fmt: function (d) { return L("Critical +", "暴击 +") + percentGain(d); } },
+    lifesteal: { kind: "cap", cap: C.LIFESTEAL_ATTR_CAP, v1: C.LIFESTEAL_FIRST, fmt: function (d) { return L("Life steal +", "吸血 +") + percentGain(d); } }
   };
   // 计算某被动「从当前级升到下一级」的真实增量文案(无递减则退回静态文案)
   function passiveLevelText(state, id) {
@@ -406,7 +410,9 @@
         const inc = passiveLevelText(state, id) || magnetLevelText(state, id);
         const match = lvl < C.PASSIVE_MAX && state.weapons.find(w => CFG.EVOLUTIONS[w.id]?.reqPassive === id);
         const synergy = match ? L("Evolution · ", "进化搭配 · ") + CFG.weaponDef(match.id).name : null;
-        pool.push({ c: { kind: "passive", id: id, name: def.name + " Lv" + (lvl + 1), desc: inc ? (L("This level: ", "本次:") + inc + (lvl >= 1 ? L(" (diminishing)", "(递减中)") : "")) : (def.desc + " (" + def.per + ")"), icon: def.icon, color: def.color, rarity: lvl >= 3 ? "rare" : "common", synergy }, weight: Math.max(2, 22 - lvl) });
+        // Fewer late rolls should still let a finished weapon find its missing passive.
+        const boost = match && match.level >= C.WEAPON_MAX && state.time >= C.LATE_BALANCE_END * 60;
+        pool.push({ c: { kind: "passive", id: id, name: def.name + " Lv" + (lvl + 1), desc: inc ? (L("This level: ", "本次:") + inc + (lvl >= 1 ? L(" (diminishing)", "(递减中)") : "")) : (def.desc + " (" + def.per + ")"), icon: def.icon, color: def.color, rarity: lvl >= 3 ? "rare" : "common", synergy }, weight: Math.max(2, 22 - lvl) * (boost ? 2 : 1) });
       }
     }
     return pool;

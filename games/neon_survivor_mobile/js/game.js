@@ -148,6 +148,11 @@
     for (const k in saved) s[k] = saved[k];
     const ch = SV.Config.CHARACTERS[s.charId];
     s.stage = STAGES[s.stageId];
+    // Older endless saves predate the clear checkpoint. Their level at the
+    // finish line is unknown, so preserve any existing regular level record.
+    if (s.endless && s.time >= s.stage.goalMin && !SV.Storage.getBest(s.stageId, s.difficulty, s.charId, false).cleared) {
+      SV.Storage.recordClear(s.stageId, s.difficulty, s.charId, s.stage.goalMin, 0);
+    }
     s.charMul = { hpMul:ch.hpMul, speedMul:ch.speedMul };
     s.charMods = ch.charMods || {};
     s.special = ch.special || null;
@@ -234,7 +239,9 @@
   }
   function enterEndless() {
     if (Game.mode !== "endlessprompt") return;
-    Game.state.endless = true;
+    const s = Game.state;
+    SV.Storage.recordClear(s.stageId, s.difficulty, s.charId, s.stage.goalMin, s.level);
+    s.endless = true;
     Game.mode = "playing";
     SV.Menus.hideAll();
     showHud(true);
@@ -359,7 +366,7 @@
       } else startRun(false);
     }
     else if (act === "endlessYes") enterEndless();
-    else if (act === "endlessNo") endRun(true);
+    else if (act === "endlessNo" && Game.mode === "endlessprompt") endRun(true);
     else if (act === "restart") { if (Game.mode === "paused") openRestartConfirm(); else startRun(true); }
     else if (act === "confirmRestart") { if (Game.mode === "restartconfirm") startRun(true); }
     else if (act === "cancelRestart") cancelRestart();

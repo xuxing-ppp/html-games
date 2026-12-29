@@ -58,7 +58,7 @@ function journey(school,seed,master,use){
       if(s.phase==='battle')s=G.endTurn(s);
     }
     stats.loss+=Math.max(0,before.hero.hp-s.hero.hp);
-    if(s.phase==='reward'){
+    if(s.phase==='reward'||s.phase==='victory'){
       if(s.turn===1)stats.firstTurnWins++;
       if(s.boss)stats.bossTurns.push(s.turn);
     }

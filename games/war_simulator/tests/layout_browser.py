@@ -157,6 +157,26 @@ with tempfile.TemporaryDirectory(prefix='war-layout-') as temporary, sync_playwr
     page.reload(wait_until='networkidle')
     click('modeCampaign')
     assert page.input_value('#levelSelect')=='1' and '第 2 关' in page.inner_text('#btnEnter')
+    # Start on the late campaign with the same saved star format as players.
+    page.evaluate("localStorage.setItem('war-lab-campaign-v1','[1,1,1,1,1,1,1,0]')")
+    page.reload(wait_until='networkidle')
+    click('modeCampaign')
+    for level,goal in [(4,'累计独占据点 7 秒'),(7,'6 秒后缩圈'),(8,'累计独占据点 10 秒')]:
+        page.locator('#levelSelect').select_option(str(level-1))
+        assert goal in page.inner_text('#missionGoal')
+        click('btnEnter')
+        assert goal==page.inner_text('#objectiveLabel')
+        click('btnStart')
+        page.evaluate("W.Game.state.paused=true;for(let i=0;i<960&&!W.Game.state.winner;i++)W.Game.step(1/60);W.Lab.hud(true)")
+        for w,h in [(1280,720),(844,390),(390,844)]:
+            page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(100)
+            fit(page,'#toolbar')
+            page.screenshot(path=out/f'war-level-{level}-{w}.png')
+        page.evaluate("for(let i=0;i<10810&&!W.Game.state.winner;i++)W.Game.step(1/60)")
+        assert page.evaluate('!!W.Game.state.winner')
+        page.evaluate("W.Lab.hud(true)")
+        page.screenshot(path=out/f'war-level-{level}-result.png')
+        click('btnHome')
     assert not errors,errors
     browser.close()
 print('PASS: six viewport sizes, four modes, all 23 units, search, tool pages, accurate deployment after resize, pause/resume, five maps, legacy/new saves, reset continuous resize, orders, double speed and replay.')

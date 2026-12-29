@@ -44,6 +44,25 @@ test('nine levels admit a three-star route, identical at short and long timestep
   }
 });
 
+test('a well-timed shot can clear the corridor and finish the gate after one breach',()=>{
+  for(const i of [7,8]){
+    const g=Orbit.create(i);
+    g.handles=g.level.solution;
+    Orbit.plan(g);
+    if(i===8) {
+      Orbit.launch(g);
+      Orbit.tick(g,5,()=>{});
+      assert.equal(g.rocks.filter(r=>r.broken).length,1);
+      Orbit.plan(g);
+    }
+    assert.equal(g.plan.blocked,null);
+    for(let frame=0;frame<60&&Orbit.intercept(g);frame++)Orbit.advance(g,.1);
+    Orbit.launch(g);
+    Orbit.tick(g,5,()=>{});
+    assert.equal(g.score,3);
+    assert.equal(g.attempts,i===7?1:2);
+  }
+});
 test('Patrol timing changes the result of the same shot, with and without escort power',()=>{
   for(const dt of [1/60,.1,10]) {
     const g=Orbit.create(6);

@@ -34,11 +34,20 @@
         // Cantilevered wing cannons
         path('M-4 -1 L-8 2 -8 5 -4 6 0 2Z','#203456',ink,.24);
         path('M-8 3 L-4.5 1.3 -2.7 2.2 -4.2 3.7 -7 4Z','#8086a8');
-        const live=intact(11,-d*5);
+        const live=g.phase===0&&intact(11,-d*5);
         at(-5,5,1,live?Math.sin(turn*2)*.055:0,()=>{
-          path('M-1 -1.3 L-4 -1.3 -5 -.8 -5 .8 -4 1.3 -1 1.3Z','#404d73',ink,.24);
-          path('M-2 -.75 L-4.6 -.75 -4.6 .75 -2 .75Z',live?hot:'#212944',ink,.21);
-          for(let i=0;i<3;i++) path('M'+(-4+i*.58)+' -1.2 l0 2.4',null,ink,.2);
+          if(live) {
+            path('M-1 -1.3 L-4 -1.3 -5 -.8 -5 .8 -4 1.3 -1 1.3Z','#404d73',ink,.24);
+            path('M-2 -.75 L-4.6 -.75 -4.6 .75 -2 .75Z',hot,ink,.21);
+            for(let i=0;i<3;i++) path('M'+(-4+i*.58)+' -1.2 l0 2.4',null,ink,.2);
+          } else {
+            path('M-1 -1.3 L-3 -1.3 -2.3 -.4 -3.2 .3 -2.6 1.3 -1 1.3Z','#31263d',ink,.24);
+            path('M-3 -1.3 L-2.3 -.4 -3.2 .3 -2.6 1.3',null,'#fc7956',.16);
+          }
+          if(g.phase===1&&intact(11,-d*5)) {
+            path('M-2 -1 L-1 -2 1 -2 2 -1 2 1 1 2 -1 2 -2 1Z','#293659',hot,.22);
+            return;
+          }
           circle(0,0,2.08,'#202643',ink,.3);
           circle(0,0,1.82,live?'#ba4350':'#363b52','#a995ae',.13);
           for(let i=0;i<8;i++) at(0,0,1,i*tau/8,()=>path('M1.55 0 L1.7 0',null,'#ffe5a3',.11));

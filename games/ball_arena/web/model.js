@@ -123,12 +123,18 @@ function installWheelSkillCleanup(engine,state){
 // Observe the two starters shown in a duel report. Keep one second of HP only.
 class DuelStats{
  constructor(teams){
-  this.sides=teams.map(t=>({hp:new Float64Array(60).fill(t.balls[0].hp),deficit:0,loss:0}));
+  this.sides=teams.map(t=>{
+   const start=t.balls[0].hp;
+   return {start,hp:new Float64Array(60).fill(start),deficit:0,loss:0};
+  });
+  this.percent=this.sides[0].start!==this.sides[1].start;
  }
  record(step,teams){
-  const lead=Math.max(0,teams[0].balls[0].hp)-Math.max(0,teams[1].balls[0].hp);
+  // A low-HP starter is at full strength at the bell. Compare like for like.
+  const a=Math.max(0,teams[0].balls[0].hp),b=Math.max(0,teams[1].balls[0].hp);
+  const lead=this.percent?100*(a/this.sides[0].start-b/this.sides[1].start):a-b;
   for(let i=0;i<2;i++){
-   const side=this.sides[i],hp=Math.max(0,teams[i].balls[0].hp),slot=step%60;
+   const side=this.sides[i],hp=i?b:a,slot=step%60;
    const deficit=i?lead:-lead,loss=side.hp[slot]-hp;
    if(deficit>side.deficit){side.deficit=deficit;side.behindAt=step;}
    if(loss>side.loss){side.loss=loss;side.hitAt=step;}
@@ -138,6 +144,7 @@ class DuelStats{
  describe(winner){
   const win=this.sides[winner],lose=this.sides[1-winner],team=winner?'蓝方':'红方';
   const at=step=>(step/60).toFixed(1)+' 秒';
+  if(this.percent&&win.deficit>=1)return at(win.behindAt)+' 时'+team+'生命比例落后 '+Math.round(win.deficit)+' 个百分点，最终翻盘';
   if(win.deficit>=1)return at(win.behindAt)+' 时'+team+'落后 '+Math.round(win.deficit)+' HP，最终翻盘';
   if(lose.loss>=1)return at(Math.max(0,lose.hitAt-60))+' 至 '+at(lose.hitAt)+'，'+(winner?'红方':'蓝方')+'损失 '+Math.round(lose.loss)+' HP';
   return '';

@@ -267,6 +267,7 @@
     if (index===1) return (transposed?'上下':'左右')+'各种一颗。花苞的数字凑到 3 就能开花。';
     if (index===2) return '小绿点是下一代的新芽。试着让叶子往外传。';
     if (index===3) return '让叶子动起来，路过金色花苞。';
+    if (index===levels.length-1 && seeds.length<level.seeds.length) return '种子不用全种完。试试让叶子从中间向两边散开。';
     if (seeds.length===level.seeds.length) return '点「下一代」慢慢看，或点新位置挪动最后一颗。';
     return level.thorns ? '让所有金色花苞开放，别碰到红刺。' : '点空地播种，让叶子经过每个金色花苞。';
   }

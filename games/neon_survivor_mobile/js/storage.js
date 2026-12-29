@@ -33,6 +33,14 @@
       for (const k in d.bests) {
         const p = k.split(":");
         if (p.length === 2 || (p.length === 3 && p[2] === "endless")) delete d.bests[k];
+        // Old endless results only kept the final survival time. Recover
+        // the known finish time without guessing the level or replaying stats.
+        if (p.length === 4 && p[3] === "endless") {
+          const goal = SV.Config.STAGES[p[0]]?.goalMin;
+          if (goal && d.bests[k]?.time >= goal) {
+            updateBest(d.bests, p[0], p[1], p[2], goal, 0, true, false);
+          }
+        }
       }
     }
     data = d;
@@ -51,6 +59,17 @@
   }
 
   function bkey(stageId, diff, charId, endless) { return stageId + ":" + diff + ":" + charId + (endless ? ":endless" : ""); }
+
+  function updateBest(bests, stageId, diff, charId, timeSec, level, cleared, endless) {
+    const key = bkey(stageId, diff, charId, endless);
+    const prev = bests[key] || { time: 0, level: 0, cleared: false };
+    bests[key] = {
+      time: Math.max(prev.time, timeSec),
+      level: Math.max(prev.level || 0, level),
+      cleared: !!prev.cleared || !!cleared
+    };
+    return timeSec > prev.time;
+  }
 
   const Storage = {
     load: load,
@@ -78,17 +97,15 @@
       return b || { time: 0, level: 0, cleared: false };
     },
 
-    // 记录一局;返回是否刷新该角色×该关×该难度(该无尽桶)最佳时间
+    // 进入无尽时先保留通关瞬间的成绩。总局数、击杀和进化仍只在结算时累计。
+    recordClear: function (stageId, diff, charId, timeSec, level) {
+      updateBest(load().bests, stageId, diff, charId, timeSec, level, true, false);
+      writeNow();
+    },
+
     recordRun: function (stageId, diff, charId, timeSec, level, kills, evolutions, cleared, endless) {
       const d = load();
-      const k = bkey(stageId, diff, charId, endless);
-      const prev = d.bests[k] || { time: 0, level: 0, cleared: false };
-      const isBest = timeSec > prev.time;
-      d.bests[k] = {
-        time: Math.max(prev.time, timeSec),
-        level: Math.max(prev.level, level),
-        cleared: !!prev.cleared || !!cleared
-      };
+      const isBest = updateBest(d.bests, stageId, diff, charId, timeSec, level, cleared, endless);
       d.totalKills += kills;
       d.totalRuns += 1;
       d.totalEvolutions += evolutions;

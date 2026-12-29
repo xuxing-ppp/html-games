@@ -88,6 +88,48 @@ for(const difficulty of ['chill','normal','hard','nightmare']) {
   assert.equal(copy.spawnPause,0,'staggered wave does not repeatedly stop normal spawns');
   if(['normal','hard'].includes(difficulty))assert.equal(copy.lateReliefUntil,938);
 }
+// A full XP bar waits through both arrivals. It must release even when the
+// next tick has no pickups, including after a save in the middle of the wave.
+{
+  const {SV,s,C}=setup({difficulty:'normal',minute:15.5});
+  s.bossSpawned=s.stage.bosses.map(()=>true);
+  SV.Waves.update(s,1/60);
+  const offers=[];
+  SV.Game.onXP=()=>{ offers.push(s.time);s.xp-=s.xpNext; };
+  const tick=t=>{s.time=t;SV.Entities.updatePlayer(s,1/60);};
+  SV.Entities.gainXP(s,s.xpNext+1);
+  tick(931);
+  s.time=932;SV.Waves.update(s,1/60);
+  tick(937);
+  assert.equal(offers.length,0);
+  assert.equal(s.xp,s.xpNext+1);
+  tick(938.1);
+  assert.equal(s.xp,1);
+  SV.Entities.gainXP(s,s.xpNext);
+  tick(939);tick(942);
+  assert.deepEqual(offers,[938.1,942]);
+  SV.Waves.reset(s);
+  assert.equal(s.upgradeResumeAt,0);
+  const xp=C.CURVES.xpForLevel;
+  assert.equal(xp(72),Math.floor(3+2.2*72+72**1.2));
+  assert(xp(100)>xp(72)*1.8 && xp(200)<xp(100)*2.4);
+  for(let i=2;i<=200;i++)assert(xp(i)>xp(i-1));
+}
+// Late rolls favor the missing passive until the evolution is available.
+{
+  const {SV,s,C}=setup({weapon:'blade'});
+  const id=C.EVOLUTIONS.blade.reqPassive;
+  s.weapons[0].level=C.CONST.WEAPON_MAX;
+  const weight=()=>SV.Upgrades.buildPool(s).find(o=>o.c.kind==='passive' && o.c.id===id).weight;
+  const early=weight();s.time=901;
+  assert(weight()>early);
+  s.passives[id]=C.CONST.PASSIVE_MAX;
+  assert(weight()<=early);
+  for (const stat of ['armor','cooldown','crit','lifesteal']) {
+    s.passives[stat]=30;
+    assert.doesNotMatch(SV.Upgrades.passiveLevelText(s,stat),/[+-]0%/);
+  }
+}
 // Compensation preserves expected scheduled XP production, including the lower elite proportion.
 {
   const {SV,s,C}=setup({difficulty:'normal',minute:20});s.bossSpawned=s.stage.bosses.map(()=>true);s.lateBossIndex=3;s.swarmTimer=999;

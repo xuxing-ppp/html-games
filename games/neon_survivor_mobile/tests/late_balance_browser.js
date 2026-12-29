@@ -21,12 +21,13 @@ const { chromium, chromiumExecutable, indexURL } = require('./browser_helper');
       SV.Storage.saveRun(save);SV.Game.continueSavedRun();SV.Game.mode='paused';
       const s=SV.Game.state,queued=s.pendingBosses.length;
       s.time=932;SV.Waves.update(s,1/60);
-      return {queued,pending:s.pendingBosses.length,bosses:s.enemies.filter(e=>e.isBoss).length};
+      return {queued,pending:s.pendingBosses.length,bosses:s.enemies.filter(e=>e.isBoss).length,resume:s.upgradeResumeAt};
     },saved);
     assert.equal(restored.queued,1);assert.equal(restored.pending,0);assert(restored.bosses>=2);
+    assert(restored.resume>saved.state.upgradeResumeAt && saved.state.upgradeResumeAt>932);
     // Legacy snapshots omit every new field; resume must not replay a wave already passed.
     const legacy=JSON.parse(JSON.stringify(saved));
-    delete legacy.state.pendingBosses;delete legacy.state.lateReliefUntil;delete legacy.state.lateBossIndex;
+    delete legacy.state.pendingBosses;delete legacy.state.lateReliefUntil;delete legacy.state.lateBossIndex;delete legacy.state.upgradeResumeAt;
     delete legacy.state.player.burstIframe;delete legacy.state.player.hazardTick;
     const legacyResult=await page.evaluate(save=>{
       SV.Storage.saveRun(save);SV.Game.continueSavedRun();SV.Game.mode='paused';const s=SV.Game.state;
@@ -82,7 +83,76 @@ const { chromium, chromiumExecutable, indexURL } = require('./browser_helper');
     await page.locator('#btnPause').click();
     const paused=await page.evaluate(()=>SV.Game.state.time);await page.waitForTimeout(80);
     assert.equal(await page.evaluate(()=>SV.Game.state.time),paused);
+    // Paused HUD, with all slots occupied and an upgrade waiting for the wave.
+    await page.evaluate(()=>{
+      const s=SV.Game.state;
+      s.weapons=['aura','blade','frost','shotgun_evo','missile','blade_aura'].map((id,i)=>({id,level:i===5?1:i+4,evolved:i===3||i===5}));
+      s.xp=s.xpNext;s.kills=4200;
+      SV.HUD.refresh(s);
+    });
+    for (const width of [1280,960,844,667,568]) {
+      await page.setViewportSize({width,height:width>900?540:375});
+      const fits=await page.evaluate(()=>{
+        const boxes=[...document.querySelectorAll('#lvText,.hp-wrap,#stageTag,#timerText,#killText,#weaponList,#btnPause,#bossBars')].map(e=>e.getBoundingClientRect());
+        return document.querySelectorAll('#weaponList .wicon').length===6 && document.querySelector('#lvText').textContent.includes('↑') &&
+          boxes.every((a,i)=>a.left>=0 && a.right<=innerWidth && a.height>0 &&
+            boxes.slice(i+1).every(b=>b.top>=a.bottom || a.top>=b.bottom || b.left>=a.right || a.left>=b.right));
+      });
+      assert(fits,'late HUD overlaps at width '+width);
+    }
     await page.evaluate(()=>SV.Effects.setReducedFx(true));
+    // Use the real prompt and reload an endless save. Death may improve the
+    // endless time, but cannot erase the clear or credit the same kills twice.
+    await page.evaluate(()=>{
+      const s=SV.Game.state;
+      s.time=s.stage.goalMin-0.01;s.kills=80;s.evolutions=3;s.xp=0;
+      SV.Weapons.init(s,'blade');
+      s.enemies=[];s.eshots=[];s.hazards=[];s.lateBossIndex=3;
+    });
+    await page.click('[data-act=resume]');
+    await page.click('[data-act=endlessYes]');
+    await page.click('#btnPause');
+    const record=()=>page.evaluate(()=>{
+      const s=SV.Game.state, db=SV.Storage;
+      return {regular:db.getBest(s.stageId,s.difficulty,s.charId,false),
+        endless:db.getBest(s.stageId,s.difficulty,s.charId,true),
+        clears:db.charStageSummary(s.charId,s.stageId).clears,
+        runs:db.get('totalRuns'),kills:db.get('totalKills'),evos:db.get('totalEvolutions')};
+    });
+    const finish=await record();
+    assert.deepEqual(finish.regular,{time:1200,level:100,cleared:true});
+    assert.equal(finish.runs,0);
+    await page.click('[data-act=saveExit]');
+    await page.reload();
+    await page.click('#btnContinueRun');
+    await page.evaluate(()=>{
+      Object.assign(SV.Game.state,{time:1247,level:104,kills:97,evolutions:4});
+      SV.Game.onPlayerDeath();
+    });
+    const result=await record();
+    assert.deepEqual(result,{regular:finish.regular,endless:{time:1247,level:104,cleared:false},
+      clears:1,runs:1,kills:97,evos:4});
+    // A completed old endless result proves a clear, but not the level at 20:00.
+    await page.evaluate(()=>{
+      const data=SV.Storage.load();
+      for (const k of Object.keys(data.bests)) if (!k.endsWith(':endless')) delete data.bests[k];
+      SV.Storage.flushNow();
+    });
+    await page.reload({waitUntil:'networkidle'});
+    assert.deepEqual(await record(),{...result,regular:{...finish.regular,level:0}});
+    // A subsequent direct finish updates only the regular record. The clear
+    // count denotes distinct stage + difficulty combinations.
+    await page.click('#btnQuick');
+    await page.evaluate(()=>{
+      const s=SV.Game.state;
+      Object.assign(s,{time:s.stage.goalMin-0.01,level:110,kills:95,evolutions:5});
+    });
+    await page.click('[data-act=endlessNo]');
+    const direct=await record();
+    assert.equal(direct.regular.level,110);
+    assert(direct.regular.cleared && direct.regular.time>=1200);
+    assert.deepEqual(direct.endless,result.endless);
+    assert.deepEqual([direct.clears,direct.runs,direct.kills,direct.evos],[1,2,192,9]);
     assert.deepEqual(errors,[]);
     console.log('late_balance_browser: save/legacy/stagger/resize/visible targeting/endless OK');
   } finally { await browser.close(); }

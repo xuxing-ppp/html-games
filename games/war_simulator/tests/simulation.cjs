@@ -3,9 +3,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const nodes=new Map();function node(id){if(!nodes.has(id))nodes.set(id,{value:id==='battleMode'?'classic':id==='formation'?'single':'',style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},textContent:'',innerHTML:''});return nodes.get(id);}
 let seed=20261022;const seededMath=Object.create(Math);seededMath.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const storage=new Map();const ctx=vm.createContext({localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},console,Math:seededMath,performance:{now:()=>1000},setTimeout:()=>0,clearTimeout(){},document:{getElementById:node,querySelectorAll:()=>[],body:{classList:{toggle(){}}}},window:{},requestAnimationFrame(){}});
-const root=path.join(__dirname,'..');for(const file of ['namespace','util','config','roster','physics','ai','projectiles','specials','effects','terrain','ui','abilities','game','lab','campaign'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),ctx);
+const root=path.join(__dirname,'..');for(const file of ['namespace','util','config','roster','physics','ai','projectiles','specials','effects','terrain','ui','abilities','game','lab','campaign','orders','combat'])vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),ctx);
 function run(code){return vm.runInContext(code,ctx);}
-run('W.Renderer={fit(){}};');
+run('W.Renderer={fit(){}};W.Orders.set();');
 run("W.Game.clearAll(); W.Game.createUnit('giant','red',0,0);W.Game.startBattle()");assert.equal(run('W.Game.state.phase'),'setup','Cannot start a one-sided battle');
 node('formation').value='cluster';run("W.Game.clearAll();W.Game.state.input.selectedTypeId='tribesman';W.Lab.place({x:-200,y:0});");assert.equal(run('W.Game.state.units.length'),9,'3x3 formation');run('W.Lab.place({x:-200,y:0});');assert.equal(run('W.Game.state.units.length'),9,'No overlapping placements');run('W.Lab.place({x:-900,y:0});');assert.equal(run('W.Game.state.units.length'),9,'No out of bounds placement');
 run("W.Game.createUnit('giant','blue',200,0);W.Game.startBattle();W.Game.state.paused=true;W.Game.resetBattle();");assert.equal(run('W.Game.state.paused'),false);assert.equal(run('W.Game.state.units.length'),10,'Restore original army');
@@ -28,6 +28,7 @@ assert.equal(run("W.Campaign.allow('giant','red')"),false,'Budget enforced');ass
 run('W.Game.clearAll();');assert.equal(run("W.Game.state.units.filter(u=>u.team==='red').length"),0);assert.equal(run("W.Game.state.units.filter(u=>u.team==='blue').length"),10,'Clear retains enemy army');
 for(let i=0;i<8;i++){
   assert.equal(run('W.Campaign.load('+i+')'),true);
+  assert.ok(run("W.Game.state.units.some(u=>u.team==='red'&&W.Config.UNIT_TYPES[u.typeId].kind==='melee'&&u.moveSpeed>=45)"),'Reference army has flankers');
   assert.ok(run('W.Game.state.redCost<=W.Campaign.levels[W.Campaign.index].budget'),'Recommended army within budget');
   run('W.Game.startBattle();for(let i=0;i<10810&&!W.Game.state.winner;i++)W.Game.step(1/60);');
   assert.ok(run('W.Game.state.winner'),'Campaign fight concludes');assert.ok(run('W.Game.state.units.every(u=>Number.isFinite(u.pos.x)&&Number.isFinite(u.pos.y)&&Number.isFinite(u.hp))'));
@@ -37,3 +38,34 @@ for(let i=0;i<8;i++){
 }
 assert.ok(storage.has('war-lab-campaign-v1'),'Progress persisted');run('W.Campaign.leave();');assert.equal(run('W.Campaign.active'),false);
 console.log('PASS: 23 units, charge counter, quake, frost, penetration, recoil, aura, budget, enemy lock, progression and eight full campaign battles.');
+
+// Exercise real scoring independently of combat randomness. Contested time must
+// neither reset the first second nor count toward the level's cumulative goal.
+for(const [i,seconds] of [[3,7],[7,10]]){
+  run(`W.Campaign.load(${i});W.Campaign.preview();W.Lab.hud(true);`);
+  assert.ok(node('missionGoal').textContent.includes('累计独占据点 '+seconds+' 秒'));
+  assert.equal(node('objectiveLabel').textContent,'累计独占据点 '+seconds+' 秒');
+  run(`W.Game.startBattle();
+    W.Game.state.units.find(u=>u.team==='red').pos={x:-30,y:0};
+    W.Lab.step(1);
+    W.Game.state.units.find(u=>u.team==='blue').pos={x:30,y:0};
+    W.Lab.step(4);
+    W.Game.state.units.find(u=>u.team==='blue').pos.x=300;
+    for(let i=0;i<${(seconds-1)*60-1};i++)W.Lab.step(1/60);`);
+  assert.equal(run('W.Game.state.winner'),null);
+  run('W.Lab.step(1/60);W.Lab.hud(true);');
+  assert.equal(run('W.Game.state.winner'),'red');
+  assert.ok(node('bannerSub').textContent.startsWith('据点积分 '+seconds+' : 0'));
+  assert.equal(node('objectiveLabel').textContent,'据点 '+seconds+' : 0 / '+seconds);
+}
+run(`W.Campaign.load(6);W.Lab.hud(true);W.Game.startBattle();
+  const rear=W.Game.state.units.find(u=>u.typeId==='priest');
+  W.Lab.step(6);`);
+assert.equal(node('objectiveLabel').textContent,'6 秒后缩圈');
+assert.ok(run('rear.hp===rear.maxHp'));
+run('for(let i=0;i<600;i++)W.Lab.step(1/60);W.Lab.steer(rear)');
+assert.ok(run('rear.hp<rear.maxHp&&rear.thrustX>0'),'storm reaches the rear and drives the healer inward');
+run('W.Campaign.leave()');
+node('battleMode').value='storm';run('W.Lab.hud(true)');assert.equal(node('objectiveLabel').textContent,'10 秒后缩圈');
+node('battleMode').value='control';run('W.Lab.hud(true)');assert.equal(node('objectiveLabel').textContent,'累计独占据点 30 秒');
+console.log('PASS: campaign goals, cumulative capture, storm pressure and unchanged sandbox defaults.');

@@ -86,11 +86,16 @@ try:
      snap(page,f'featured-end-{w}')
     page.click('#edit-result');page.click('#home-back')
    page.click('#home-tournament');assert page.locator('[data-tournament-size]').count()==6
+   assert page.is_checked('#tournament-filter-elite') and '197 球' in page.inner_text('#tournament-capacity')
+   assert '只占 1 个名额' in page.inner_text('#tournament-rule')
+   page.click('[data-tournament-size="16"]');assert not page.is_checked('#tournament-filter-elite')
+   page.click('[data-tournament-size="128"]');assert page.is_checked('#tournament-filter-elite')
    assert page.locator('#random-setting').is_hidden();page.select_option('#physics','bounce');assert page.evaluate('ArenaApp.state.physics')=='bounce'
    page.click('[data-tournament-size="64"]');page.click('[data-team-size="3"]');assert page.locator('[data-tournament-size="64"]').is_enabled();assert page.locator('[data-tournament-size="128"]').is_disabled();assert page.locator('#tournament-play').is_enabled();assert '67 队' in page.locator('#tournament-capacity').inner_text()
    page.check('#tournament-filter-elite');assert '65 队' in page.locator('#tournament-capacity').inner_text();page.uncheck('#tournament-filter-elite')
    page.click('[data-team-size="2"]');assert page.locator('[data-tournament-size="64"]').is_enabled();assert page.locator('[data-tournament-size="128"]').is_disabled()
    page.click('[data-team-size="1"]');page.click('[data-tournament-size="128"]')
+   assert not page.is_checked('#tournament-filter-elite') and '200 球' in page.inner_text('#tournament-capacity')
    page.click('#map-settings');page.select_option('#map-preset','custom');page.fill('#map-width','340');page.fill('#map-height','180');page.click('#map-dialog [data-close]')
    for w,h in SIZES:
     page.set_viewport_size({'width':w,'height':h});page.wait_for_timeout(70);fit(page,['#home-back','#tournament-teams button','#tournament-sizes button','#tournament-play','#tournament-filter-elite']);snap(page,f'setup-{prefix.strip("/") or "root"}-{w}x{h}')

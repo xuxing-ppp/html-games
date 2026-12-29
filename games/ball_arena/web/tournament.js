@@ -9,8 +9,11 @@ function capacity(registry,teamSize,filterElite=false){return C.tournamentTeamCa
 function entrantIds(run,id){return C.tournamentEntrantBallIds(run.bracket,id);}
 function entrantName(run,id,registry){if(!id)return '等待晋级';const ids=entrantIds(run,id);return run.bracket.teamSize===1?registry.get(ids[0]).name:'第 '+(run.bracket.entrants.indexOf(id)+1)+' 队';}
 function teamText(run,id,registry){return entrantIds(run,id).map(ball=>registry.get(ball).name).join(' / ');}
+// A solo elite costs only one slot. Keep large single-player brackets open
+// to the ordinary roster by default, without overriding a saved preference.
+function filtersElite({filterElite,size,teamSize}){return filterElite??(teamSize===1&&size>=32);}
 function draw(registry,settings,seed){
- const {size,teamSize,filterElite=false,battleMode="standard"}=settings;
+ const {size,teamSize,battleMode="standard"}=settings,filterElite=filtersElite(settings);
  if(!SIZES.includes(size)||!validFormat(battleMode,teamSize))throw new Error('请选择有效的锦标赛规模和队伍规格');
  const definitions=pool(registry,filterElite);
  if(C.tournamentTeamCapacity(definitions,teamSize)<size)throw new Error('角色数量不足，无法组成所选规模');
@@ -65,5 +68,5 @@ function restore(serialized,registry){
   run.bracket=bracket;return run;
  }catch{return null;}
 }
-root.ArenaTournament={...C,SIZES,BANNED,pool,capacity,draw,entrantIds,entrantName,teamText,seedFor,settle,battleState,restore};
+root.ArenaTournament={...C,SIZES,BANNED,pool,capacity,filtersElite,draw,entrantIds,entrantName,teamText,seedFor,settle,battleState,restore};
 })(globalThis);

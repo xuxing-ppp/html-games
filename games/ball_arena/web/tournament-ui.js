@@ -2,8 +2,8 @@
 'use strict';
 const A=globalThis.ArenaApp,T=globalThis.ArenaTournament,B=globalThis.BallBattle,registry=B.ballRegistry,$=id=>document.getElementById(id),esc=A.esc;
 const KEY='ball-arena-tournament-v1',OPTIONS_KEY='ball-arena-tournament-options-v1';
-let run=null,prefs={battleMode:"standard",teamSize:1,size:32,filterElite:false},selectedRound=0,detailMatch=null;
-try{run=T.restore(localStorage.getItem(KEY),registry);const stored=JSON.parse(localStorage.getItem(OPTIONS_KEY));if(stored){prefs.battleMode=stored.battleMode==='wheel'?'wheel':'standard';prefs.teamSize=(prefs.battleMode==='wheel'?[2,3,4,5,6]:[1,2,3]).includes(stored.teamSize)?stored.teamSize:prefs.battleMode==='wheel'?2:1;prefs.size=T.SIZES.includes(stored.size)?stored.size:null;prefs.filterElite=stored.filterElite===true;}}catch{}
+let run=null,prefs={battleMode:"standard",teamSize:1,size:32},selectedRound=0,detailMatch=null;
+try{run=T.restore(localStorage.getItem(KEY),registry);const stored=JSON.parse(localStorage.getItem(OPTIONS_KEY));if(stored){prefs.battleMode=stored.battleMode==='wheel'?'wheel':'standard';prefs.teamSize=(prefs.battleMode==='wheel'?[2,3,4,5,6]:[1,2,3]).includes(stored.teamSize)?stored.teamSize:prefs.battleMode==='wheel'?2:1;prefs.size=T.SIZES.includes(stored.size)?stored.size:null;if(typeof stored.filterElite==='boolean')prefs.filterElite=stored.filterElite;}}catch{}
 if(run)selectedRound=T.tournamentProgress(run.bracket).roundIndex;
 function save(){try{if(run)localStorage.setItem(KEY,JSON.stringify(run));else localStorage.removeItem(KEY);localStorage.setItem(OPTIONS_KEY,JSON.stringify(prefs));}catch{}}
 function randomSeed(){return crypto.getRandomValues(new Uint32Array(1))[0];}
@@ -21,11 +21,11 @@ function format(mode,size){return mode==='wheel'?'车轮战 · 每队 '+size+' �
 function render(){
  updateHome();$('tournament-setup').hidden=!!run;$('tournament-bracket').hidden=!run;$('tournament-reset').hidden=!run;A.renderSettings(true,run,prefs.battleMode);
  if(!run){
-  const definitions=T.pool(registry,prefs.filterElite),capacity=T.capacity(registry,prefs.teamSize,prefs.filterElite),unit=prefs.teamSize===1?'球':'队';if(prefs.size>capacity)prefs.size=null;
-  $('tournament-status').textContent='开赛前设置';$('tournament-filter-elite').checked=prefs.filterElite;
+  const filterElite=T.filtersElite(prefs),definitions=T.pool(registry,filterElite),capacity=T.capacity(registry,prefs.teamSize,filterElite),unit=prefs.teamSize===1?'球':'队';if(prefs.size>capacity)prefs.size=null;
+  $('tournament-status').textContent='开赛前设置';$('tournament-filter-elite').checked=filterElite;
   $('tournament-teams').innerHTML=(prefs.battleMode==='wheel'?[2,3,4,5,6]:[1,2,3]).map(n=>`<button data-team-size="${n}">${prefs.battleMode==='wheel'?n+' 名额':n+'V'+n}</button>`).join('');
   for(const button of $('tournament-modes').children)button.setAttribute('aria-pressed',String(button.dataset.battleMode===prefs.battleMode));
-  $('tournament-rule').textContent='精英占 2 个名额，普通球占 1 个名额；'+(prefs.battleMode==='wheel'?'按抽签顺序依次上场，胜者保留生命。':'组队成员同时出战。');
+  $('tournament-rule').textContent=prefs.teamSize===1?'每球单独参赛，精英也只占 1 个名额。':'精英占 2 个名额，普通球占 1 个名额。'+(prefs.battleMode==='wheel'?'按抽签顺序依次上场，胜者保留生命。':'组队成员同时出战。');
   for(const button of $('tournament-teams').children){const selected=Number(button.dataset.teamSize)===prefs.teamSize;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));}
   $('tournament-capacity').textContent=`${definitions.filter(d=>d.rosterType==='normal').length} 个普通球 · ${definitions.filter(d=>d.rosterType==='elite').length} 个精英球 · 可组 ${capacity} ${unit}`;
   $('tournament-sizes').innerHTML=T.SIZES.map(size=>`<button data-tournament-size="${size}" ${size>capacity?'disabled':''} class="${prefs.size===size?'active':''}" aria-pressed="${prefs.size===size}"><strong>${size} ${unit}</strong><small>${size>capacity?'数量不足 · 可组 '+capacity+' '+unit:'共 '+(size-1)+' 场 · '+Math.log2(size)+' 轮'}</small></button>`).join('');

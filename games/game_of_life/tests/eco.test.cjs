@@ -29,8 +29,10 @@ test('A planted pattern remembers the ground it visited, its first grazer and th
 test('Full ecosystem survives a long run with a bounded family archive and population curves',()=>{
   const w=E.create();
   let variant=false;
+  const counts=[];
   for(let i=0;i<100;i++){
     run(w,E.DAY);
+    if(i>=5 && i<48) counts.push(w.history.at(-1).slice(2));
     variant ||= w.animals.some(a=>a.mutant);
     assert.ok(w.animals.length<=E.MAX);
     assert.ok(w.dead.length<=E.ARCHIVE);
@@ -45,6 +47,11 @@ test('Full ecosystem survives a long run with a bounded family archive and popul
     }
   }
   assert.ok(variant);
+  for(const k of [0,1]){
+    const series=counts.map(point=>point[k]);
+    assert.ok(Math.max(...series)-Math.min(...series)>=(k?2:10),'populations should fluctuate across seasons');
+    assert.ok(series.filter(n=>n===Math.max(...series)).length<series.length*.8,'avoid long plateaus');
+  }
   assert.ok(w.dead.some(a=>a.cause==='捕食'));
   assert.ok(w.animals.some(a=>a.kind===1 && a.generation>2));
   assert.ok(w.animals.some(a=>a.kind===0 && a.generation>2));

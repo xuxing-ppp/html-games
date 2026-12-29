@@ -9,11 +9,11 @@ const CFG = {
 
 // Opponent pace, weapons cooldown and launch acceleration.
 const DIFF = {
-  novice: { maxMul: .76, agg: .55, accelMul: .77 },
-  easy:   { maxMul: .89, agg: .75, accelMul: .88 },
-  normal: { maxMul: .99, agg: 1, accelMul: .97 },
-  hard:   { maxMul: 1.05, agg: 1.35, accelMul: 1.05 },
-  expert: { maxMul: 1.12, agg: 1.7, accelMul: 1.16 },
+  novice: { maxMul: .76, agg: .55, accelMul: .77, driftMin: Infinity, shortcut: false },
+  easy:   { maxMul: .89, agg: .75, accelMul: .88, driftMin: .72, shortcut: false },
+  normal: { maxMul: .95, agg: .95, accelMul: .95, driftMin: .5, shortcut: true },
+  hard:   { maxMul: 1.03, agg: 1.35, accelMul: 1.05, driftMin: 0, shortcut: true },
+  expert: { maxMul: 1.12, agg: 1.7, accelMul: 1.16, driftMin: 0, shortcut: true },
 };
 
 const GAME = { mode: '1p', track: 8, event: 'race', car: 0, paint: 0, weather: 0, camera: 0 };

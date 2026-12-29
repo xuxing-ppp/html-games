@@ -236,17 +236,28 @@
     const reopened = appeal && h.packet, redress = h.review && !promoted;
     const unresolved = h.hurt.length && !redress;
     const pending = h.july === 'defer' && !reopened;
+    // 查清府衙拦状，和核定县令自己经手的错案，分别落笔。
+    const suspended = h.hurt.length > 1 || h.july === 'scapegoat';
     const outcome = promoted ? ['伞下新官', 'mystery-governor', '任命果然下来了。赴任那天，沈砚把伞留在旧衙后门。他说新地方雨小，用不着。'] :
       pending ? ['印匣未归', 'ending-exile', '七月旧案仍缺原据。府里收回县印，令你到府城听候再勘。沈砚租了间小屋，窗外也有一条河。'] :
       h.september === 'resign' ? ['一舟归去', 'ending-town', '接印的后任问你，县里最难办的是什么。你指了指门外那排等着喊冤的人，把板凳让给了他。'] :
-      unresolved ? ['尚欠一纸', 'ending-town', '年关，衙门收到一封没署名的信。里头只问：“轮到我们了么？”'] :
-      reopened ? ['一河灯火', 'ending-justice', '封存的底稿与七月旧卷相合。签押房拦状一事查到顾廷章名下，他被停职。复核过后，你领回了印匣。'] :
+      unresolved ? ['尚欠一纸', 'ending-town', reopened ?
+        '府衙的案子查明了，你的差事却还停着。主官翻完送来的旧状，问：“你自己判下的那几件，可曾具名请查？”' :
+        '年关，衙门收到一封没署名的信。里头只问：“轮到我们了么？”'] :
+      reopened && suspended ? ['印匣未归', 'ending-exile', h.july === 'scapegoat' ?
+        '主官把当日那张拟供推回你面前。蒋得顺压信一款已经勾去，底下推责的签押却是你的。你仍须停职听勘。' :
+        '几宗错案并排摆在案上，每一张都有你的印。主官收下了自劾书，命你停职听勘，印匣暂交旁人。'] :
+      reopened && h.hurt.length ? ['县门常开', 'ending-town', '自劾书随卷呈上，处分也记在了你的官册里。领回印匣那天，你去堂下等那位受了冤的人。'] :
+      reopened ? ['一河灯火', 'ending-justice', h.flood ?
+        '复核过后，你领回了印匣。主官随匣送回一张北渡堤图，低田那二十亩，朱笔圈着，等你具报来春怎么补种。' :
+        '复核过后，你领回了印匣。沈砚已经在堂下摆好长凳，来递状的人坐了满满一排。'] :
       appeal ? ['桥边候审', 'ending-town', '差役认了拦状。府里仍在查是谁授意。你在桥边租了一间屋，每日都能听见堂鼓。'] :
       ['县门常开', 'ending-town', '县门前搭起了棚。下雪那天，天还没亮，你就看见棚里亮着一盏读状的小油灯。'];
     const lines = [outcome[2]];
+    if (reopened) lines.push('封存的底稿与七月旧卷相合。签押房拦状一事查到顾廷章名下，他被停职。');
     if (h.hurt.length) lines.push(h.hurt.join('、') + (redress ?
       '的旧案逐一重查，错押和错罚撤销。卷里多了你的自劾，耽误的生计却没法一笔勾回。' : '的名字还在旧卷上。送走旧年，他们仍等着一纸更正。'));
-    if (h.july === 'defer' && reopened) lines.push('街坊封存的府批揭开了七月换状的手法。主官调回原证复查，撤了压在你名下的指控。');
+    if (h.july === 'defer' && reopened) lines.push('主官调回原证复查，撤了七月换状后压在你名下的指控。');
     if (h.july === 'private') lines.push('官册里那笔迟报的处分，跟着你的名字过了年。');
     const townStart = lines.length;
     if (h.june === 'bargain') lines.push('两处收费口撤了，河上又有小生意。隐田那一页却被陆家当成了人情，年末送礼的轿子抬了三回来。');

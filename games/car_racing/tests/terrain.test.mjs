@@ -4,7 +4,7 @@ import * as THREE from '../lib/three.module.js';
 import { TRACKS } from '../src/world/tracks.js';
 import { CFG } from '../src/config.js';
 import { buildCourse,sampleRoute,projectRoute,roadPoint,routeProgress,wrap } from '../src/world/course.js';
-import {resetDriver,stepDriver,rescueDriver,PHYSICS_STEP as dt} from '../src/world/driving.js';
+import {resetDriver,stepDriver,rescueDriver,bendAt,PHYSICS_STEP as dt} from '../src/world/driving.js';
 const courses=TRACKS.map(buildCourse);
 const make=(c,s=0,lateral=0)=>{const k={pos:new THREE.Vector3(),speed:0,steer:0,stunTimer:0,boostTimer:0,driftScore:0,lap:0,chain:0,combo:1};resetDriver(k,c,s,lateral);return k;};
 const drive=(k,c,input,n=1,opts={})=>{for(let i=0;i<n;i++)stepDriver(k,c,input,dt,{CFG,...opts});};
@@ -136,4 +136,42 @@ test('A straightened drift exit extends the same tier without stacking boosts',(
   }
   assert.ok(exit(0)>exit(1));
   assert.ok(exit(0,1.6)<1.6);
+});
+
+test('guardrail contact cancels the current drift and multiplier, not earlier scores',()=>{
+  const c=courses[8],k=make(c,80,6.9);
+  Object.assign(k,{speed:58,steer:-1,yaw:-.2,drifting:true,driftCharge:1,driftDistance:40,driftScore:500,chain:5,combo:4});
+  drive(k,c,{steer:-1,throttle:1,drift:true},3);
+  assert.ok(k.railTimer>0);
+  assert.equal(k.driftDistance,0);
+  assert.equal(k.combo,1);
+  drive(k,c,{steer:0,throttle:1,drift:false});
+  assert.equal(k.driftScore,500);
+});
+
+test('90s challenge rewards driving the bends on every track, not fixed left/right key loops',()=>{
+  function run(c,style){
+    const k=make(c,-5,-3.45);
+    for(let frame=0;frame<90*60;frame++){
+      let steer,drift;
+      if(style==='corners'){
+        const turn=THREE.MathUtils.clamp(bendAt(c.routes[k.routeId],k.frame)*k.speed/CFG.turnRate,-1,1);
+        const error=(k.lateral-turn*2)*.46-k.yaw-turn*.61;
+        drift=k.motion==='airborne'?k.airTime>.1&&k.airTime<.2:Math.abs(turn)>.26;
+        steer=Math.abs(error)>.45?Math.sign(error):0;
+        if(k.drifting&&!drift)steer=0;
+      }else{
+        // Switch direction every 0.45s, either holding Shift or tapping it off.
+        drift=style==='hold'||frame%27<24;
+        steer=drift?(Math.floor(frame/27)%2?1:-1):0;
+      }
+      drive(k,c,{throttle:1,steer,drift},2);
+    }
+    return k.driftScore;
+  }
+  for(const c of courses){
+    assert.ok(run(c,'corners')>=5000,c.def.name);
+    assert.ok(run(c,'hold')<5000,c.def.name);
+    assert.ok(run(c,'tap')<5000,c.def.name);
+  }
 });

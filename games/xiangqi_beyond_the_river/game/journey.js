@@ -32,12 +32,15 @@ function map(s,chapter){const def=D.chapters[chapter-1],nodes=[],rows=[],elites=
 function lastRow(s,chapter=s.chapter){return Math.max(...s.maps[chapter-1].map(n=>n.row));}
 function total(s){return s.maps.reduce((n,m)=>n+Math.max(...m.map(q=>q.row))+1,0);}
 function isBoss(s){return s.row===lastRow(s);}
+function isFinalBoss(s){return s.boss===3&&s.chapter===3&&isBoss(s);}
 function newAdventure(s){s.routeVersion=2;s.maps=D.chapters.map(c=>map(s,c.id));const dry=choose(s,s.maps.flat().filter(n=>n.type==='battle'&&n.row>0));if(dry){dry.river=null;dry.bridges=[];}s.chapter=1;s.row=-1;s.lane=1;s.nodeId=null;s.gold=60;s.removeCost=50;s.completed=0;s.path=[];s.override=null;s.quest=null;s.provisions={boat:0,shield:0};}
 function links(a,b){return a.chapter===b.chapter&&b.row===a.row+1&&(!Array.isArray(a.next)||a.next.includes(b.id));}
 function available(s){if(s.phase!=='map')return [];const map=s.maps[s.chapter-1],from=map.find(n=>n.id===s.nodeId);return map.filter(n=>n.row===s.row+1&&(s.row<0||from&&links(from,n)));}
 function node(s){return s.maps.flat().find(n=>n.id===s.nodeId);}
-function finish(s){if(s.routeVersion===2&&!s.pathKey&&s.chapter===1&&s.row>=2){s.phase='insight';s.insight={draft:null};return;}s.completed++;if(isBoss(s)){if(s.chapter===3){s.phase='victory';return;}const amount=Math.min(Math.ceil(s.hero.maxHp*.25),s.hero.maxHp-s.hero.hp);s.hero.hp+=amount;s.events=[{type:'heal',unit:'hero',amount}];s.chapter++;s.row=-1;s.lane=1;}s.phase='map';}
-function reward(s){const n=node(s)||{type:'battle'},amount=n.type==='boss'?80:n.type==='elite'?45+Math.floor(rand(s)*16):20+Math.floor(rand(s)*11);s.gold+=amount;const relics=n.type==='elite'||n.type==='boss'?shuffle(s,relicPool(s)).slice(0,3):[];s.reward={gold:amount,cards:offers(s),cardDone:false,relics,relicDone:!relics.length};}
+function finish(s){if(s.routeVersion===2&&!s.pathKey&&s.chapter===1&&s.row>=2){s.phase='insight';s.insight={draft:null};return;}s.completed++;if(isBoss(s)){if(s.chapter===3){s.phase='victory';s.reward=null;return;}const amount=Math.min(Math.ceil(s.hero.maxHp*.25),s.hero.maxHp-s.hero.hp);s.hero.hp+=amount;s.events=[{type:'heal',unit:'hero',amount}];s.chapter++;s.row=-1;s.lane=1;}s.phase='map';}
+function reward(s){const n=node(s)||{type:'battle'},amount=n.type==='boss'?80:n.type==='elite'?45+Math.floor(rand(s)*16):20+Math.floor(rand(s)*11);s.gold+=amount;
+ if(isFinalBoss(s)){s.reward={gold:amount};return;}
+ const relics=n.type==='elite'||n.type==='boss'?shuffle(s,relicPool(s)).slice(0,3):[];s.reward={gold:amount,cards:offers(s),cardDone:false,relics,relicDone:!relics.length};}
 function shop(s){s.shop={cards:offers(s).map(k=>({key:k,price:D.cards[k].op==='power'||D.cards[k].cost>=2?75:45,sold:false})),borrow:{key:choose(s,pool(s,true)),price:75,sold:false},relic:choose(s,relicPool(s)),relicSold:false,removed:false,medicineBought:false};}
 function event(s){s.event={name:node(s).event,resolved:false,offers:offers(s),foreign:offers(s,3,true),relic:choose(s,relicPool(s)),roll:rand(s),message:'',pending:null,remaining:0};}
-const api={rand,shuffle,choose,card,pool,relicPool,newAdventure,position,lastRow,total,isBoss,links,available,node,finish,reward,offers,shop,event};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.XQJourney=api;})(typeof globalThis!=='undefined'?globalThis:this);
+const api={rand,shuffle,choose,card,pool,relicPool,newAdventure,position,lastRow,total,isBoss,isFinalBoss,links,available,node,finish,reward,offers,shop,event};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.XQJourney=api;})(typeof globalThis!=='undefined'?globalThis:this);

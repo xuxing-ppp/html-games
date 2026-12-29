@@ -67,7 +67,7 @@ function schoolControl(s,e){if(s.school==='finger'&&once(s,'school-control'))add
 function hit(s,u,n,ctx={}){
  if(!u||u.hp<=0||n<=0)return;if(u.kind==='beacon'){if(ctx.card)return;hit(s,s.hero,n,{...ctx,via:'beacon',hitAt:{x:u.x,y:u.y}});return;}const oldVulnerable=ctx.card?(u.vulnerable||0):0;if(oldVulnerable)u.vulnerable=0;const fingerBonus=ctx.card&&ctx.school==='finger'?(u.fingerVulnerable||0):0;if(fingerBonus)u.fingerVulnerable=0;const hero=u===s.hero,enemy=D.enemies[u.kind]||D.fusions[u.kind],weak=!!(ctx.card&&enemy&&isWeak(s,u));
  n+=fingerBonus;if(ctx.card&&ctx.school==='finger'&&!ctx.preserveMarks&&u.marks){const marks=u.marks;u.marks=0;n+=marks*2;emit(s,'consume-marks',{unit:u.id,amount:marks});progress(s,'consume',{enemy:u,marks});const stack=power(s,'silk');if(stack&&once(s,'power-silk')){shield(s,3*stack);emit(s,'power',{key:'silk',amount:stack});}}
- if(weak){n+=s.relics.includes('sword')?2:0;interrupt(s,u);const stack=power(s,'shadow');if(stack&&once(s,'power-shadow')){s.flowFree=true;emit(s,'power',{key:'shadow',amount:stack});}}
+ if(weak){n+=s.relics.includes('sword')&&once(s,'sword')?2:0;interrupt(s,u);const stack=power(s,'shadow');if(stack&&once(s,'power-shadow')){s.flowFree=true;emit(s,'power',{key:'shadow',amount:stack});}}
  if(ctx.card&&oldVulnerable)n+=oldVulnerable;
  if(enemy){const p=u.plan?.dir||[0,1],front=(s.hero.x-u.x)*p[0]+(s.hero.y-u.y)*p[1]>=0,coreArmor=u.boss===2&&!u.plan?.recover&&s.props.some(p=>p.kind==='core'&&p.owner===u.id&&p.hp>0);const eliteCover=u.elite&&s.formation?.active&&s.formation.eye===u.id;if(ctx.card&&!weak&&(eliteCover||front&&(u.mutation==='armor'||guardCover(s,u)||coreArmor)))n=Math.max(0,n-2);}
  const blocked=ctx.ignoreShield?0:Math.min(u.shield||0,n);u.shield=Math.max(0,(u.shield||0)-blocked);u.hp=Math.max(0,u.hp-n+blocked);emit(s,'hit',{unit:u.id,cause:ctx.cause||null,source:ctx.source||s.activeSource||'hero',amount:n-blocked,blocked,weak,targetKind:u.kind,killed:u.hp<=0,via:ctx.via||null,at:ctx.hitAt||{x:u.x,y:u.y}});
@@ -87,7 +87,7 @@ function moveUnit(s,u,p,{active=false,forced=false}={}){
  if(active&&u.hp>0){trigger(s,'move');if(crosses(s,old,p)){emit(s,'cross',{from:old,to:{...p}});trigger(s,'cross');}}
  return true;
 }
-function pushUnit(s,u,dx,dy,n=1){if(!u||u.hp<=0||['stone','breakwall','banner','core','escort','bomb'].includes(u.kind))return;if(u===s.hero&&s.hero.unpushable)return;if(enemyUnit(u))trigger(s,'push');for(let i=0;i<n&&u.hp>0;i++){const p={x:u.x+dx,y:u.y+dy},other=at(s,p.x,p.y);if(!inside(s,p.x,p.y)||wall(s,p.x,p.y)||other){const enemyCollision=enemyUnit(u)||enemyUnit(other),pathExtra=enemyCollision&&pathOn(s,'wallpalm')&&once(s,'path-wall-damage')?2:0,extra=enemyCollision?pathExtra+(s.relics.includes('impact')?2:0)+(s.relics.includes('bracelet')&&once(s,'bracelet')?1:0):0;hit(s,u,2+(!allied(u)?extra:0));if(other&&!(allied(u)&&allied(other)))hit(s,other,2+(!allied(other)?extra:0));emit(s,'collision',{unit:u.id});if(enemyCollision)trigger(s,'collision',{enemy:enemyUnit(u)?u:other,at:{x:u.x,y:u.y}});if(s.pendingCollisionSplash)for(const v of living(s).filter(v=>v.id!==u.id&&dist(v,u)===1))hit(s,v,s.pendingCollisionSplash,{card:true,school:'palm'});break;}if(!moveUnit(s,u,p,{forced:true}))break;}}
+function pushUnit(s,u,dx,dy,n=1){if(!u||u.hp<=0||['stone','breakwall','banner','core','escort','bomb'].includes(u.kind))return;if(u===s.hero&&s.hero.unpushable)return;if(enemyUnit(u))trigger(s,'push');for(let i=0;i<n&&u.hp>0;i++){const p={x:u.x+dx,y:u.y+dy},other=at(s,p.x,p.y);if(!inside(s,p.x,p.y)||wall(s,p.x,p.y)||other){const enemyCollision=enemyUnit(u)||enemyUnit(other),pathExtra=enemyCollision&&pathOn(s,'wallpalm')&&once(s,'path-wall-damage')?2:0,extra=enemyCollision?pathExtra+(s.relics.includes('impact')&&once(s,'impact')?2:0)+(s.relics.includes('bracelet')&&once(s,'bracelet')?1:0):0;hit(s,u,2+(!allied(u)?extra:0));if(other&&!(allied(u)&&allied(other)))hit(s,other,2+(!allied(other)?extra:0));emit(s,'collision',{unit:u.id});if(enemyCollision)trigger(s,'collision',{enemy:enemyUnit(u)?u:other,at:{x:u.x,y:u.y}});if(s.pendingCollisionSplash)for(const v of living(s).filter(v=>v.id!==u.id&&dist(v,u)===1))hit(s,v,s.pendingCollisionSplash,{card:true,school:'palm'});break;}if(!moveUnit(s,u,p,{forced:true}))break;}}
 function toward(a,b){const dx=b.x-a.x,dy=b.y-a.y;return Math.abs(dx)>Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];}
 function area(s,p,r=1,source=null){const out=[];for(let y=p.y-r;y<=p.y+r;y++)for(let x=p.x-r;x<=p.x+r;x++)if(inside(s,x,y)&&Math.abs(x-p.x)+Math.abs(y-p.y)<=r&&!wall(s,x,y)&&(!source||!restricted(source)||s.river===null||bank(s,{x,y})===source.home))out.push({x,y});return out;}
 function lineCells(s,p,dir,max=3){return ray(s,p,...dir,max);}
@@ -102,7 +102,7 @@ function newPlan(s,e,i,allowStrong=false){
  const attack=(cells,damage,extra={})=>p.steps.push({type:'attack',cells,damage,...extra});
  const damage=(D.enemies[k]?.damage||5)+Math.floor((s.chapter-1)/2)+(e.elite?2:0);
  if(e.boss){
-  const cycle=D.bossCycles[e.boss],stage=(s.turn-1)%cycle.length;p.stage=stage;p.label=cycle[stage];p.kind=e.boss===3?(stage===0?(e.phase2?'knight':'rook'):stage===1?(e.phase2?'rook':'knight'):'king'):'king';p.strong=false;
+  const cycle=D.bossCycle(e),stage=(s.turn-1)%cycle.length;p.stage=stage;p.label=cycle[stage];p.kind=e.boss===3?(stage===0?(e.phase2?'knight':'rook'):stage===1?(e.phase2?'rook':'knight'):'king'):'king';p.strong=false;
   if(e.boss===1){
    if(stage===0){move(approach(s,e,aim,2));p.steps.push({type:'banner'});attack([] ,6,{geometry:'ray',dir,range:3});}
    if(stage===1){p.strong=true;const cells=area(s,aim,2).filter(q=>!wall(s,q.x,q.y));p.steps.push({type:'charge',charge:{cells,damage:10,requires:'banner'}});}
@@ -112,12 +112,21 @@ function newPlan(s,e,i,allowStrong=false){
   if(e.boss===2){
    if(stage===0){p.strong=true;p.steps.push({type:'cores',aim:{...aim}});}
    if(stage===1){p.strong=true;if(e.charge)p.steps.push({type:'release'});else p.label='机关已破';}
-   if(stage===2){const q=approach(s,e,aim,3);move(q);if(dist(q||e,aim)===1)attack([{...aim},{x:aim.x-dir[1],y:aim.y+dir[0]},{x:aim.x+dir[1],y:aim.y-dir[0]}],5,{reach:1});}
+   if(stage===2){const q=dist(e,aim)>1?approach(s,e,aim,3):null;move(q);
+    if(dist(q||e,aim)<=2)attack(area(s,aim,1).filter(c=>!same(c,q||e)),7,{reach:2});}
    if(stage===3){p.recover=true;p.steps.push({type:'guard',amount:0});}
   }
   if(e.boss===3){
-   if(stage===0||stage===1){if(p.kind==='rook')p.steps.push({type:'chargewalk',dir,max:2,damage:8,second:dir[0]?[0,Math.sign(aim.y-e.y)||1]:[Math.sign(aim.x-e.x)||1,0]});else{const q=jumpPlan(s,e,'knight',aim);if(q){move(q);const sides=area(s,q.dest,1);attack(sides,8,{afterJump:true});}}}
-   if(stage===2){p.strong=true;const vertical=((s.encounterSeed+Math.floor(s.turn/5))%2)===1,cells=[];for(const offset of [0,-2])for(const along of [-1,0,1]){const q=vertical?{x:aim.x+offset,y:aim.y+along}:{x:aim.x+along,y:aim.y+offset};if(inside(s,q.x,q.y)&&!wall(s,q.x,q.y)&&!cells.some(r=>same(r,q)))cells.push(q);}const river=[2,3,4].find(r=>r!==s.river&&r!==s.previousRiver)??3;p.steps.push({type:'charge',charge:{cells,damage:12,river}});if(living(s).filter(q=>!q.boss).length<2)p.steps.push({type:'reinforce'});}
+   if(stage===0||stage===1){if(p.kind==='rook')p.steps.push({type:'chargewalk',dir,max:3,damage:8,second:dir[0]?[0,Math.sign(aim.y-e.y)||1]:[Math.sign(aim.x-e.x)||1,0]});else{const q=jumpPlan(s,e,'knight',aim);if(q){move(q);const sides=area(s,q.dest,e.phase2?2:1);attack(sides,8,{afterJump:true});}}}
+   if(stage===2){
+    p.strong=true;
+    // Lock the two lanes now. Moving before release must never move the marks.
+    const vertical=Math.abs(aim.x-s.hero.x)>Math.abs(aim.y-s.hero.y),cells=[];
+    for(const center of [aim,s.hero])for(let i=-2;i<=2;i++){
+     const q=vertical?{x:center.x,y:center.y+i}:{x:center.x+i,y:center.y};
+     if(inside(s,q.x,q.y)&&!wall(s,q.x,q.y)&&!cells.some(r=>same(r,q)))cells.push(q);
+    }
+    const river=[2,3,4].find(r=>r!==s.river&&r!==s.previousRiver)??3;p.steps.push({type:'charge',charge:{cells,damage:12,river}});if(living(s).filter(q=>!q.boss).length<2)p.steps.push({type:'reinforce'});}
    if(stage===3){p.strong=true;if(e.charge)p.steps.push({type:'release'});}
    if(stage===4){p.recover=true;p.steps.push({type:'guard',amount:0});}
   }return p;
@@ -169,7 +178,7 @@ function makeIntent(s,e){
    const charge=e.charge;if(!charge){blocked=true;continue;}if(charge.requires==='banner'&&!s.props.some(q=>q.kind==='banner'&&q.owner===e.id&&q.hp>0)||charge.source&&!s.props.some(q=>q.id===charge.source&&q.hp>0)){blocked=true;continue;}
    if(charge.river!==undefined)actions.push({type:'river',river:charge.river});strike({type:'attack',...charge});actions.push({type:'clearCharge'});
   }else if(a.type==='charge'){future.push({...a.charge});actions.push(a);}
-  else if(a.type==='cores'){const spots=coreSpots(s,e,a.aim);const existing=s.props.filter(q=>q.kind==='core'&&q.owner===e.id);const source=existing[Math.floor(s.turn/4)%Math.max(1,existing.length)]||spots[0];if(source){const cells=ray(s,source,...toward(source,a.aim),4);future.push({cells,damage:9,source:source.id||null});}actions.push({...a,spots});}
+  else if(a.type==='cores'){const spots=coreSpots(s,e,a.aim);const charge=coreCharge(s,e,a.aim,spots);if(charge)future.push(charge);actions.push({...a,spots});}
   else if(a.type==='protect'){if(!e.suppressed)actions.push({...a,ids:living(s).filter(q=>q.id!==e.id&&dist(q,e)<=2&&(s.river===null||bank(s,q)===e.home)).map(q=>q.id)});}
   else if(a.afterJump&&!jumpOK||a.requiresAttack&&!actions.some(a=>a.type==='attack'))continue;
   else actions.push(a);
@@ -178,6 +187,14 @@ function makeIntent(s,e){
  for(let i=0;i<actions.length;i++)if(actions[i].type==='land'&&actions[i+1]?.afterJump){const land=actions.splice(i,1)[0];let j=i;while(j<actions.length&&actions[j].afterJump)j++;actions.splice(j,0,land);}
  const cells=actions.filter(a=>a.type==='attack').flatMap(a=>a.cells),weak=weakPoints(s,e,{...p,strong:p.strong||p.recover});
  return {actions,routes,legs,screens,future,cells,weak,strong:p.strong,blocked,label:blocked&&p.steps.some(a=>a.type==='release')?'强招已拆':p.combo&&!s.formation?.active?p.baseLabel:p.label,damage:Math.max(0,...actions.filter(a=>a.type==='attack').map(a=>a.damage))};
+}
+function coreCharge(s,e,aim,spots=[]){
+ const cores=s.props.filter(q=>q.kind==='core'&&q.owner===e.id).concat(spots);
+ if(!cores.length)return null;
+ const source=cores[Math.floor(s.turn/4)%cores.length];
+ // A single blast, even when both the hero and the lamp occupy its cross.
+ const cells=area(s,aim,2).filter(q=>(q.x===aim.x||q.y===aim.y)&&!same(q,source));
+ return {cells,damage:9,source:source.id||null};
 }
 function coreSpots(s,e,aim){return s.board.map((t,i)=>({x:i%s.width,y:Math.floor(i/s.width),t})).filter(q=>q.t==='floor'&&!at(s,q.x,q.y)&&dist(e,q)<=4&&dist(e,q)>1).sort((a,b)=>dist(a,aim)-dist(b,aim)).slice(0,Math.max(0,2-s.props.filter(q=>q.kind==='core'&&q.owner===e.id).length));}
 function prepareCombo(s,e){
@@ -210,7 +227,7 @@ function redraw(s){if(s.phase!=='battle'||s.tutorial||s.redrawUsed||!s.hand.leng
 function setup(s,n){
  const arena=A.shape(n.layout,n.seed);for(const key of ['width','height','board','mask'])s[key]=arena[key];s.phase='battle';s.layout=n.layout;s.river=s.override?.noRiver?null:s.override?.river??n.river;s.river=s.river===null?null:Math.max(1,Math.min(s.height-3,s.river));s.bridges=s.river===null?[]:[Math.floor(s.width/2),...new Set((s.override?.bridges||n.bridges||[]).map(x=>Math.min(s.width-2,x)))];s.bridges=[...new Set(s.bridges)];s.override=null;s.turn=0;s.serial=0;s.hero.x=arena.hero.x;s.hero.y=arena.hero.y;s.beacon={id:'beacon',kind:'beacon',name:'命灯',...arena.beacon,hp:1,maxHp:1,shield:0};s.hero.shield=0;s.hero.unpushable=false;s.momentum=0;s.gained=0;s.energy=3;s.freeMove=true;s.flowUsed=false;s.relicUsed={};s.flags={};s.enemyPhaseTurn=0;s.discount=0;s.bodyDiscount=0;s.edge=0;s.powers={};s.activeCards=[];s.draw=J.shuffle(s,clone(s.deck));s.hand=[];s.discard=[];s.exhaust=[];s.enemies=[];s.props=[];s.hazards=[];s.echoes=[];s.events=[];s.lastUnits=null;s.reward=null;s.boss=n.type==='boss'?s.chapter:0;s.elite=n.type==='elite';s.objectiveId=null;s.actionRewarded=null;s.encounterSeed=n.seed||0;s.fingerDiscount=0;s.flowFree=false;s.collisionShield=0;s.pendingCollisionSplash=0;s.fieldPlan=null;s.riverShiftedTurn=0;s.queuedEnergy=0;s.shrines=[];s.objective=n.objective?{kind:n.objective,progress:0,ids:[],...{x:Math.floor(s.width/2)-1,y:1}}:null;
  s.lampUsed=false;s.trial=s.tutorial?null:{kind:Math.abs(Math.trunc(n.seed||0))%3,feats:[],paid:0};
- const form=D.formations.find(f=>f.key===n.formation)||D.formations[0];let kinds=[...form.kinds];if(s.elite)kinds=[n.fusion,...form.kinds.slice(0,s.chapter===1?2:3)];else if(s.boss)kinds=['king',...(s.boss===1?['advisor','cannon']:s.boss===2?['rook','elephant']:['advisor','knight'])];else if(s.chapter>=2||n.row>=4)kinds.push(J.choose(s,['pawn','rook','knight','cannon','advisor','elephant']));
+ const form=D.formations.find(f=>f.key===n.formation)||D.formations[0];let kinds=[...form.kinds];if(s.elite)kinds=[n.fusion,...form.kinds.slice(0,s.chapter===1?2:3)];else if(s.boss)kinds=['king',...(s.boss===1?['advisor','cannon']:s.boss===2?['rook','elephant']:['rook','knight'])];else if(s.chapter>=2||n.row>=4)kinds.push(J.choose(s,['pawn','rook','knight','cannon','advisor','elephant']));
  const cx=Math.floor(s.width/2),spots=[{x:cx,y:s.boss?0:2},{x:Math.max(1,cx-2),y:2},{x:Math.min(s.width-2,cx+2),y:3},{x:cx-1,y:Math.max(2,s.height-4)},{x:1,y:1}];
  kinds.forEach((kind,i)=>{const desired=spots[i],q=s.board.map((t,k)=>({x:k%s.width,y:Math.floor(k/s.width),t})).filter(q=>q.t==='floor'&&!at(s,q.x,q.y)&&dist(q,s.hero)>=3&&dist(q,s.beacon)>=3).sort((a,b)=>dist(a,desired)-dist(b,desired))[0];if(q)s.enemies.push(newEnemy(s,kind,q.x,q.y,{elite:s.elite&&i===0,mutation:s.elite&&i===1?n.mutation:null,boss:kind==='king'?s.boss:0}));});
  if(s.elite)s.objectiveId=s.enemies[0].id;const ids=[];for(const kind of form.partners){const e=s.enemies.find(e=>parts(e).includes(kind)&&!ids.includes(e.id));if(e)ids.push(e.id);}if(ids.length<2)for(const e of s.enemies)if(!ids.includes(e.id)&&ids.length<2)ids.push(e.id);const eye=s.elite?s.enemies[0]:s.enemies.find(e=>parts(e).includes(form.eye))||s.enemies[0];s.formation={key:form.key,name:form.name,ids,eye:eye.id,active:false,brokenTurn:-1};
@@ -232,7 +249,15 @@ function settle(s){
  if(s.elite&&dead.some(e=>e.id===s.objectiveId)){s.energy++;if(s.formation){s.formation.active=false;s.formation.brokenTurn=s.turn;}for(const e of living(s)){e.shield=0;e.exposed=2;}emit(s,'eye-break',{energy:1});}
  const missionWon=s.objective&&(s.objective.kind==='cores'?s.objective.ids.length===2&&s.objective.ids.every(id=>!s.props.some(p=>p.id===id)):s.objective.complete);const hunted=s.skirmish==='hunt'&&s.formation?.eye===s.huntTarget&&dead.some(e=>e.id===s.huntTarget);const won=hunted|| (s.boss?!s.enemies.some(e=>e.boss):!s.enemies.length||missionWon);
  if(won&&s.dream){s.phase='solved';return;}
- if(won&&!s.guided){s.momentum=0;if(s.tutorial){s.phase='lesson';return;}J.reward(s);guild.reward(s);if(s.trial){const t=s.trial,p=trialProgress(s),done=t.kind===0?p<=5:p>=TRIALS[t.kind].goal;s.trialPurse=s.trialPurse||{};const used=s.trialPurse[s.chapter]||0;t.paid=done?Math.max(0,Math.min(8,24-used)):0;t.complete=done;s.trialPurse[s.chapter]=used+t.paid;s.gold+=t.paid;s.reward.gold+=t.paid;if(t.paid)emit(s,'gold',{amount:t.paid});}if(s.quest){const escort=s.props.find(p=>p.kind==='escort');if(escort&&escort.hp>0){s.gold+=s.quest.reward||40;emit(s,'gold',{amount:s.quest.reward||40});}s.quest=null;}s.phase='reward';}
+ if(won&&!s.guided){
+  s.momentum=0;
+  if(s.tutorial){s.phase='lesson';return;}
+  J.reward(s);guild.reward(s);
+  if(s.trial){const t=s.trial,p=trialProgress(s),done=t.kind===0?p<=5:p>=TRIALS[t.kind].goal;s.trialPurse=s.trialPurse||{};const used=s.trialPurse[s.chapter]||0;t.paid=done?Math.max(0,Math.min(8,24-used)):0;t.complete=done;s.trialPurse[s.chapter]=used+t.paid;s.gold+=t.paid;s.reward.gold+=t.paid;if(t.paid)emit(s,'gold',{amount:t.paid});}
+  if(s.quest){const escort=s.props.find(p=>p.kind==='escort');if(escort&&escort.hp>0){s.gold+=s.quest.reward||40;emit(s,'gold',{amount:s.quest.reward||40});}s.quest=null;}
+  if(J.isFinalBoss(s))J.finish(s);
+  else s.phase='reward';
+ }
 }
 function actionDef(s,index){if(index==='beaconMove')return s.beacon?{key:'beaconMove',target:'beaconStep',range:2,actualCost:0}:null;if(index==='move')return {key:'move',target:'step',range:1,actualCost:0};if(index==='flowstep')return {key:'flowstep',target:'leap',range:1,actualCost:0};if(index==='ultimate')return {key:'ultimate',target:s.school==='sword'?'leap':s.school==='palm'?'lineEnemy':'enemy',range:s.school==='finger'?3:2,actualCost:0};return s.hand[index]?cardInfo(s.hand[index],s):null;}
 function movementCost(s,index,x,y){const source=index==='beaconMove'?s.beacon:s.hero;if(!source)return 0;if(index==='beaconMove')return route(s,source,2).find(q=>q.x===x&&q.y===y)?.toll||0;return crosses(s,source,{x,y})&&!bridge(s,source,{x,y})?1:0;}
@@ -271,7 +296,7 @@ function act(s,index,x,y){
   n.momentum-=n.relics.includes('sheath')&&!n.relicUsed.sheath?2:3;n.relicUsed.sheath=true;emit(n,'ultimate',{school:n.school});
   if(n.school==='sword'){moveUnit(n,h,p,{active:true});refresh(n);for(const u of units(n).filter(u=>!allied(u)&&dist(u,h)===1))hit(n,u,4,{card:true,school:'sword'});}
   if(n.school==='palm'){hit(n,e,4,{card:true,school:'palm'});pushUnit(n,e,Math.sign(x-h.x),Math.sign(y-h.y),2);}
-  if(n.school==='finger'){hit(n,e,6,{card:true,school:'finger'});if(e.hp>0&&e.plan?.strong)interrupt(n,e,true);}
+  if(n.school==='finger'){hit(n,e,6,{card:true,school:'finger'});if(e.hp>0&&e.plan?.strong&&!isWeak(n,e))interrupt(n,e,true);}
  }else{
   if(n.circle&&n.guild.master&&[n.school,n.guild.master].includes(d.school))n.circle.ready=true;
   const c=n.hand.splice(index,1)[0];n.energy-=d.actualCost;n.discount=0;if(['move','chase'].includes(d.op))n.bodyDiscount=0;if(d.school==='finger')n.fingerDiscount=0;n.plays++;if(d.op==='power')n.activeCards.push(c);else(d.exhaust?n.exhaust:n.discard).push(c);emit(n,'card',{key:c.key,level:c.level});
@@ -295,7 +320,7 @@ function act(s,index,x,y){
   if(d.op==='heal'){const amount=Math.min(d.heal,h.maxHp-h.hp);h.hp+=amount;emit(n,'heal',{unit:h.id,amount});}
   if(d.op==='momentum')gain(n,d.momentum);if(d.op==='discount')n.discount+=d.discount;
   if(d.op==='wallhit'){const touch=DIRS.some(([dx,dy])=>!inside(s,e.x+dx,e.y+dy)||wall(n,e.x+dx,e.y+dy));attack(e,d.damage+(touch?d.bonus:0));}
-  if(d.op==='seal'){attack(e);if(e.hp>0&&e.plan?.strong)interrupt(n,e,true);schoolControl(n,e);}
+  if(d.op==='seal'){attack(e);if(e.hp>0&&e.plan?.strong&&!isWeak(n,e))interrupt(n,e,true);schoolControl(n,e);}
   if(d.op==='expose'){e.exposed=2;emit(n,'expose',{unit:e.id});schoolControl(n,e);}
   if(d.op==='disrupt'){if(d.strip)e.shield=0;e.suppressed=true;if(d.draw)draw(n,d.draw);schoolControl(n,e);}
   if(d.op==='root'){if(d.damage)attack(e);if(e.hp>0){e.rooted=true;emit(n,'root',{unit:e.id});schoolControl(n,e);}}
@@ -321,7 +346,7 @@ function resolveEnemy(n,id,frames=null){
   if(a.type==='banner'&&!n.props.some(q=>q.kind==='banner'&&q.owner===e.id)){const dest=DIRS.map(([dx,dy])=>({x:e.x+dx,y:e.y+dy})).find(q=>inside(n,q.x,q.y)&&!at(n,q.x,q.y)&&tile(n,q.x,q.y)==='floor');if(dest)putProp(n,'banner',dest,5,12,e.id);}
   if(a.type==='buildframe'){const points=ray(n,e,...a.dir),first=points.map(q=>at(n,q.x,q.y)).find(Boolean);if(!first||first.id===a.targetId){const stop=first?dist(e,first):99,dest=points.find(q=>dist(e,q)<stop&&!at(n,q.x,q.y)&&tile(n,q.x,q.y)==='floor');if(dest)putProp(n,'flag',dest,2,3,e.id);}}
   if(a.type==='charge'){e.charge=clone(a.charge);emit(n,'prepare',{unit:e.id,...a.charge});}
-  if(a.type==='cores'){for(const q of a.spots)putProp(n,'core',q,6,99,e.id);const cores=n.props.filter(q=>q.kind==='core'&&q.owner===e.id),source=cores[Math.floor(n.turn/4)%Math.max(1,cores.length)];if(source){e.charge={cells:ray(n,source,...toward(source,a.aim),4),damage:9,source:source.id};emit(n,'prepare',{unit:e.id,...e.charge});}}
+  if(a.type==='cores'){for(const q of a.spots)putProp(n,'core',q,6,99,e.id);e.charge=coreCharge(n,e,a.aim);if(e.charge)emit(n,'prepare',{unit:e.id,...e.charge});}
   if(a.type==='clearCharge')e.charge=null;
   if(a.type==='reinforce'){const q=[{x:1,y:2},{x:5,y:2},{x:3,y:2}].find(q=>!at(n,q.x,q.y)&&tile(n,q.x,q.y)==='floor');if(q&&living(n).filter(q=>!q.boss).length<2)n.enemies.push(newEnemy(n,'pawn',q.x,q.y));}
   if(a.type==='hazard'){const h={cells:a.cells,damage:a.damage,label:e.name+'·'+(a.label||'镇地'),starts:n.turn+1,expires:n.turn+(e.elite?2:1),source:e.id};n.hazards.push(h);emit(n,'hazard',h);}

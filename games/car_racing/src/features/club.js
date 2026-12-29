@@ -179,7 +179,7 @@ function refreshBriefing(){
     race:['竞速','开始竞速','8 辆车跑 '+SETTINGS.laps+' 圈，率先冲线获胜\n跟车借尾流，拾取道具超车','跟在前车身后 0.7 秒能触发尾流加速。留意慢车和移动路障。'],
     cup:['巡回杯','第 '+(series(profile,GAME.mode).stage+1)+' 站','三站各跑一圈，按名次累计积分\n总分前三解锁专属车漆','第一至第八名依次得 15、12、10、8、6、4、2、1 分，同分看本站名次。重选同一杯赛和人数即可续赛。'],
     time:['单圈计时','单圈计时',duo?'双人各跑一圈\n比一比谁的用时更短':'跑完一圈，挑战个人最佳用时\n重跑可与自己的影子车竞速',duo?'':'影子车跟随赛道、车型、调校、改装件和天气保存。'],
-    drift:['技巧挑战','挑战 90 秒','90 秒内拿到 5000 分\n漂移与落地得分，连段最高 4 倍','持续漂移来提高倍率，擦到护栏会打断连段。']
+    drift:['技巧挑战','挑战 90 秒','90 秒内拿到 5000 分\n弯中蓄力，松 Shift 得分，回正加分','蓄满就松 Shift。落地也能连段，最高 4 倍，碰护栏中断。']
   }[GAME.event];
   const keys=duo?
     'P1　方向键　转向 + 右 Shift 漂移'+(items?'　Enter 道具':'')+'\nP2　WASD　转向 + 左 Shift 漂移'+(items?'　空格 道具':''):
@@ -226,7 +226,7 @@ function updateRaceExtras(dt){
   }
   for(const k of humans){
     const valid=k.drifting&&Math.abs(k.slide)>.055&&k.railTimer<=0&&k.stunTimer<=0&&k.motion==='grounded'&&Math.abs(k.lateral)<ctx.course.routes[k.routeId].width;
-    if(valid&&!k.finished){k.chain+=dt;k.combo=Math.min(4,1+Math.floor(k.chain/1.5));k.driftScore+=Math.abs(k.speed)*dt*k.combo;
+    if(valid&&!k.finished){
       if(sparks.length<90&&!ctx.reducedMotion()){
         if((k.smokeDelay=(k.smokeDelay||0)-dt)<=0){
           k.smokeDelay=.055;
@@ -241,7 +241,7 @@ function updateRaceExtras(dt){
         mesh.position.addScaledVector(k.frame.forward,-1.6);
         scene.add(mesh);sparks.push({mesh,life:.28});
       }
-    } else if(k.motion!=='airborne'){k.chain=Math.max(0,k.chain-dt*1.5);k.combo=Math.min(4,1+Math.floor(k.chain/1.5));}
+    }
   }
   for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;p.mesh.position.y+=dt;p.mesh.scale.setScalar(p.smoke?.35+(.46-p.life)*2.7:Math.max(0,p.life*2));if(p.life<=0){scene.remove(p.mesh);sparks.splice(i,1);}}
   if(GAME.event==='drift'&&ctx.raceTime>=90){for(const h of karts.filter(isHuman)){h.finished=true;h.finishTime=ctx.raceTime;} }
@@ -310,7 +310,7 @@ function decorateResults(previous,hasGhost){
     title.textContent='技巧挑战 · '+(duo?'双人得分':k.driftScore>=5000?'挑战成功':'目标 5000 分');
     table.innerHTML='<thead><tr><th>车手</th><th>得分</th><th>特技落地</th><th>目标</th></tr></thead><tbody>'+
       sorted.map(r=>'<tr><td>'+driver(r)+'</td><td>'+Math.floor(r.driftScore)+'</td><td>'+r.trickCount+'</td><td>'+(r.driftScore>=5000?'达成':'差 '+Math.ceil(5000-r.driftScore)+' 分')+'</td></tr>').join('')+'</tbody>';
-    const tip=duo?'P1 拾取 '+k.coins+' 枚　P2 拾取 '+karts[1].coins+' 枚':k.driftScore>=5000?'个人最佳 '+Math.floor(profile.records[recordKey()])+' 分':k.trickCount?'连续漂移可累积 4 倍得分':'腾空后点按 Shift，翻转落地加分';
+    const tip=duo?'P1 拾取 '+k.coins+' 枚　P2 拾取 '+karts[1].coins+' 枚':k.driftScore>=5000?'个人最佳 '+Math.floor(profile.records[recordKey()])+' 分':k.trickCount?'弯中漂移蓄力，回正松 Shift 得高分':'腾空后点按 Shift，翻转落地加分';
     resultExtra.innerHTML='<b>'+tip+'</b>'+income;
     again.textContent='再战 90 秒 (R)';
     return;

@@ -172,3 +172,27 @@ test('dockside conversations follow earlier rulings and never add evidence',()=>
  assert.match(T.chapter(sept).visits.dock.talk[1],/掏钱/);
  assert.equal(T.chapter(sept,3).visits.dock.talk[0],dock.talk[0]);
 });
+
+test('exposing the prefect and correcting wrong verdicts have independent consequences',()=>{
+ const profiles=[
+  [['open','recover','report','public','lamps'],'一河灯火',/领回了印匣/],
+  [['open','sand','report','public','lamps'],'一河灯火',/二十亩/],
+  [['jail','recover','report','public','lamps'],'县门常开',/处分/],
+  [['open','recover','report','scapegoat','lamps'],'印匣未归',/蒋得顺/],
+  [['jail','blame','seize','defer','expel'],'印匣未归',/停职听勘/]
+ ];
+ for(const [orders,title,reason] of profiles){
+  const g=orders.reduce((g,id,i)=>advance(g,id,i===3),T.initial());
+  const end=advance(g,'appeal',true), outcome=T.ending(end);
+  assert.equal(outcome.title,title);
+  assert.match(outcome.lines[0],reason);
+  assert.match(outcome.acts[0].lines.join(''),/顾廷章名下，他被停职/);
+  if(T.past(g).hurt.length){
+   assert.match(outcome.lines.join(''),/错押和错罚撤销/);
+   const unresolved=T.ending(advance(g,'appeal'));
+   assert.equal(unresolved.title,'尚欠一纸');
+   assert.match(unresolved.lines.join(''),/顾廷章名下，他被停职/);
+   assert.doesNotMatch(unresolved.lines.join(''),/错押和错罚撤销/);
+  }
+ }
+});

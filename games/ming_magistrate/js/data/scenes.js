@@ -413,7 +413,18 @@
  // Each hearing question now includes a plausible objection rather than repeating an old answer.
  rewrite('trial-old',{title:'第一问：发现之日，就是发生之日？',instruction:'回应交接印的质疑，按原据中的前后依赖排列事件。',sources:['warehouse','dock_receipt','appointment_record'],items:[item('arrival','接印到任，其后复盘才发现短额','appointment_record'),item('lu','西埠据借拨条签收来粮','dock_receipt'),item('out','县仓凭批条发出四百石','warehouse')],hints:H('复盘的发现不能放在实际出粮之前。','陆庄收领据已发的借拨条；到任及盘仓是之后的事。','出粮 → 西埠据条收领 → 到任后复盘。')});
  rewrite('trial-delivery',{title:'第二问：后归档的回执能否另算？',instruction:'回应“归档日不同、可能另发一批”的说法，以验记核对两份引用。',panels:[panel('refund_sheet',[field('paper','原件','随承运人缴回'),field('delivery','县验引用','东栈乙联'),field('use','用途','庄欠退补')]),panel('prefecture_counter',[field('delivery','府发附件','赈运丙回，初十归档'),field('use','记账','急赈已拨'),field('paper','数量','四百石')])],hints:H('归档日是否等于交付日？先核附件和实收联。','验记说明乙联、丙回互见；初十归档没有新实收。','左选“县验引用”，右选“府发附件”。')});
- rewrite('trial-duty',{title:'第三问：一纸批准能包办多少责任？',instruction:'结合批文附件划定授权范围，再将实际行为分别归给经手人。',sources:['dock_receipt','merchant_counter','draft_sheet','prefecture_instruction','confession','authority_record'],items:[item('receive','超出中转约定占有来粮，并分得转售款','dock_receipt'),item('sell','安排转售与照号制单，要求带回县印原件','draft_sheet'),item('approve','另批保留退补声明，以同次实收销拨赈','prefecture_instruction'),item('alter','经手县仓错账与邻垫“已领”的誊记','confession')],hints:H('借拨许可只授权中转，不把后续行为全变成奉命。','分清获利、设单、后来批令及县仓誊记。','四项依次归陆、许、顾、陶。')});
+ rewrite('trial-duty',{
+  title:'第三问：一纸批准能包办多少责任？',instruction:'对读去岁批文和三月复令，再查底联。谁准了什么，谁又从中得了钱？',
+  sources:['dock_receipt','merchant_counter','draft_sheet','prefecture_instruction','confession','authority_record'],
+  items:[
+   item('approve','去岁只准中转，三月却准同一批粮抵两笔账','authority_record'),
+   item('alter','认下账目有错，却把起意之日说在制单之后','confession'),
+   item('receive','本应照数转交，却又从承运人手里分到粮款','merchant_counter'),
+   item('sell','自称只管承运，却在看过草稿后遣人取押','draft_sheet')
+  ],
+  wrong:'再核一次。批文准谁暂存？底联上谁给谁钱？认罪状里的日子，能对上清单草稿吗？',
+  hints:H('先分清批文上的批准人和收粮人。再看底联，分清付钱和收钱的两家。','初七清单已制好，认罪状却说初九才起意。托人取押的也另有其人。','两次批文归顾廷章，供词归陶承简，分得粮款归陆文谦，遣人取押归许慎行。')
+ });
  for(const id of ['trial-old','trial-delivery','trial-duty'])at(id).title=puzzles[id].title;
  // Remove pre-solution explanations and keep conflicting accounts on stage.
  at('names-intro').beats[3]=beat('shen','先去两处问。欠的是哪笔、纸是谁家的，别只凭来人一句话，也别只凭单上那个名字。');

@@ -9,6 +9,9 @@
     arcane:{desc:'法师、牧师和重甲的协同战。密集阵型也可能成为火球的靶子。',red:[['heavy_knight',4],['mage',4],['priest',2]],blue:[['giant',2],['mounted_archer',7],['priest',2]]}
   };
   let history=[], elapsed=0, scores={red:0,blue:0}, mode='classic', initial={red:1,blue:1}, hudAt=0;
+  const defaultStorm={delay:10,radius:650,speed:5};
+  const storm=()=>W.Campaign?.current?.storm||defaultStorm;
+  const controlTarget=()=>W.Campaign?.current?.controlTarget??30;
   const modes={classic:'击败全部敌军；180 秒后按剩余生命比例结算。',control:'独占中央据点持续得分，先到 30 分获胜；歼灭敌军也可获胜。',storm:'10 秒后安全圈收缩，圈外持续受伤。迫使远程部队进入近战！'};
   function snap(){return W.Game.state.units.map(u=>({typeId:u.typeId,team:u.team,x:u.pos.x,y:u.pos.y}));}
   function remember(){history.push({units:snap(),map:W.Terrain.current,orders:W.Orders?.plan});if(history.length>30)history.shift();}
@@ -41,12 +44,12 @@
     const red=alive.filter(u=>u.team==='red').length,blue=alive.length-red;
     const time=elapsed.toFixed(1)+' 秒';
     const timed=elapsed>=180;
-    const control=mode==='control'&&(timed||scores.red>=30||scores.blue>=30);
+    const control=mode==='control'&&(timed||scores.red>=controlTarget()||scores.blue>=controlTarget());
     const cause=control?(timed?'限时积分':'据点积分')+' '+Math.floor(scores.red)+' : '+Math.floor(scores.blue):
-      timed?'限时结束，按剩余生命比例结算':winner==='draw'?'双方同时阵亡':'敌军已全灭';
+      timed?'限时结束，按剩余生命比例结算':winner==='draw'?'双方同时阵亡':winner==='red'?'蓝军已全灭':'红军已全灭';
     $('bannerSub').textContent= cause+' · '+time+' · 红军剩 '+red+' 人，蓝军剩 '+blue+' 人';
     $('btnRematch').textContent='再战一局';$('btnChangeSide').hidden=true;
-    if(W.Campaign)W.Campaign.result(winner);
+    if(W.Campaign)W.Campaign.result(winner,cause);
     if(W.Siege?.active){
       W.Siege.report();
       const played=s.lastPilotTeam;
@@ -59,17 +62,31 @@
     W.Review?.finish(elapsed,scores);W.Sound?.finish(winner);
     ($('btnNextLevel').hidden?$('btnRematch'):$('btnNextLevel')).focus?.({preventScroll:true});
   }
-  function radius(time=elapsed){return Math.max(85,650-Math.max(0,time-10)*5);}
+  function radius(time=elapsed){const field=storm();return Math.max(85,field.radius-Math.max(0,time-field.delay)*field.speed);}
   function step(dt){const s=W.Game.state;elapsed+=dt;
-    if(mode==='control'){const count={red:0,blue:0};for(const u of s.units)if(u.alive&&Math.hypot(u.pos.x,u.pos.y)<115)count[u.team]++;for(const team of ['red','blue'])if(count[team]&&!count[team==='red'?'blue':'red']){scores[team]+=dt;if(scores[team]>=30)finish(team);}}
-    if(mode==='storm'&&elapsed>10){const r=radius();for(const u of s.units)if(u.alive&&Math.hypot(u.pos.x,u.pos.y)>r){u.hp=Math.max(0,u.hp-dt*(5+u.maxHp*.025));if(u.hp===0)W.Physics.kill(u);}}
+    if(mode==='control'){
+      const count={red:0,blue:0},target=controlTarget();
+      for(const u of s.units)if(u.alive&&Math.hypot(u.pos.x,u.pos.y)<115)count[u.team]++;
+      if(!!count.red!==!!count.blue){
+        const team=count.red?'red':'blue';
+        scores[team]+=dt;
+        if(scores[team]>=target-1e-8){scores[team]=target;finish(team);}
+      }
+    }
+    if(mode==='storm'&&elapsed>storm().delay){const r=radius();for(const u of s.units)if(u.alive&&Math.hypot(u.pos.x,u.pos.y)>r){u.hp=Math.max(0,u.hp-dt*(5+u.maxHp*.025));if(u.hp===0)W.Physics.kill(u);}}
     if(!s.winner)W.Review?.record(elapsed,scores);
     if(elapsed>=180&&!s.winner){const hp={red:0,blue:0};for(const u of s.units)if(u.alive)hp[u.team]+=u.hp;const diff=mode==='control'?scores.red-scores.blue:hp.red/initial.red-hp.blue/initial.blue;finish(Math.abs(diff)<.001?'draw':diff>0?'red':'blue');}
   }
-  function steer(u){if(mode!=='control'||Math.hypot(u.pos.x,u.pos.y)<88)return;const d=Math.hypot(u.pos.x,u.pos.y);u.thrustX=-u.pos.x/d*u.moveSpeed*C.THRUST_SCALE;u.thrustY=-u.pos.y/d*u.moveSpeed*C.THRUST_SCALE;}
+  function steer(u){
+    if(mode!=='control'&&!(mode==='storm'&&W.Campaign?.active))return;
+    const d=Math.hypot(u.pos.x,u.pos.y);
+    if(d<(mode==='control'?88:radius()))return;
+    u.thrustX=-u.pos.x/d*u.moveSpeed*C.THRUST_SCALE;
+    u.thrustY=-u.pos.y/d*u.moveSpeed*C.THRUST_SCALE;
+  }
   function draw(ctx,replay){const tally=replay?.scores||scores;const s=W.Game.state, m=s.phase==='setup'?$('battleMode').value:mode;
-    ctx.save();if(m==='control'){const leader=s.phase==='setup'||tally.red===tally.blue?'#ffe8a7':tally.red>tally.blue?'#e93b32':'#316fe7';ctx.fillStyle=leader+'18';ctx.strokeStyle=leader;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,115,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([5,8]);ctx.beginPath();ctx.arc(0,0,125,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#283731';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText('争夺据点 / 30',0,-140);}
-    if(m==='storm'){const r=s.phase==='setup'?650:radius(replay?.time);ctx.fillStyle='#b676ce22';ctx.beginPath();ctx.rect(-C.BOUND_X,-C.BOUND_Y,2*C.BOUND_X,2*C.BOUND_Y);ctx.arc(0,0,r,0,Math.PI*2,true);ctx.fill('evenodd');ctx.strokeStyle='#c6a1da';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}ctx.restore();
+    ctx.save();if(m==='control'){const leader=s.phase==='setup'||tally.red===tally.blue?'#ffe8a7':tally.red>tally.blue?'#e93b32':'#316fe7';ctx.fillStyle=leader+'18';ctx.strokeStyle=leader;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,115,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([5,8]);ctx.beginPath();ctx.arc(0,0,125,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#283731';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillText('争夺据点 / '+controlTarget(),0,-140);}
+    if(m==='storm'){const r=radius(s.phase==='setup'?0:replay?.time);ctx.fillStyle='#b676ce22';ctx.beginPath();ctx.rect(-C.BOUND_X,-C.BOUND_Y,2*C.BOUND_X,2*C.BOUND_Y);ctx.arc(0,0,r,0,Math.PI*2,true);ctx.fill('evenodd');ctx.strokeStyle='#c6a1da';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}ctx.restore();
   }
   function caption(s,ready){
     if(s.winner||W.Review?.current)return '';
@@ -103,8 +120,8 @@
     $('phaseLabel').textContent=replay?'战况回放':W.Pilot?.picking?'选择士兵':s.winner?'战斗用时':
       setup?W.Campaign?.active?'你指挥红军':'准备部署':s.paused?'已暂停':siege?'攻城倒计时':W.Pilot?.unit?'附身中':'交战中';
     $('objectiveLabel').textContent=siege?(setup?'红攻蓝守 · 120 秒':W.Siege.objective(replay,W.Pilot?.unit?.team)):
-      m==='control'?(setup?'独占据点 30 秒':`据点 ${Math.floor(tally.red)} : ${Math.floor(tally.blue)} / 30`):
-      m==='storm'?(setup?'10 秒后缩圈':t<10?Math.ceil(10-t)+' 秒后缩圈':'圈外持续受伤'):'歼灭全部敌军';
+      m==='control'?(setup?'累计独占据点 '+controlTarget()+' 秒':`据点 ${Math.floor(tally.red)} : ${Math.floor(tally.blue)} / ${controlTarget()}`):
+      m==='storm'?(setup?storm().delay+' 秒后缩圈':t<storm().delay?Math.ceil(storm().delay-t)+' 秒后缩圈':'圈外持续受伤'):'歼灭全部敌军';
     const id=s.input.selectedTypeId;if(id&&$('unitDetail').dataset.unit!==id){$('unitDetail').dataset.unit=id;const [skill,cooldown,hint]=W.Combat.skill({typeId:id});
       $('unitDetail').innerHTML='<strong>'+T[id].name+'</strong><p>'+T[id].desc+'</p><p>生命 '+T[id].hp+' · 攻击 '+T[id].attack+' · 造价 '+T[id].cost+'</p><strong>附身 · '+skill+'</strong><p>'+hint+'。冷却 '+cooldown+' 秒。</p>';}
     for(const id of ['scenario','btnScenario','battleMode','formation','btnUndo','btnLoad','btnSave','btnErase','btnRandom'])$(id).disabled=s.phase==='battle';

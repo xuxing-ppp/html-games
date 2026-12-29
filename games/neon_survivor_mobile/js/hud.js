@@ -71,7 +71,7 @@
       HUD._lowHp = low;
       el.lowHpWarn.classList.toggle("hidden", !low);
       el.xpFill.style.width = (U.clamp(state.xp / state.xpNext, 0, 1) * 100) + "%";
-      el.lvText.textContent = "Lv " + state.level;
+      el.lvText.textContent = "Lv " + state.level + (state.xp >= state.xpNext ? " ↑" : "");
       el.timerText.textContent = U.fmtTime(state.time);
       el.killText.textContent = "☠ " + state.kills;
       if (el.stageTag) {

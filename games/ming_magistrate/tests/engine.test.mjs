@@ -90,3 +90,24 @@ test('the two wharf enquiries differ at the hearing but supply the same papers',
   assert.equal(reload(solve(g)).phase,'result');
  }
 });
+
+test('final hearing requires the originals and cannot be solved by pairing rows in display order',()=>{
+ let g=campaign({until:'trial-duty'}).game;
+ const p=M.puzzles[g.node];
+ assert.equal(p.items.find(i=>i.id==='approve').document,'authority_record');
+ assert.equal(p.items.find(i=>i.id==='receive').document,'merchant_counter');
+ for(const [i,item] of p.items.entries()){
+  assert(g.documents[item.document]);
+  g=act(g,{type:'place',item:item.id,target:p.targets[i].id});
+ }
+ g=act(reload(g),{type:'submitPuzzle'});
+ assert.equal(g.phase,'node');
+ assert.equal(g.trial.length,2);
+ assert.match(g.feedback.text,/底联/);
+ // Previously saved slips keep their IDs even though their order and text changed.
+ for(const [item,target] of Object.entries({receive:'lu',sell:'xu',approve:'gu',alter:'clerk'}))
+  g=act(g,{type:'place',item,target});
+ const result=act(reload(g),{type:'submitPuzzle'});
+ assert.equal(result.phase,'result');
+ assert.equal(act(result,{type:'advance'}).verdict,'complete');
+});

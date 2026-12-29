@@ -31,6 +31,8 @@
     LATE_BALANCE_START: 8,
     LATE_BALANCE_END: 15,
     LATE_BOSS_STAGGER: 2,
+    BOSS_UPGRADE_DELAY: 6,  // 最后一名首领入场后先留出走位时间，经验照收
+    LATE_UPGRADE_GAP: 3,
     VOLLEY_RANGE: 300,       // Rejoin the fight before painting lanes across the player.
     VOLLEY_APPROACH: 115,
     LATE_RELIEF_SECONDS: 8,
@@ -653,7 +655,11 @@
     bossHpFactor: function (t) { return (1 + 0.2 * t + 0.006 * t * t) * anchored(t, BOSS_HP_RATIO); },
     speedFactor: function (t) { return 1 + 0.03 * t; },
     dmgFactor: function (t) { return anchored(t, DMG_POINTS); },
-    xpForLevel: function (N) { return Math.floor(3 + 2.2 * N + Math.pow(N, 1.2)); },
+    // 前 72 级保留原有成型速度。之后分 28 级放缓，避免无尽阶段倍率继续累积。
+    xpForLevel: function (N) {
+      const pace = 1 + 0.6 * U.clamp((N - 72) / 28, 0, 1);
+      return Math.floor((3 + 2.2 * N + Math.pow(N, 1.2)) * pace);
+    },
     // 无尽模式:通关后随(超时分钟)额外敌血/敌伤倍率
     endlessHpMul: function (overMin) { return 1 + 0.22 * overMin + 0.01 * overMin * overMin; },
     endlessDmgMul: function (overMin) { return 1 + 0.04 * overMin; },

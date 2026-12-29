@@ -4,6 +4,7 @@
   'use strict';
   const W=52, H=32, N=W*H, FPS=8, DAY=24*FPS;
   const MAX=150, HISTORY=320, ARCHIVE=600, LOG=36;
+  const RABBIT_LIMIT=98;
   const LAND=0, WATER=1, ROCK=2, TREES=3;
   const seasons=['春','夏','秋','冬'];
   const grounds=['草甸','湖水','石坡','林地'];
@@ -65,7 +66,7 @@
     if (p) {
       p.young++;q.young++;
       a.face=p.face;
-      record(w,named(p)+' 家添了'+(a.mutant?'新毛色的':'')+'小'+(kind?'狐狸':'兔')+'「'+named(a)+'」',id);
+      record(w,named({id:a.family})+'家第 '+a.generation+' 代添了'+(a.mutant?'新毛色的':'')+'小'+(kind?'狐狸':'兔')+'「'+named(a)+'」',id);
       const plot=w.plot;
       if(plot?.guest && !plot.child && (plot.guest===p.id || plot.guest===q.id)) {
         plot.child=id;
@@ -124,7 +125,7 @@
       if (!g) continue;
       const heat=clamp(1-Math.abs(c.temp-20)/25,0,1);
       const life=heat*Math.min(1,w.moisture[i]*1.85);
-      const rate=.078*c.sun*life*(forest?.65:1)-.003-.019*Math.max(0,.6-life);
+      const rate=.072*c.sun*life*(forest?.65:1)-.003-.019*Math.max(0,.6-life);
       w.grass[i]=clamp(g+rate,0,1);
       if (g>.58 && random(w)<.073*c.sun*life) {
         const x=i%W+Math.floor(random(w)*5)-2, y=Math.floor(i/W)+Math.floor(random(w)*5)-2;
@@ -279,10 +280,10 @@
     w.animals=w.animals.filter(a=>a.energy>0);
     if (w.dead.length>ARCHIVE) w.dead.splice(0,w.dead.length-ARCHIVE);
   }
-  function reproduce(w) {
+  function reproduce(w,c) {
     const vegetated=w.grass.reduce((n,g)=>n+Number(g>.3),0);
     const foxes=w.animals.reduce((n,a)=>n+a.kind,0), counts=[w.animals.length-foxes,foxes];
-    const room=[Math.min(98,vegetated/9+Math.min(2,vegetated/6)),Math.min(14,counts[0]/9+2)];
+    const room=[Math.min(RABBIT_LIMIT,vegetated/9+Math.min(2,vegetated/6)),Math.min(14,counts[0]/9+2)];
     // Both parents invest energy. A rich patch raises local fertility, but
     // a collapsed food chain never repopulates itself from nowhere.
     const starting=w.animals.length;
@@ -307,10 +308,15 @@
       const child=spawn(w,k,a.x,a.y,a,mate);
       if (!child) continue;
       counts[k]++;w.births++;
+      // Crowded meadows and temperatures outside a rabbit's comfortable
+      // range lengthen recovery. Sparse groups can still rebound quickly.
+      const crowding=(counts[0]/RABBIT_LIMIT)**2;
       for (const p of [a,mate]) {
         if (p.state==='court') p.state='wander';
         p.energy-=k?14:20;
-        p.fertile=w.tick+Math.floor(DAY*((k?1.95:.98)+random(w)*.75));
+        const stress=Math.max(0,Math.abs(c.temp-p.comfort)-5);
+        const recovery=k?1.95:.98+2.55*crowding+.1*stress;
+        p.fertile=w.tick+Math.floor(DAY*(recovery+random(w)*.75));
       }
     }
   }
@@ -395,7 +401,7 @@
     }
     if (w.animals.some(a=>a.energy<=0)) retire(w);
     separate(w);
-    if (w.tick%FPS===0) reproduce(w);
+    if (w.tick%FPS===0) reproduce(w,c);
     if (w.tick%(DAY/4)===0) sample(w);
   }
 

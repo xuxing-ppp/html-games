@@ -85,3 +85,15 @@ test('wheel retention setting survives save and battle mapping, old saves defaul
  delete run.settings.retainDeadSkills;
  assert.equal(T.restore(JSON.stringify(run),registry).settings.retainDeadSkills,true);
 });
+
+test('large solo brackets default to normals while explicit settings and saved draws win',()=>{
+ for(const size of T.SIZES){
+  const run=T.draw(registry,{size,teamSize:1},217);
+  assert.equal(run.bracket.filterElite,size>=32);
+  if(size>=32)assert(run.bracket.entrants.every(id=>registry.get(id).rosterType==='normal'));
+ }
+ assert.equal(T.draw(registry,{size:64,teamSize:3},217).bracket.filterElite,false);
+ const mixed=draw(128,1,false);
+ assert(mixed.bracket.entrants.includes('liangchenIV'));
+ assert.deepEqual(plain(T.restore(JSON.stringify(mixed),registry)),plain(mixed));
+});

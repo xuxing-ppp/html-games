@@ -34,6 +34,17 @@ test('Every garden has a legal, complete solution and needs player input', () =>
     }
   }
 });
+test('The finale rewards both a faster three-seed route and the single-seed shortcut',()=>{
+  const level=levels.at(-1);
+  const shortcut=simulate(level,[27]), guided=simulate(level,level.seeds);
+  assert.deepEqual(shortcut.at(-1).flowers,level.buds);
+  assert.equal(shortcut.at(-1).thorn,null);
+  assert.ok(guided.length < shortcut.length);
+  for(const omit of level.seeds) {
+    const end=simulate(level,level.seeds.filter(i=>i!==omit)).at(-1);
+    assert.ok(end.thorn!==null || end.flowers.length<level.buds.length);
+  }
+});
 test('Flowers can outlive their leaves. Thorns stop growth at first contact.', () => {
   const voyage = simulate(levels[3],levels[3].seeds).at(-1);
   assert.ok(voyage.flowers.some(i=>!voyage.cells[i]));

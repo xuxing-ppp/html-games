@@ -701,3 +701,17 @@ test('paint hits enemies independently when they enter the same pool at differen
  assert.equal(first.hp,997);assert.equal(second.hp,997);
  dispose(e);
 });
+
+test('a 25 HP fighter winning untouched against 100 HP is not a comeback',()=>{
+ const sim=c.ArenaForge.battle({...M.defaults(),left:['liangchenIV'],right:['cactus']},2802362504);
+ try{
+  const teams=sim.engine.game.teams,stats=new M.DuelStats(teams);
+  while(!sim.done){sim.step();stats.record(sim.session.steps,teams);}
+  assert.equal(sim.winner,'left');assert.equal(teams[0].balls[0].hp,25);
+  assert.match(stats.describe(0),/蓝方损失/);
+ }finally{sim.dispose();}
+ const teams=(a,b)=>[a,b].map(hp=>({balls:[{hp}]}));
+ const stats=new M.DuelStats(teams(100,25));
+ stats.record(60,teams(80,20));assert.doesNotMatch(stats.describe(1),/翻盘/);
+ stats.record(61,teams(80,10));assert.match(stats.describe(1),/蓝方生命比例落后 40 个百分点/);
+});

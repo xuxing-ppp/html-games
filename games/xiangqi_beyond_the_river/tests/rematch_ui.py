@@ -70,6 +70,21 @@ with sync_playwright() as p:
     assert page.evaluate('state.phase==="map" && state.school==="palm" && !rematch')
     page.reload(wait_until='networkidle')
     assert '卸力掌' in page.locator('.title-journey').inner_text()
+    # An older game could be saved after choosing the final card, before the relic.
+    page.evaluate("""()=>{
+      const s=G.newRun({seed:42}),node=s.maps[2].find(n=>n.type==='boss');
+      Object.assign(s,{phase:'reward',chapter:3,row:node.row,nodeId:node.id,boss:3,completed:35});
+      s.reward={gold:80,cards:['guard'],cardDone:true,relics:['heart'],relicDone:false};
+      localStorage.setItem(SAVE,JSON.stringify(s));
+    }""")
+    page.reload(wait_until='networkidle')
+    assert '查看结局' in page.locator('.title-journey').inner_text()
+    click('continue')
+    assert '36程' in page.locator('.result-screen').inner_text()
+    assert page.evaluate('state.phase==="victory" && !state.reward && !state.relics.includes("heart")')
+    page.reload(wait_until='networkidle')
+    assert page.locator('[data-action=continue]').count()==0
+    assert page.evaluate('JSON.parse(localStorage.getItem(SAVE)).completed')==36
     assert not errors, errors
     browser.close()
-print('PASS last turn, save, exact battle retry and first-move cue')
+print('PASS last turn, save, exact battle retry, first-move cue and old final reward')
