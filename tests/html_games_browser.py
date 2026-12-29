@@ -25,6 +25,7 @@ with sync_playwright() as p:
             page.screenshot(path=str(OUT/f'{name}-home-{w}.png'))
         page.set_viewport_size({'width':1440,'height':900})
         if name=='function_missel':
+            page.locator('#duel-open').click()
             page.locator('#humans').fill('2');page.locator('#ais').fill('0')
         page.locator('button[type=submit]').click()
         page.wait_for_function('window.MissileApp ? !MissileApp.home : !!LifeApp.config')

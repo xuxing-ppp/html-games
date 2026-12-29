@@ -28,23 +28,24 @@ input[type=range]{padding:0;accent-color:var(--leaf)}
 #surround{z-index:-1;overflow:hidden;background:#7eaa65}
 #surround #eco-map{filter:saturate(.85);pointer-events:none}
 #surround:after{content:'';background:radial-gradient(ellipse farthest-side,#d6eea966 50%,#2658420c),linear-gradient(#183f3440,#fff3b51f 33%,#204b3526)}
-#home,.brand,#home nav,.instruction,.rack,.tools-heading,.segmented,.zoom,#draw-tools{display:flex;align-items:center}
-#home{min-height:64px;flex:none;background:var(--fir);color:var(--paper);gap:18px;padding:6px clamp(14px,3vw,60px);box-shadow:0 3px 14px #112e2630}
-.brand{gap:9px;white-space:nowrap}
+#bar,.brand,#bar nav,.instruction,.rack,.tools-heading,.segmented,.zoom,#draw-tools{display:flex;align-items:center}
+#bar{min-height:64px;flex:none;background:var(--fir);color:var(--paper);gap:18px;padding:6px clamp(14px,3vw,60px);box-shadow:0 3px 14px #112e2630}
+#bar .brand,#eco-bar .brand{gap:7px;white-space:nowrap;padding:0 8px}
+#go-home svg{width:19px;height:19px}
 #mascot{width:64px;height:52px}
-.brand h1{font-size:28px;line-height:1.1;letter-spacing:.09em}
 .game-version{color:#c1dfb9;font-size:14px}
-#home nav{margin-left:auto;gap:6px}
-#home button{white-space:nowrap;font-size:16px}
-#home button:hover:enabled{background:#ffffff23}
-#home .sound{min-width:38px;padding:5px}
-#select-level,#lab-back,#home #tools-toggle{border:1px solid #b9d8b677}
+#bar nav{margin-left:auto;gap:6px}
+#bar button{white-space:nowrap;font-size:16px}
+#bar button:hover:enabled{background:#ffffff23}
+#bar .sound{min-width:38px;padding:5px}
+#select-level,#lab-back,#bar #tools-toggle{border:1px solid #b9d8b677}
 #select-level b{color:var(--sun);padding-bottom:5px}
-#home #eco-open{color:var(--sun)}
+#bar #eco-open{color:var(--sun)}
 body[data-scene=garden] :is(#lab-back,#help,#mode-name),
-body:not([data-scene=garden]) :is(#garden-help,#lab-open,#select-level),
+body:not([data-scene=garden]) :is(#garden-help,#new-bed,#select-level),
 body[data-scene=setup] #eco-open,
-body[data-scene=river] :is(#home,#surround){display:none}
+body:is([data-scene=river],[data-scene=home]) :is(#bar,#surround),
+body:not([data-scene=home]) #home{display:none}
 #app,#wilds,#ecology{flex:auto;min-height:0;min-width:0}
 #app,#wilds{padding:clamp(14px,2vh,24px) clamp(18px,2vw,40px)}
 #app{display:grid}
@@ -114,10 +115,9 @@ dialog::backdrop{background:#17342970;backdrop-filter:blur(5px)}
 .reading p+p{margin-top:12px}
 dialog>button{flex:none;background:#dae6bc}
 @media(max-width:1000px){
-  #home{padding-inline:14px;gap:10px}
-  #home nav{gap:1px}
-  #home button{padding:6px 10px}
-  .brand h1{font-size:24px}
+  #bar{padding-inline:14px;gap:10px}
+  #bar nav{gap:1px}
+  #bar button{padding:6px 10px}
   #mascot{width:47px;height:40px}
   #tools{position:absolute;left:0;top:0;z-index:4;max-height:100%;width:min(320px,97%);border:1px solid #b0ba90}
   .setup{width:min(410px,54vw)}
@@ -133,18 +133,17 @@ dialog>button{flex:none;background:#dae6bc}
   #stats button{min-height:26px;padding:3px 9px}
 }
 @media(max-width:620px){
-  #home{padding:5px 9px;min-height:0;gap:3px;flex-wrap:wrap}
-  .brand{gap:4px}
-  .brand h1{font-size:20px}
+  #bar{padding:5px 9px;min-height:0;gap:3px;flex-wrap:wrap}
+  #bar .brand{gap:4px;padding-inline:5px}
   .game-version{font-size:12px}
   #mascot{width:40px;height:33px}
-  #home button{font-size:14px;min-height:33px;padding:4px 8px}
-  #home button svg{height:18px;width:18px}
-  #home .sound{min-width:28px;padding:3px}
+  #bar button{font-size:14px;min-height:33px;padding:4px 8px}
+  #bar button svg{height:18px;width:18px}
+  #bar .sound{min-width:28px;padding:3px}
   #select-level,#lab-back{order:1}
-  #home #select-level{margin:0 auto;flex-basis:100%;min-height:29px;padding:1px 7px;border:none}
-  body[data-scene=lab] .brand{display:none}
-  body[data-scene=lab] #lab-back{order:-1}
+  #bar #select-level{margin:0 auto;flex-basis:100%;min-height:29px;padding:1px 7px;border:none}
+  body[data-scene=lab] #mascot{display:none}
+  body[data-scene=lab] #lab-back{order:0}
   body[data-scene=setup] #lab-back{order:0}
   #app,#wilds{padding:10px 12px 14px}
   #setup{padding:18px 13px}
@@ -172,10 +171,9 @@ dialog>button{flex:none;background:#dae6bc}
   #lab-text{flex-basis:100%}
 }
 @media(max-height:540px){
-  #home{padding-block:3px;min-height:0}
-  #home button{min-height:32px;padding-block:3px}
+  #bar{padding-block:3px;min-height:0}
+  #bar button{min-height:32px;padding-block:3px}
   #mascot{height:34px;width:42px}
-  .brand h1{font-size:22px}
   #app,#wilds{padding:8px 13px 12px}
   .rack{padding-block:4px}
   .rack button,.rack .primary{min-height:34px;font-size:15px;padding-block:6px}
@@ -201,7 +199,7 @@ dialog>button{flex:none;background:#dae6bc}
   #tools{padding:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#home #eco-open.ready{background:#fff6d91c;box-shadow:inset 0 0 0 1px #f2d07985}
+#bar #eco-open.ready{background:#fff6d91c;box-shadow:inset 0 0 0 1px #f2d07985}
 #viewport{container-type:size}
 @container (max-aspect-ratio:1/1){
   #viewport.wide-grid #grid{width:100cqh;height:100cqw;top:50%;left:50%;transform:translate(-50%,-50%) matrix(0,1,1,0,0,0)}

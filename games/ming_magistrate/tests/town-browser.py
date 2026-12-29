@@ -153,6 +153,7 @@ def run(page):
     assert page.locator('.town-plaque h1').inner_text() == '一河灯火'
     matrix('end')
     button('手札')
+    assert '半年判词' in page.locator('.town-log .case-bookmark').inner_text()
     assert page.locator('.town-log > details').count() == 6
     click('[data-disclosure-key="town-log-0"] > summary')
     click('[data-disclosure-key="town-talk-0-dock"] > summary')

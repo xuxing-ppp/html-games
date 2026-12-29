@@ -45,16 +45,11 @@
   #results .you td { background: rgba(255,210,63,0.08); }
 
   /* 领奖台 */
-  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin: 18px auto 6px; }
-  .podium .spot { text-align: center; padding: 12px 14px; border-radius: 14px 14px 0 0; border: 3px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); min-width: 110px; }
-  .spot.p1 { background: linear-gradient(180deg, rgba(255,210,63,0.32), rgba(255,210,63,0.06)); min-height: 130px; border-color: #ffd23f; }
-  .spot.p2 { background: linear-gradient(180deg, rgba(200,200,210,0.25), rgba(200,200,210,0.05)); min-height: 108px; }
-  .spot.p3 { background: linear-gradient(180deg, rgba(205,127,50,0.25), rgba(205,127,50,0.05)); min-height: 92px; }
-  .spot .medal { font-size: 34px; line-height: 1; }
-  .spot .sw { display: block; width: 28px; height: 28px; border-radius: 50%; margin: 4px auto; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
-  .spot .who { font-weight: 900; font-size: 14px; margin-top: 4px; }
-  .spot .t { font-size: 13px; opacity: 0.95; font-variant-numeric: tabular-nums; }
-  .spot .best { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+  .podium {display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:12px auto}
+  .spot {min-width:108px;background:#faf1d926;border-bottom:3px solid #df9463;padding:5px 10px;font-size:15px;font-weight:800}
+  .spot.p1 {background:#ffcf40;color:#122338;border-color:#fa7646;padding-top:11px}
+  .spot.p2 {border-color:#b9d3e8}
+  .spot b {font-size:1.4em;margin-right:6px}
   .hidden { display: none !important; }
   #loading { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0b1020; color: #cfe; font-size: 18px; }
 

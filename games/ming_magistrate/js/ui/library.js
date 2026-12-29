@@ -9,10 +9,35 @@
  function Dossier(v){const g=v.game,chapter=v.ui.recordChapter??g.chapter;return el('div',null,el('nav',{className:'record-tabs'},M.chapters.slice(0,g.chapter+1).map((label,i)=>B(label,()=>v.set({recordChapter:i}),{'aria-pressed':i===chapter}))),el('h3',null,'已证事实'),Object.entries(g.facts).filter(([id])=>M.factDefinitions[id].chapter===chapter).map(([id,f])=>el('article',{className:'fact-entry'},el('p',null,M.factDefinitions[id].text),f.sources.map(id=>B(M.mysteryDocuments[id].title,()=>v.push('document',{id}))))),!Object.keys(g.facts).some(id=>M.factDefinitions[id].chapter===chapter)&&prose('暂无已证事实。'),el('h3',null,'已得材料'),el('div',{className:'record-list'},Object.keys(g.documents).filter(id=>g.documents[id].chapter===chapter).map(id=>B([el('strong',null,M.mysteryDocuments[id].title),el('span',null,M.mysteryDocuments[id].kind,' · ',M.mysteryDocuments[id].eventDate)],()=>v.push('document',{id}),{'data-document-id':id}))));}
  function Recap(v,scene){const g=v.game;if(scene){let temp={...g,node:scene,explorationFocus:null};if(scene.startsWith('visit-'))temp={...g,node:'autumn-explore',explorationFocus:scene.slice(6)};const n=M.currentNode(temp),count=g.read[scene]??0;return el('div',{className:'recap-copy'},el('h3',null,n.title),M.sceneBeats(temp).slice(0,count).map((b,index)=>el('section',null,el('strong',null,b.speaker==='narrator'?'':M.personCaption(b.speaker)),el(M.Prose,{text:b.text,onTerm:term=>v.push('term',{term}),readingKey:`recap-${scene}-${index}`}))));}
   return el('div',{className:'record-list'},[...g.seenNodes,...g.explored.map(p=>'visit-'+p)].filter(id=>g.read[id]).map(id=>B((M.sceneById[id]??M.explorationVisits[id.slice(6)]).title,()=>v.push('recap',{scene:id}))));}
+ // Read the active question and the player's own record. Keep hints in their separate reader.
+ function CaseBookmark(v){
+  const g=v.game,n=M.currentNode(g),last=g.history.at(-1);
+  const heading=g.chapter<4?'第'+'一二三四'[g.chapter]+'案 · ':'';
+  const p=n.type==='puzzle'&&M.puzzles[n.puzzle];
+  const questions=['这笔粮，究竟该向哪一户催收？','那夜装上船的粮食去了哪里？','名册上记的人，和领到粮的人，是同一个吗？','这份供词和原来的文书对得上吗？','哪几件事有原据，能经得起堂上追问？'];
+  let next=questions[g.chapter];
+  if(g.phase==='ending')next='四案已毕。可从剧情回顾重读当日的证词。';
+  else if(g.phase==='result')next=g.feedback?.kind==='limited'?'本轮补证已止，回堂听取裁定。':'这一步已核清，回到案头听完下文。';
+  else if(p)next=p.instruction;
+  else if(n.type==='map')next=n.goal||'前往'+M.places[n.target].name+'查访。';
+  else if(n.type==='explore')next=M.exploreReady(g)?'已有材料可整理。可回案头，也可继续查访。':'在舆图上挑一处查访，问清那几天发生的事。';
+  else if(n.type==='visit')next='听完这处的原话，再回舆图挑下一站。';
+  else if(n.type==='choice')next=g.answers[n.id]!==undefined?'已有定夺，接着看下文。':
+   g.beat===n.beats.length-1?'该拿个主意了。可先重读这一段，再回去作答。':'听完这段话，再作答。';
+  else if(g.outcomes.some(o=>o.chapter===g.chapter))next='本案已结。打开「案情与材料」可查当时的原据。';
+  const papers=p&&g.phase==='node'?M.puzzleSources(g,p):[];
+  return el('section',{className:'case-bookmark'},
+   el('strong',null,heading,M.chapters[g.chapter],'　',n.title),
+   el('p',null,next),
+   papers.length?el('nav',{'aria-label':'眼下可查的原文'},papers.map(id=>B(M.mysteryDocuments[id].title,()=>v.push('document',{id}),{'data-focus-key':'paper-'+id}))):
+    last?.chapter===g.chapter&&el('p',{className:'case-last'},'上记 · ',last.title,'　',last.text),
+   g.phase==='node'&&!!g.read[n.id]&&(n.type==='choice'||g.read[n.id]>1)&&
+    B('重读这一段',()=>v.push('recap',{scene:n.id}),{'data-focus-key':'reread-scene'}));
+ }
  function Library(v){
   const page=v.ui.pages.at(-1);if(!page)return null;const g=v.game;let content,footer,wide=false;
   const menu=items=>el('nav',{className:'reader-menu'},items.map(([label,type,args])=>B(label,()=>v.push(type,args))));
-  if(page.type==='records')content=menu([['案情与材料','dossier'],['人物与往来','people'],['剧情回顾','recap'],['史料笺','sources']]);
+  if(page.type==='records')content=el('div',null,CaseBookmark(v),menu([['案情与材料','dossier'],['人物与往来','people'],['剧情回顾','recap'],['史料笺','sources']]));
   if(page.type==='dossier')content=Dossier(v);
   if(page.type==='document')content=Document(v,page.id);
   if(page.type==='people')content=el('div',null,el('div',{className:'people-index'},g.people.filter(id=>id!=='you').map(id=>B([el(M.Portrait,{person:id,older:M.personBiography(id,g,{endingActRead:v.ui.endingActRead}).portraitAge==='older'}),el('strong',null,M.people[id].name),el('span',null,M.personBiography(id,g,{endingActRead:v.ui.endingActRead}).role)],()=>v.push('person',{id}),{'data-person-id':id,'data-focus-key':'person-index-'+id}))),el('h3',null,'收到的往来'),el('div',{className:'record-list'},Object.keys(g.documents).filter(id=>M.mysteryDocuments[id].kind==='往来').map(id=>B(M.mysteryDocuments[id].title,()=>v.push('document',{id})))));

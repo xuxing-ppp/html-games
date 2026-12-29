@@ -60,7 +60,7 @@
   .deployment-open .army{width:100%}
   .deployment-open #inspectPanel{max-width:calc(100% - 8px);left:4px;bottom:84px}
   .deployment-open #toast{top:126px}
-  .banner-box{padding:12px}.banner-box h2{font-size:23px}.banner-box .tb-btn{font-size:12px;padding:8px}
+  .banner-box{padding:12px}.banner-box h2{font-size:23px}
 }
 @media(max-width:1090px){.army em{display:none}}
 @media(max-height:600px) and (min-width:561px){

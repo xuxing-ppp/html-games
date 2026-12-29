@@ -57,8 +57,38 @@
   const guiding=()=>turn===0 && !timer && (hint || index===0 && !seeds.length);
   function pause() {clearTimeout(timer);timer=null;}
 
+  // Only the player's unfinished moves are persisted. The old completion
+  // and sound record never depends on a valid draft or on a stored board.
+  const draftKey='life-garden-draft-v1';
+  function keepDraft(){
+    if(!visible())return;
+    try {
+      if(seeds.length&&!won()) {
+        localStorage.setItem(draftKey,JSON.stringify({index,seeds,turn,furthest,cleared}));
+      } else localStorage.removeItem(draftKey);
+    } catch {}
+  }
+  function resume(){
+    enter(index);
+    let d;
+    try {d=JSON.parse(localStorage.getItem(draftKey));} catch {return;}
+    if(!d||d.cleared!==cleared||!Number.isInteger(d.index)||d.index<0||
+       d.index>cleared||d.index>=levels.length||!Array.isArray(d.seeds)||
+       !d.seeds.length||d.seeds.length>levels[d.index].seeds.length||
+       new Set(d.seeds).size!==d.seeds.length)return;
+    const target=levels[d.index];
+    const fixedCells=[...target.plants,...target.buds,...(target.thorns||[])];
+    if(d.seeds.some(i=>!Number.isInteger(i)||i<0||i>=cols*rows||fixedCells.includes(i)))return;
+    const replay=simulate(target,d.seeds);
+    if(!Number.isInteger(d.turn)||!Number.isInteger(d.furthest)||
+       d.turn<0||d.furthest<d.turn||d.furthest>=replay.length)return;
+    index=d.index;level=target;frames=replay;seeds=d.seeds;
+    turn=d.turn;furthest=d.furthest;
+    $('select-level').querySelector('span').textContent='第 '+(index+1)+' 关 · '+level.name;
+  }
+  window.addEventListener('pagehide',keepDraft);
   function leave() {
-    pause();
+    pause();keepDraft();
     cancelAnimationFrame(motion);
     $('wilds').hidden=$('garden').hidden=true;
   }
@@ -77,9 +107,14 @@
     });
     return points;
   }
-  window.LifeGarden={open,leave,pattern,notes,get canPlant(){return seeds.length>0;},get sound(){return sound;}};
+  window.LifeGarden={
+    open,leave,pattern,notes,
+    get progress(){return {index,name:level.name,turn,cleared,won:won(),count:levels.length};},
+    get canPlant(){return seeds.length>0;},
+    get sound(){return sound;}
+  };
   $('lab-back').onclick=()=>{LifeApp.leave();open();};
-  $('lab-open').onclick=()=>{leave();LifeApp.setup();};
+  $('new-bed').onclick=()=>{leave();LifeApp.setup();};
   $('extend').onclick=()=>{
     leave();
     LifeApp.extend(pattern(),level.name+' · 第 '+turn+' 代');
@@ -170,7 +205,10 @@
     refresh();
   };
   document.addEventListener('visibilitychange',()=>{
-    if (document.hidden && visible() && timer) {pause();refresh();}
+    if (document.hidden && visible()) {
+      if(timer){pause();refresh();}
+      keepDraft();
+    }
   });
   function neighbors(id,cells=frames[turn].cells) {
     const x=id%cols,y=Math.floor(id/cols);
@@ -282,7 +320,7 @@
   field.onblur=()=>{focus=-1;if(visible()&&!turn&&!timer)draw(1);};
   document.addEventListener('keydown',e=>{
     if (!visible() || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key==='Escape') {if(timer){pause();refresh();}else if(hint){hint=false;refresh();}return;}
+    if (e.key==='Escape') {if(timer){pause();refresh();}else if(hint){hint=false;refresh();}else $('go-home').click();return;}
     if (e.key.toLowerCase()==='n') {$('one').click();return;}
     if (e.key.toLowerCase()==='r') {$('reset-garden').click();return;}
     if (e.key===' ') {e.preventDefault();if(!e.repeat)$('grow').click();return;}
@@ -407,5 +445,5 @@
       ctx.restore();
     }
   }
-  open();
+  resume();
 })(globalThis);

@@ -37,14 +37,14 @@ body:not(.in-battle) #btnPossess,.piloting #fieldTools,.picking #fieldTools,.pil
   #pilotHp{display:block;margin:0}
   #pickBar{font-size:13px}
 }
-#siegeBrief b{font-size:16px}
+#siegeBrief b,#campaignGoal b{font-size:16px}
 @media(max-width:710px){
   .mode-card{gap:.2em;font-size:14px}
-  #siegeBrief b{font-size:14px}
+  #siegeBrief b,#campaignGoal b{font-size:14px}
 }
 @media(max-width:560px){
-  #homeSiege,#siegeBrief{grid-column:1/-1}
-  #siegeBrief{text-align:center}
+  #homeSiege,#siegeBrief,#campaignGoal{grid-column:1/-1}
+  #siegeBrief,#campaignGoal{text-align:center}
   .mode-card{padding:6px 0;font-size:clamp(12px,3.5vw,14px)}
   .piloting #toast{left:10px;transform:none;max-width:68%;padding:6px 9px}
 }
@@ -64,4 +64,19 @@ body:not(.piloting) #touchHint{display:none}
  #helpDialog{padding:12px 18px}
  #helpDialog h2{font-size:17px}
  #btnCloseHelp{padding:6px}
+}
+
+/* The report keeps the scoreboard visible and replaces spent battle controls. */
+#banner{grid-area:2/1/4/-1}
+#bannerActions{display:none}
+#app:has(#banner.show) #toolbar>.tb-btn,#stage:has(#banner.show) #fieldTools{display:none}
+#app:has(#banner.show) #bannerActions{display:flex;gap:inherit;justify-content:center}
+#btnNextLevel,#btnNextLevel[hidden]+#btnRematch{background:linear-gradient(#fb6040,#c73028);box-shadow:inset 0 2px #ff9967,0 3px #791e28}
+#btnChangeSide{background:#3e657d}
+#btnChangeSide[data-role=dawn]{background:#954933}
+#app:has(#banner.show) .battle-clock #battleTime{color:#ffce70}
+@media(max-height:490px){
+ .banner-box{padding:10px 14px}
+ .banner-box p,.balance-key{margin:4px 0}
+ #balanceChart{height:40px;margin-bottom:3px}
 }

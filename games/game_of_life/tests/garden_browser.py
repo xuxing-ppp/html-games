@@ -17,7 +17,7 @@ def check_layout(page):
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight)
             errors.push('overflow');
-        for (const e of document.querySelectorAll('#home button, #wilds button, #field, #timeline, #garden-text')) {
+        for (const e of document.querySelectorAll('#bar button, #wilds button, #field, #timeline, #garden-text')) {
             if (!e.checkVisibility()) continue;
             const b=e.getBoundingClientRect();
             if (b.bottom>innerHeight+1 || b.right>innerWidth+1 || b.top<0 || b.left<0)
@@ -39,6 +39,7 @@ def plant(page, pos):
 
 def play(page):
     page.goto(URL, wait_until='networkidle')
+    page.click('#title-start')
     for w,h in SIZES:
         page.set_viewport_size({'width':w,'height':h})
         page.wait_for_timeout(60)
@@ -93,18 +94,19 @@ def play(page):
     assert page.locator('#level-book').is_visible()
     capture(page,'collection')
     page.reload(wait_until='networkidle')
+    page.click('#title-start')
     page.locator('#select-level').click()
     assert page.locator('#level-book').is_visible()
     assert page.locator('#chapters .cleared').count()==12
     page.keyboard.press('Escape')
-    page.locator('#lab-open').click()
+    page.locator('#new-bed').click()
     page.locator('button[type=submit]').click()
     page.wait_for_function('!!LifeApp.config')
     page.locator('#step').click()
     page.wait_for_function('LifeApp.generation===1')
     page.locator('#menu').click()
     page.locator('#lab-back').click()
-    page.locator('#lab-open').click()
+    page.locator('#new-bed').click()
     page.locator('#continue').click()
     assert page.evaluate('LifeApp.generation===1')
 

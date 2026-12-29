@@ -50,10 +50,12 @@ export function createGhost(scene,driver) {
     car.visible=relative.lengthSq()>18 && relative.dot(driver.frame.forward)>0;
   }
   function finish(time,isRecord){
-    if(key && isRecord && time*HZ<LIMIT){
-      try{localStorage.setItem(key,JSON.stringify({time,poses:frames}));}catch{ /* Optional replay. */ }
+    let available=!!best&&!isRecord;
+    if(key && isRecord && time*HZ<LIMIT&&frames.length>=2){
+      try{localStorage.setItem(key,JSON.stringify({time,poses:frames}));available=true;}catch{ /* Optional replay. */ }
     }
     start(null);
+    return available;
   }
   function lead(t,length){
     if(!best)return null;

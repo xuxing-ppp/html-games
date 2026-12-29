@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生命游戏</title><link rel="stylesheet" href="web/style.css"><link rel="stylesheet" href="web/garden.css"><link rel="stylesheet" href="web/eco.css">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>生命游戏</title><link rel="stylesheet" href="web/style.css"><link rel="stylesheet" href="web/garden.css"><link rel="stylesheet" href="web/eco.css"><link rel="stylesheet" href="web/title.css">
 <script src="./version.js"></script>
-</head><body data-scene="garden">
+</head><body data-scene="home">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <symbol id="s-sound" viewBox="0 0 24 24">
@@ -17,26 +17,53 @@
 <path d="M5 5l10 7-10 7zM19 5v14"/></symbol>
       <symbol id="s-water" viewBox="0 0 24 24">
 <path d="M2 17q2-2 5 0t5 0t5 0t5 0M3 21q2-2 5 0t5 0t5 0M3 13q2-5 7-5q-4-9 0-6q3 2 3 6q1-7 4-6q2 1-1 7q4 0 5 4"/></symbol>
+      <symbol id="s-house" viewBox="0 0 24 24">
+<path d="M2 11 12 3l10 8M5 9v12h5v-7h4v7h5V9"/></symbol>
+      <symbol id="s-next" viewBox="0 0 24 24">
+<path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     </defs>
   </svg>
 <div id="surround" aria-hidden="true"></div>
-<header id="home" aria-label="生命游戏">
-  <div class="brand"><canvas id="mascot" width="160" height="130" aria-hidden="true"></canvas><h1>生命游戏</h1><span class="game-version" data-game-version="game_of_life"></span></div>
+<main id="home" aria-labelledby="title-name">
+  <canvas id="valley" aria-hidden="true"></canvas>
+  <canvas id="wildlife" aria-hidden="true"></canvas>
+  <div id="welcome">
+    <h1 id="title-name">生命游戏</h1>
+    <p id="invitation"></p>
+    <button id="title-start" aria-describedby="garden-progress">
+      <canvas id="title-flower" width="144" height="144" aria-hidden="true"></canvas>
+      <span>进入花圃</span>
+      <svg><use href="#s-next"/></svg>
+    </button>
+    <p id="garden-progress"></p>
+    <nav aria-label="自由探索">
+      <button id="lab-open"><svg><use href="#s-leaf"/></svg><span>自由苗床</span></button>
+      <button id="title-river"><svg><use href="#s-water"/></svg><span>河湾观察</span></button>
+    </nav>
+  </div>
+  <button class="sound" aria-label="关闭声音"><svg><use href="#s-sound"/></svg></button>
+  <span class="game-version" data-game-version="game_of_life"></span>
+</main>
+<header id="bar" aria-label="生命游戏">
+  <button class="brand" id="go-home" aria-label="返回主界面" title="返回主界面">
+    <canvas id="mascot" width="160" height="130" aria-hidden="true"></canvas>
+    <svg><use href="#s-house"/></svg><span>首页</span>
+  </button>
   <button id="select-level" aria-haspopup="dialog"><span></span><b>⌄</b></button>
-  <button id="lab-back">← 回到花圃</button>
+  <button id="lab-back" title="去花圃">← 花圃</button>
   <span id="mode-name"></span>
   <nav>
     <button id="tools-toggle" hidden>图章</button>
     <button id="menu" hidden>设置</button>
-    <button id="lab-open" title="新建空白苗床、选择规则或导入快照">新建</button>
+    <button id="new-bed" title="新建空白苗床、选择规则或导入快照">新建</button>
     <button id="eco-open" title="移栽叶子，观察河湾的动物"><svg><use href="#s-water"/></svg>河湾</button>
     <button id="garden-help">玩法</button>
     <button id="help">帮助</button>
     <button class="sound" aria-label="关闭声音"><svg><use href="#s-sound"/></svg></button>
   </nav>
 </header>
-<div id="wilds">
-  <section id="garden" aria-label="花圃">
+<div id="wilds" hidden>
+  <section id="garden" aria-label="花圃" hidden>
     <div id="task" class="instruction">
       <span id="seed-count"></span>
       <strong id="garden-text" role="status"></strong>
@@ -239,4 +266,6 @@
 <script src="web/eco-world.js"></script>
 <script src="web/eco-save.js"></script>
 <script src="web/eco-view.js"></script>
-<script src="web/ecology.js"></script></body></html>
+<script src="web/ecology.js"></script>
+<script src="web/cover.js"></script>
+<script src="web/title.js"></script></body></html>

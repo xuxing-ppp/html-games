@@ -56,7 +56,7 @@
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
     let seed=91225;
     const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-    const short=Math.min(w,h), portrait=w<h;
+    const short=Math.min(w,h), portrait=w<=h;
     c.save();
     for(let i=0;i<9;i++) {
       const x=(.45+rand()*.58)*w, y=(.23+rand()*.7)*h;
@@ -77,7 +77,7 @@
     }
     c.restore();
     if (home) {
-      ringed(w*(portrait?.69:.78),h*(portrait?.48:.49),short*(portrait?.24:.26),-.29,palette);
+      ringed(w*(portrait?.65:.78),h*(portrait?.405:.49),portrait?Math.min(w*.24,h*.13):short*.26,-.29,palette);
     } else {
       c.save();c.globalAlpha=.66;
       ringed(.85*w,.13*h,Math.min(h*.13,w*.075),-.22,palette);
@@ -176,11 +176,40 @@
     unit=Math.min(w/49,(h-top)/26);
     cy=(h+top)/2;
   }
-  function menu(t) {
+  // The passenger ship follows the player through each reopened sector.
+  function ark(x,y,size,t) {
+    at(x,y,size/100,-.22,()=>{
+      path('M-80 -18 Q-134 -12 '+(-153+Math.sin(t*.022)*6)+' 0 Q-126 16 -80 18Z','#5af9e7');
+      path('M-84 -10 L-135 0 -84 10Z',cream);
+      path('M-75 6 L-89 -46 -60 -43 -25 -15 38 -9 69 8 31 29 -74 26Z','#278799',ink,5);
+      path('M-74 -11 L-37 -20 -12 -42 32 -42 64 -19 78 -11Z',cream,ink,5);
+      path('M25 -36 L32 -36 55 -19 26 -19Z','#3293a4');
+      path('M-85 -20 L63 -20 Q108 -14 108 3 Q98 25 56 29 L-85 21Z','#f6dbaa',ink,6);
+      path('M-81 9 L100 4 78 18 50 23 -80 18Z','#ea7852');
+      path('M-35 6 L-83 45 -52 44 23 10Z','#46babc',ink,4);
+      for(let i=0;i<7;i++) circle(i*22-62,-6,7,cream,'#114169',4);
+    });
+  }
+  function welcome(t) {
+    const s=Math.min(w,h), x=w*(w<=h?.55:.78), y=h*(w<=h?.36:.56);
+    const glow=c.createRadialGradient(x,y,0,x,y,s*.45);
+    glow.addColorStop(0,'#ffd0789c');glow.addColorStop(1,'#ffd07800');
+    c.fillStyle=glow;c.fillRect(0,0,w,h);
+    for(let i=0;i<24;i++) {
+      const angle=i*2.4, d=s*(.21+.036*(i%5));
+      shine(x+Math.cos(angle)*d,y+Math.sin(angle)*d,s*(.009+.006*Math.sin(i+t*.003)));
+    }
+    ark(x,y+Math.sin(t*.002)*s*.009,s*.17,t);
+    rocket(x+s*.08,y-s*.16,s*.092,-.35,t);
+    rocket(x-s*.17,y+s*.13,s*.065,-.35,t);
+  }
+  function menu(t,itinerary,ending=false) {
     init();if (!w||!h) return;
-    background(0,true);
-    const p=w<h, s=Math.min(w,h);
-    const x=w*(p?.59:.697), y=h*(p?.4:.35);
+    const sector=itinerary.complete?1:Math.floor(itinerary.next/3)%3;
+    background(sector,true);
+    if(ending||itinerary.complete) {welcome(t);return;}
+    const p=w<=h, s=p?Math.min(w,h*.55):Math.min(w*.75,h);
+    const x=w*(p?.56:.735), y=h*(p?.346:.35)+Math.sin(t*.002)*s*.006;
     at(x,y,s/700,-.44,()=>{
       for(const [color,dy,lw] of [['#ff5039',12,8],['#ff9642',4,13],['#ffd884',-8,5]]) {
         path('M-110 '+dy+' Q-340 '+(dy+1)+' -520 '+(dy+214),null,color,lw);
@@ -188,9 +217,10 @@
     });
     rocket(x,y,s*.185,-.44,t);
     rock(x+s*.24,y-s*.15,s*.036,.52);
-    rock(x-s*.15,y+s*.34,s*.075,-.33);
-    rock(x-s*.04,y+s*.28,s*.019,.38);
-    enemy(x+s*.19,y+s*.26,s*.073,false,t,false);
+    ark(x-s*.175,y+s*.298,s*.098,t);
+    const foeX=x+s*.19,foeY=y+s*.26;
+    if(itinerary.next>=9) RiftView.flagship(foeX,foeY,s*.012,t);
+    else enemy(foeX,foeY,s*.073,itinerary.next%3===2,t,false);
     shine(x-s*.23,y-s*.074,s*.027);
     shine(x+s*.296,y+s*.06,s*.019);
     shine(x+s*.135,y+s*.173,s*.016);
@@ -241,6 +271,32 @@
     }
     c.restore();
   }
+  function callout(text,x,y,tint) {
+    c.save();
+    c.font='bold '+Math.min(17,Math.max(13,unit*.74))+'px "PingFang SC", sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    const width=c.measureText(text).width+18;
+    x=Math.max(width/2+5,Math.min(w-width/2-5,x));
+    c.beginPath();c.roundRect(x-width/2,y-13,width,26,10);
+    paint('#031a35f2',tint,1.3);
+    c.fillStyle=tint;c.fillText(text,x,y+1);
+    c.restore();
+  }
+  function passage(game,t) {
+    const pct=reduce.matches?1:Math.min(1,game.crossing||0);
+    let point;
+    if(game.rift) point={x:-20+38*pct,y:7-11*Math.sin(pct*Math.PI)};
+    else {
+      const path=game.plan.points;
+      point=path[Math.round((path.length-1)*pct)];
+    }
+    const p=screen(point);
+    for(let i=0;i<6;i++) {
+      const d=i*unit*.9;
+      shine(p.x-d,p.y+Math.sin(i+t*.002)*unit,unit*(.45-.04*i),'#6effea');
+    }
+    ark(p.x,p.y,unit*2.4,t);
+  }
   function draw(game,t,fx) {
     init();if (!w||!h) return;
     const {level,plan,shot}=game;
@@ -278,8 +334,13 @@
       if (lit) shine(p.x+s*.79,p.y-s*.96,s*.32,cream);
     }
     if (game.result!=='win') {
-      const shield=(shot?shot.stars:plan.collected.size)<level.required;
+      const need=level.required-(shot?shot.stars:plan.collected.size);
+      const shield=need>0||!!plan.blocked;
       enemy(target.x,target.y,s*(level.boss?2.6:2),level.boss,t,shield);
+      if(!shot&&!plan.blocked) {
+        const below=level.end>=0, dir=below?1:-1;
+        callout(shield?'差 '+need+' 星':'能破盾',target.x,target.y+dir*((level.boss?3.7:2.9)*s+19),shield?'#ffadc0':'#84ffe0');
+      }
     }
     const angle=(i)=>Math.atan2(points[i].y-points[i+1].y,points[i+1].x-points[i].x);
     if (shot) {
@@ -294,7 +355,12 @@
         c.setLineDash([3,5]);
         c.beginPath();c.moveTo(p.x,cy-10*s);c.lineTo(p.x,cy+10*s);paint(null,'#89ffff69',1);
         c.setLineDash([]);
-        if(game.index===0&&!plan.collected.size) guide(p,r,cy-s*level.solution[0],t);
+        if((game.guide||game.index===0&&!plan.collected.size)&&Math.abs(handle.y-level.solution[i])>.25) {
+          const goal=cy-s*level.solution[i];
+          guide(p,r,goal,t);
+          if(game.index===0&&goal-p.y<0&&goal-r>68)
+            callout('拖到这里',p.x,goal-r-17,'#84ffef');
+        }
         circle(p.x,p.y,r*1.35,'#5dfaff29');
         circle(p.x,p.y,r,active?'#39f0d9':'#2eb7c4',cream,2);
         at(p.x,p.y,r/10,0,()=>path('M-4 -2 L0 -6 4 -2 M-4 2 L0 6 4 2',null,ink,2.2));
@@ -304,6 +370,7 @@
         }
       });
     }
+    if(game.result==='win') passage(game,t);
     blast(fx,screen,s);c.restore();
   }
   function sky() { init(); background(1); }
@@ -313,6 +380,6 @@
     background(sector);
     return {c,w,h,unit,screen};
   }
-  root.Space={draw,menu,from,blast,rocket,rock,sky,field,at,path,circle,shine,ringed,guide};
+  root.Space={draw,menu,from,blast,rocket,rock,passage,sky,field,at,path,circle,shine,ringed,guide};
 
 })(globalThis);

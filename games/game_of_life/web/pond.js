@@ -133,5 +133,5 @@
   }
   const mascot=document.getElementById('mascot');
   beetle(mascot.getContext('2d'),84,78,61,0);
-  root.Pond={sprout,cell,tile,flower,leaf,glow,ellipse};
+  root.Pond={beetle,sprout,cell,tile,flower,leaf,glow,ellipse};
 })(globalThis);

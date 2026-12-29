@@ -55,7 +55,8 @@
   const town=v.townSaved, saved=v.saved;
   const start=()=>saved||v.replaceRequired?v.push('restart'):v.restart();
   const entry=(name,detail,fn,props={})=>action([name,el('small',null,detail)],fn,{'aria-label':name,'aria-description':detail,...props});
-  const chapter=saved?M.currentNode(saved)?.title??'回顾四案':'从一张催粮单查起，追查四案';
+  const chapter=!saved?'从一张催粮单查起，追查四案':saved.phase==='ending'?'四案已毕 · 回看结局':
+    (saved.chapter<4?'第'+'一二三四'[saved.chapter]+'案':'复审')+' · '+M.currentNode(saved).title;
   const ledger=town?(town.screen==='ending'?'岁暮 · 回顾半年判词':M.Town.chapter(town).date+' · '+M.Town.chapter(town).title):'走访质证，判词改变下月县情';
   return el('main',{className:'title-screen'},el(M.SceneArt,{kind:'county'}),
     el('section',{className:'title-copy'},

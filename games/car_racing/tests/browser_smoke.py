@@ -92,6 +92,8 @@ with sync_playwright() as p:
     }''')
     page.keyboard.up('ArrowUp')
     assert result==[True,0,1,True],result
+    assert page.locator('#lapTime').is_visible() and page.locator('#resultTable').is_hidden()
+    assert '挑战影子车' in page.inner_text('#againBtn')
     page.locator('#againBtn').click()
     page.evaluate('for(let n=0;n<265;n++)g.updateSimulation(1/60);g.renderScene(1)')
     assert page.evaluate("g.scene.getObjectByName('个人最佳圈').visible && g.karts[0].lap===0")

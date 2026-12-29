@@ -10,12 +10,12 @@ function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
   ok(await page.locator('.title-actions [data-act="start"]').isVisible(),"new game is visible without a save");
   ok(!(await page.locator('#btnContinueRun').isVisible()),"continue is hidden without a save");
   ok(await page.locator('.title-actions [data-act="exitGame"]').isVisible(),"exit is always visible");
-  await page.evaluate(()=>document.querySelector('#btnContinueRun').classList.remove('hidden'));
+  ok(await page.locator('#btnQuick').isVisible(),"quick start replaces continue without a save");
   for(const v of [{w:844,h:390},{w:740,h:360},{w:667,h:375}]){
     await page.setViewportSize({width:v.w,height:v.h});
     const m=await page.evaluate(()=>{
       const screen=document.querySelector('#titleScreen'),card=screen.querySelector('.screen-card');
-      const ar=[...document.querySelectorAll('.title-actions button')].map(e=>e.getBoundingClientRect());
+      const ar=[...document.querySelectorAll('.title-actions button:not(.hidden)')].map(e=>e.getBoundingClientRect());
       const sr=[...document.querySelector('.settings-row').children].map(e=>e.getBoundingClientRect());
       const cr=card.getBoundingClientRect();
       const center=r=>r.top+r.height/2;
@@ -25,6 +25,24 @@ function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
     ok(m.actionsSame&&m.settingsSame,`${v.w}x${v.h} actions and settings remain single-row`);
     ok(m.minAction>=44&&m.minSetting>=44,`${v.w}x${v.h} controls retain 44px touch height`);
   }
+  await page.getByRole("button",{name:"CUSTOM RUN"}).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('#selectScreen:not(.hidden)');
+  await page.locator('[data-stage=rail]').click();
+  await page.locator('[data-act=toChar]').click();
+  await page.locator('[data-char=spark]').click();
+  await page.locator('[data-act=toWeapon]').click();
+  await page.locator('[data-weapon=prism]').click();
+  await page.locator('[data-act=toCharBack]').click();
+  await page.locator('[data-act=toStage]').click();
+  await page.locator('#selectScreen [data-act=menu]').click();
+  ok((await page.innerText('#titleLoadout')).includes('Prism'),"title previews the actual quick loadout");
+  await page.tap('#btnQuick');
+  ok(await page.evaluate(()=>SV.Game.mode==='playing'&&SV.Game.state.stageId==='rail'&&SV.Game.state.charId==='spark'&&SV.Game.state.startWeaponId==='prism'),"quick start uses current selections");
+  await page.reload();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(()=>SV.Game.mode==="playing");
+  await page.reload();
   await page.evaluate(()=>{localStorage.setItem('exit-test-marker','kept');window.__stopCalls=0;const old=SV.Audio.stopBgm;SV.Audio.stopBgm=()=>{window.__stopCalls++;old();};});
   await page.locator('[data-act="exitGame"]').click();
   const exit=await page.evaluate(()=>({mode:SV.Game.mode,shown:!document.querySelector('#exitScreen').classList.contains('hidden'),titleHidden:document.querySelector('#titleScreen').classList.contains('hidden'),closeCalls:window.__closeCalls,stopCalls:window.__stopCalls,marker:localStorage.getItem('exit-test-marker')}));

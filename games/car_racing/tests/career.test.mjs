@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadProfile, equip, buildSpec, series, scoreStage, CUPS} from '../src/features/career.js';
+import {loadProfile, equip, buildSpec, series, pendingCup, scoreStage, CUPS} from '../src/features/career.js';
 import {CARS} from '../src/config.js';
 
 test('club coins carry over and purchases charge once',()=>{
@@ -42,4 +42,16 @@ test('tied points use latest finish, damaged profiles recover',()=>{
   scoreStage(p,'1p',[1,2,3,4,5,6,7,8]);
   const r=scoreStage(p,'1p',[2,1,3,4,5,6,7,8]);
   assert.equal(r.place,2);assert.equal(p.coins,0);
+});
+
+test('resume offers an unfinished cup and identifies both the stage and player count',()=>{
+  const p=loadProfile(null), ranks=[1,2,3,4,5,6,7,8];
+  assert.equal(pendingCup(p,'1p'),null);
+  scoreStage(p,'2p',ranks);p.cup=2;
+  assert.deepEqual(pendingCup(p,'1p'),{players:'2p',cup:0,stage:1});
+  scoreStage(p,'1p',ranks);scoreStage(p,'1p',ranks);
+  assert.deepEqual(pendingCup(p,'1p'),{players:'1p',cup:2,stage:2});
+  scoreStage(p,'1p',ranks);
+  assert.deepEqual(pendingCup(p,'1p'),{players:'2p',cup:0,stage:1});
+  assert.equal(p.cup,2);
 });

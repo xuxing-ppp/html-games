@@ -89,8 +89,6 @@ body:not(.in-battle) #battleTime{font-size:clamp(13px,1.5vw,18px);line-height:1.
 #banner.show{display:flex}
 .banner-box{text-align:center;background:var(--paper);border:3px solid #302733;padding:20px 24px;border-radius:18px;box-shadow:0 6px #693c2e;max-width:96%;max-height:96%;overflow:auto}
 .banner-box h2{font-size:28px}.banner-box p{font-size:14px;color:#68412e;margin:6px 0 10px}
-.banner-box .tb-btn{background:#6d4435;margin:4px 0;padding:9px 12px}
-#btnReview,#btnNextLevel{background:#b23426}
 .balance-key{font-size:13px;font-weight:700;margin-top:12px}
 #balanceChart{display:block;width:min(390px,80vw);height:min(54px,10vh);background:#f0dcaf;border-radius:6px;margin:6px auto 10px}
 #replayTools input{min-width:0;flex:1;max-width:920px;padding:0;accent-color:#ffc554;cursor:pointer}

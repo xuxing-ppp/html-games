@@ -192,8 +192,18 @@
   }
 
   function log(v) {
-    const g = v.town;
+    const g = v.town, book = T.chapter(g), done = T.current(g).proof.filter(Boolean).length;
+    const ending = g.screen==='ending', closed = g.screen==='result';
+    const next = ending ? '半年判词都在这里。翻开各月，可看原话和落印的裁断。' :
+      closed ? '本月已落印。回到县城，看看判词给街坊带来了什么。' :
+      done===2 ? '两句都已核清，回堂拟判。' :
+      !T.items(g).length ? '去街巷里找人问话，带回第一件证物。' :
+      '升堂选一句口供，拿证物追问。也可回街巷再访，或按现有证据拟判。';
     return el('div',{className:'town-log'},
+      el('section',{className:'case-bookmark'},
+        el('strong',null,ending?'岁暮 · 一河灯火':book.date+' · '+book.title),
+        !ending && !closed && p('已得证物 '+T.items(g).length+' 件　核清口供 '+done+' / 2 句','case-last'),
+        p(next)),
       el('dl',{className:'town-streets'},Object.entries(T.status(g)).map(([id,word])=>
         el('div',null,el('dt',null,places[id]),el('dd',null,word)))),
       g.records.map((r,i)=>{

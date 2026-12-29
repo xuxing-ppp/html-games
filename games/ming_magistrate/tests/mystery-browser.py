@@ -89,9 +89,21 @@ with sync_playwright() as p:
  page.evaluate('(k)=>localStorage.setItem(k,JSON.stringify({version:1,ruleset:"linked-v2"}))',KEY);page.reload()
  assert page.get_by_role('button',name='开始游戏',exact=True).count();assert not page.get_by_role('button',name='继续游戏',exact=True).count();assert '旧履职' not in page.locator('body').inner_text()
  page.get_by_role('button',name='开始游戏',exact=True).click();assert page.get_by_role('button',name='确认重新开始',exact=True).is_visible();page.get_by_role('button',name='确认重新开始',exact=True).click();assert state(page)['version']==3;assert '明朝嘉靖四十年' in page.locator('.dialogue-reading').inner_text()
+ # The bookmark can replay only what the player has already read, without taking a decision.
+ load(page,'life-0');before=state(page)
+ page.get_by_role('button',name='案卷',exact=True).click()
+ page.get_by_role('button',name='重读这一段',exact=True).click()
+ assert page.locator('.recap-copy section').count()==before['read']['life-0']
+ page.keyboard.press('Escape');page.keyboard.press('Escape')
+ assert state(page)==before
  # Partial puzzle work, originals, navigation stack, font and focus restore.
  load(page,'names-match');page.locator('[data-select-item="n-field"]').click();page.locator('[data-target="south"]').click();before=state(page)
  page.get_by_role('button',name='案卷',exact=True).click();assert page.locator('dialog').get_by_role('button',name='操作说明',exact=True).count()==0
+ assert '第一案' in page.locator('.case-bookmark').inner_text()
+ paper=page.locator('.case-bookmark button').first
+ paper.click();assert page.locator('.original-document').is_visible()
+ page.keyboard.press('Escape');assert page.locator('#library-title').inner_text()=='案卷'
+ assert state(page)['puzzleWork']==before['puzzleWork']
  page.get_by_role('button',name='史料笺',exact=True).click();page.get_by_role('button',name='完整书目',exact=True).click();assert page.locator('dialog a').count()==8
  page.locator('.library-body').evaluate('(n)=>n.scrollTop=260');page.wait_for_timeout(60);scroll=page.locator('.library-body').evaluate('(n)=>n.scrollTop');library_char=visible_char(page,'.library-body')
  page.locator('.library-header').get_by_role('button',name='字体大小',exact=True).click();page.locator('[data-font-size="22"]').click();page.get_by_role('button',name='← 返回完整书目',exact=True).click();page.wait_for_timeout(80);assert page.locator('.library-body').evaluate('(n)=>n.scrollTop')>0;assert abs(visible_char(page,'.library-body')-library_char)<60

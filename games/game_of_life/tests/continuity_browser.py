@@ -25,6 +25,7 @@ def test_journey(browser, mobile):
     choose = page.tap if mobile else page.click
     label = 'phone' if mobile else 'wide'
     page.goto(URL, wait_until='networkidle')
+    choose('#title-start')
     assert '三片' in page.inner_text('#garden-text')
     assert page.evaluate('localStorage.getItem("life-habitat-v1")') is None
     shot(page, label + '-begin')

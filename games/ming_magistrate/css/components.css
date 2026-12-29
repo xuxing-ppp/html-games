@@ -155,3 +155,9 @@ button[aria-pressed=true]:not(.inline-term){border-color:var(--red);background:#
 .result-reaction{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #bbad9170}
 .result-reaction>.speaker-label,.result-conclusion-label>.speaker-label{margin-bottom:8px}
 .result-reaction p:last-child{margin-bottom:0}
+.case-bookmark{margin:0 0 12px;padding:10px clamp(12px,2.4vw,28px);border-left:3px solid #993d28;background:linear-gradient(100deg,#e7ddc7ac,#f9f4e830);line-height:1.55}
+.case-bookmark>strong{color:#883623;font-size:var(--ui);letter-spacing:.04em}
+.case-bookmark>p{margin:4px 0}
+.case-bookmark .case-last{color:#575145;font-size:var(--ui)}
+.case-bookmark>nav{display:flex;flex-wrap:wrap;gap:3px 14px}
+.case-bookmark button{min-height:40px;padding:3px 0;border-bottom:1px solid #9d896c;background:none;font-size:var(--ui);color:#295453}

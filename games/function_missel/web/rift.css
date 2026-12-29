@@ -1,13 +1,4 @@
-#routes-dialog p,#share-dialog p { font-size:15px; line-height:1.6; color:var(--dim); max-width:33em }
-#routes { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:20px 0; max-height:calc(88dvh - 230px); overflow:auto }
-#routes button { display:grid; justify-items:start; gap:4px; padding:12px 14px; box-shadow:inset 0 2px 0 #44889c35 }
-#routes button:nth-child(n+4) { background:#202b53 }
-#routes button:nth-child(n+7) { background:#33264b }
-#routes button:last-child { border-color:var(--hot); background:#562538 }
-#routes button:hover { background:#20536b }
-#routes strong { letter-spacing:.03em; font-size:17px }
-#routes small { font-weight:500; font-size:14px; color:var(--dim) }
-#routes b { color:var(--gold); letter-spacing:.12em }
+#share-dialog p { font-size:15px; line-height:1.6; color:var(--dim); max-width:33em }
 #code { width:100%; resize:vertical; margin:14px 0 6px; background:#0c243c; color:var(--mint); font:16px/1.55 Menlo,monospace; padding:10px; border-radius:8px; border:1px solid var(--line) }
 #code-result { margin-bottom:16px }
 #share-dialog .actions { flex-wrap:wrap }
@@ -45,16 +36,7 @@
   .tools select,.tools button { padding:7px 10px }
 }
 @media (max-height:560px) {
-  #home { padding-bottom:13vh }
   .adventure button { min-height:36px }
-  #routes-dialog { padding:10px 14px }
-  #routes-dialog h2 { font-size:19px; margin-bottom:4px }
-  #routes-dialog p { font-size:13px }
-  #routes { gap:6px; margin:8px 0; max-height:calc(90dvh - 147px) }
-  #routes button { padding:5px 10px; gap:1px 5px; grid-template-columns:auto auto }
-  #routes button strong { font-size:14px; grid-column:span 2 }
-  #routes button small,#routes button b { font-size:13px }
-  #routes-dialog [data-close] { min-height:32px; padding:4px 12px }
   #nav-hint { margin-bottom:3px; gap:6px }
   #nav-hint button { min-height:28px; font-size:13px; padding:3px 10px }
   #rift-controls,#forge { padding:4px 2vw 8px }
@@ -80,16 +62,4 @@
   #segments button { font-size:14px }
   #edit-notice { min-height:2.8em; text-align:left }
   #test-level { min-width:85px }
-  #routes button { padding:9px 5px }
-  #routes { gap:5px }
-  #routes button strong { font-size:13px }
-  #routes button small { font-size:12px }
-  #routes button b { font-size:14px }
-}
-@media (orientation:portrait) and (max-height:740px) {
-  #setup { bottom:2% }
-}
-@media (max-width:365px) and (orientation:portrait) {
-  #setup { bottom:1% }
-  #setup strong { display:none }
 }

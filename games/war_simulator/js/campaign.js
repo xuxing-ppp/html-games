@@ -14,22 +14,37 @@
   let active=false,index=0,progress=Array(levels.length).fill(0),spent=0;
   function read(){try{const v=JSON.parse(localStorage.getItem('war-lab-campaign-v1'));if(Array.isArray(v))progress=levels.map((_,i)=>Number.isInteger(v[i])?Math.max(0,Math.min(3,v[i])):0);}catch(e){}}
   function unlocked(){let n=0;while(n<levels.length-1&&progress[n]>0)n++;return n;}
+  const starBudget=i=>Math.floor(levels[i].budget*.85);
+  function preview(){
+    const i=Number($('levelSelect').value),level=levels[i];
+    if(!level)return;
+    const aim=level.mode==='control'?'独占据点 30 秒':level.mode==='storm'?'避开风暴，击败蓝军':'击败蓝军';
+    $('missionGoal').textContent='你指挥红军 · '+aim;
+    $('missionTip').textContent='已配兵。至少半数存活、花费不超 '+starBudget(i)+' 金，各加一星。';
+    $('btnEnter').textContent='第 '+(i+1)+' 关 · 布阵 →';
+  }
   function deploy(team,groups){let col=0;for(const [id,n] of groups){for(let i=0;i<n;i++)W.Game.createUnit(id,team,(team==='red'?-1:1)*(180+(col+Math.floor(i/6))*66),(i%6-(Math.min(n,6)-1)/2)*56);col+=Math.ceil(n/6);}}
   function restoreEnemy(){if(!active)return;W.Game.state.units=W.Game.state.units.filter(u=>u.team!=='blue');deploy('blue',levels[index].enemy);W.Game.recomputeCosts();}
   function load(i){if(i<0||i>=levels.length||i>unlocked())return false;active=true;index=i;W.Orders?.set();W.Terrain.setMap('meadow');W.Game.clearAll(true);W.Lab.clearHistory();deploy('blue',levels[i].enemy);deploy('red',levels[i].army);W.Game.recomputeCosts();$('battleMode').value=levels[i].mode;$('battleMode').onchange?.();W.UI.updatePhaseUI();W.Renderer.fit();refresh();return true;}
   function leave(){active=false;W.Game.clearAll(true);W.Lab.clearHistory();$('btnNextLevel').hidden=true;W.UI.updatePhaseUI();refresh();}
   function allow(typeId,team){if(!active)return true;if(team!=='red'){W.UI.flash('闯关时只能调整红军');return false;}W.Game.recomputeCosts();if(W.Game.state.redCost+T[typeId].cost>levels[index].budget){W.UI.flash('预算不足，删除士兵可返还预算');return false;}return true;}
   function canStart(){if(!active)return true;W.Game.recomputeCosts();if(W.Game.state.redCost>levels[index].budget){W.UI.flash('超出关卡预算，请调整阵容');return false;}spent=W.Game.state.redCost;return true;}
-  function result(winner,seconds){if(!active)return;const won=winner==='red',alive=W.Game.state.units.filter(u=>u.alive&&u.team==='red').length,original=W.Game.state.setupSnapshot.filter(u=>u.team==='red').length;
-    const stars=won?1+(alive>=Math.ceil(original/2)?1:0)+(spent<=levels[index].budget*.85?1:0):0;
+  function result(winner){if(!active)return;const won=winner==='red',alive=W.Game.state.units.filter(u=>u.alive&&u.team==='red').length,original=W.Game.state.setupSnapshot.filter(u=>u.team==='red').length;
+    const stars=won?1+(alive>=Math.ceil(original/2)?1:0)+(spent<=starBudget(index)?1:0):0;
     if(won){progress[index]=Math.max(progress[index],stars);try{localStorage.setItem('war-lab-campaign-v1',JSON.stringify(progress));}catch(e){W.UI.flash('进度暂存于本次游戏，浏览器未允许保存');}}
     $('bannerTitle').textContent=won?(index===levels.length-1?'战役通关！':'关卡胜利！'):winner==='draw'?'平局 · 未过关':'蓝军胜 · 未过关';
-    $('bannerSub').textContent=won?`${'★'.repeat(stars)}${'☆'.repeat(3-stars)} · ${seconds.toFixed(1)} 秒 · 花费 ${spent}/${levels[index].budget} · 存活 ${alive}/${original}`:levels[index].tip;
+    if(won){
+      const missed=[];
+      if(alive<Math.ceil(original/2))missed.push('存活至少 '+Math.ceil(original/2)+' 人');
+      if(spent>starBudget(index))missed.push('花费 '+spent+' 金，降到 '+starBudget(index)+' 金');
+      const goal=missed.length?missed.join('，'):'三星达成';
+      $('bannerSub').textContent='★'.repeat(stars)+'☆'.repeat(3-stars)+' · '+goal;
+    }else $('bannerSub').textContent=levels[index].tip;
     $('btnNextLevel').hidden=!won||index===levels.length-1;refresh();
   }
   function refresh(){const selector=$('levelSelect');selector.innerHTML=levels.map((l,i)=>`<option value="${i}" ${i>unlocked()?'disabled':''}>${i+1}. ${l.name} ${i>unlocked()?'🔒':progress[i]?'★'.repeat(progress[i]):''}</option>`).join('');selector.value=String(index);$('campaignBrief').textContent=active?levels[index].tip:'八场战术挑战。红军由你指挥，固定敌军、有限预算，逐关解锁。';$('campaignBudget').hidden=!active;document.body.classList.toggle('campaign-active',active);$('btnLeaveCampaign').hidden=!active;if(W.Menu)W.Menu.sync();}
   function hud(){$('btnClear').textContent=active?'✕ 清空红军':'✕ 清空全部';$('btnRandom').textContent=active?'随机红军':'随机配兵（每边）';$('budgetInput').hidden=active;const battle=W.Game.state.phase==='battle';if(active){$('campaignBudget').textContent=`第 ${index+1} / ${levels.length} 关 · 可用预算 ${levels[index].budget-W.Game.state.redCost} / ${levels[index].budget}`;for(const id of ['scenario','btnScenario','battleMode','btnLoad','btnSave'])$(id).disabled=true;}for(const id of ['levelSelect','btnCampaign','btnLeaveCampaign'])$(id).disabled=battle&&!W.Game.state.winner;}
   function random(){if(!active)return false;W.Lab.remember();W.Game.clearAll();W.Game.randomArmy('red',levels[index].budget);W.Game.recomputeCosts();return true;}
-  function init(){read();$('btnCampaign').onclick=()=>load(Number($('levelSelect').value));$('btnLeaveCampaign').onclick=leave;$('btnNextLevel').onclick=()=>load(index+1);refresh();}
-  W.Campaign={init,load,leave,allow,canStart,result,hud,random,restoreEnemy,levels,get active(){return active;},get index(){return index;},get progress(){return progress.slice();}};
+  function init(){read();index=unlocked();$('btnCampaign').onclick=()=>load(Number($('levelSelect').value));$('btnLeaveCampaign').onclick=leave;$('btnNextLevel').onclick=()=>load(index+1);refresh();}
+  W.Campaign={init,load,leave,preview,unlocked,allow,canStart,result,hud,random,restoreEnemy,levels,get active(){return active;},get index(){return index;},get progress(){return progress.slice();}};
 })();

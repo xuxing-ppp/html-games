@@ -162,13 +162,15 @@
 #eco-bar #eco-exit{width:auto;font-size:16px;min-width:40px;height:40px;border:1px solid #b9d8b677;margin-left:8px}
 #eco-bar #eco-pop{background:#11332a77}
 @container(max-width:1090px){
-  #eco-bar .brand{display:none}
+  #eco-bar .brand #mascot{display:none}
   #eco-bar #eco-exit{margin-left:0}
 }
 @container(max-width:765px){
   #eco-bar{padding:5px 9px;flex-wrap:wrap;gap:4px}
   #eco-bar #eco-exit{height:33px;min-width:33px!important;min-height:33px;font-size:19px;padding:0}
-  #eco-exit span{display:none}
+  #eco-exit span,#eco-bar .brand span{display:none}
+  #eco-bar:has(#eco-exit[hidden]) .brand span{display:inline}
+  #eco-bar .brand{min-width:33px;padding-inline:4px}
 }
 @container(max-width:510px){#eco-bar #eco-pop{margin-inline:auto}}
 @container(max-width:520px){#eco-dock button{min-width:12.75cqw;padding-inline:3px}}

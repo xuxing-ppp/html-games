@@ -6,16 +6,17 @@
     siege:['modeSiege','王城攻防','附身上阵'],
     campaign:['modeCampaign','征途闯关','进入征途'],
     sandbox:['modeSandbox','自由沙盘','创建沙盘'],
-    experiment:['modeExperiment','战役实验','开始实验']
+    experiment:['modeExperiment','战役实验','查看布阵']
   };
   function select(mode){
     choice=mode;
     for(const [key,[id]]of Object.entries(modes))$(id).setAttribute('aria-pressed',String(key===mode));
     $('homeSiege').hidden=$('siegeBrief').hidden=mode!=='siege';
-    $('homeCampaign').hidden=mode!=='campaign';
+    $('campaignGoal').hidden=$('homeCampaign').hidden=mode!=='campaign';
     $('homeScenario').hidden=mode!=='experiment';
     $('homeRules').hidden=$('homeMap').hidden=mode==='campaign'||mode==='siege';
     $('btnEnter').textContent=modes[mode][2]+' →';
+    if(mode==='campaign')W.Campaign.preview();
     if(mode==='siege'){
       const touch=window.matchMedia?.('(pointer: coarse)').matches;
       const roles={
@@ -27,8 +28,9 @@
       $('siegeGoal').textContent=goal;$('siegeTip').textContent=tip;
       $('btnEnter').textContent=action+' →';
     }
-    $('launchHint').hidden=!hasSession;
-    $('launchHint').textContent=hasSession?'新战场将替换当前布阵。':'';
+    const occupied=hasSession&&W.Game.state.units.length>0;
+    $('launchHint').hidden=!occupied;
+    $('launchHint').textContent=occupied?(W.Game.state.winner?'新战场将替换这份战报。':'新战场将替换当前布阵。'):'';
   }
   function sync(){
     W.Presentation?.refresh();
@@ -41,6 +43,7 @@
   function resume(newSession=false){
     if(!newSession&&savedSettings){
       for(const [id,value]of Object.entries(savedSettings))$(id).value=value;
+      select(sessionMode);
       $('battleMode').onchange?.();$('scenario').onchange?.();W.Maps?.preview();
     }
     if(newSession)W.Presentation?.reset();
@@ -50,11 +53,17 @@
   }
   function open(){
     W.Pilot.reset();W.UI.clearFlash();
-    if(hasSession&&!home)savedSettings={battleMode:$('battleMode').value,scenario:$('scenario').value,levelSelect:$('levelSelect').value,mapSelect:W.Terrain.current};
+    if(hasSession&&!home)savedSettings={siegeRole:$('siegeRole').value,battleMode:$('battleMode').value,scenario:$('scenario').value,levelSelect:$('levelSelect').value,mapSelect:W.Terrain.current};
     home=true;W.UI.hideTooltip();
     $('app').hidden=true;$('homeScreen').hidden=false;$('btnResume').hidden=!hasSession;
     for(const id of ['levelSelect','scenario','battleMode'])$(id).disabled=false;
-    select(choice);$('btnEnter').focus?.();
+    if(hasSession){
+      const s=W.Game.state,unit=W.Pilot.unit,mode=modes[sessionMode][1];
+      const resume=s.winner?'查看战报':s.phase==='setup'?'继续布阵':'继续战斗';
+      $('btnResume').textContent=resume+' · '+(unit?W.Config.UNIT_TYPES[unit.typeId].name:mode)+' ↗';
+      if(W.Campaign.active&&s.winner==='red')$('levelSelect').value=String(W.Campaign.unlocked());
+    }
+    select(choice);(hasSession?$('btnResume'):$('btnEnter')).focus?.();
   }
   function enter(){
     W.Siege.leave();
@@ -76,6 +85,7 @@
   function init(){
     for(const [mode,[id]]of Object.entries(modes))$(id).onclick=()=>select(mode);
     $('siegeRole').onchange=()=>select('siege');
+    $('levelSelect').onchange=W.Campaign.preview;
     $('btnEnter').onclick=enter;$('btnResume').onclick=()=>resume();$('btnHome').onclick=open;open();
   }
   W.Menu={init,open,resume,enter,sync,get isHome(){return home;}};

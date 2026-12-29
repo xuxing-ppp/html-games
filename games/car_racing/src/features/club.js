@@ -4,7 +4,7 @@ import { THEMES, TRACKS, TAU } from '../world/tracks.js';
 import { M } from '../world/kart.js';
 import { sampleRoute, roadPoint, roadQuaternion } from '../world/course.js';
 import { driftTier } from '../world/driving.js';
-import { CUPS, loadProfile, scoreStage, series } from './career.js';
+import { CUPS, loadProfile, scoreStage, series, pendingCup } from './career.js';
 import { showroom } from './showroom.js';
 
 export function createClub(ctx) {
@@ -30,7 +30,7 @@ for (let i = 0; i < weatherPositions.length; i += 3) { weatherPositions[i] = (Ma
 weatherGeo.setAttribute('position', new THREE.BufferAttribute(weatherPositions, 3));
 const weatherFX = new THREE.Points(weatherGeo, new THREE.PointsMaterial({ color: 0xe1f4ff, size: .4, transparent: true, opacity: .65 }));
 scene.add(weatherFX);
-const resultExtra = document.createElement('div'); resultExtra.id = 'resultExtra'; $('resultTable').after(resultExtra);
+const resultExtra=$('resultExtra');
 
 function clearGenerated(group) {
   const geometries = new Set(), materials = new Set(), textures = new Set();
@@ -99,6 +99,14 @@ function buildLobby() {
   $('trackGrid').innerHTML=order.map(i=>`<button class="trackBtn ${i===GAME.track?'on':''}" data-track="${i}" style="--track:${hex(THEMES[TRACKS[i].theme].curbA)}">${trackSVG(TRACKS[i])}<span><b>${TRACKS[i].name}</b></span></button>`).join('');
   $('garage').innerHTML=CARS.map((c,i)=>`<button class="garage-btn ${i===0?'on':''}" data-car="${i}">${c.label}</button>`).join('');
   shop.init();
+  $('resumeCup').onclick=()=>{
+    const pending=pendingCup(profile,GAME.mode);
+    if(!pending)return;
+    profile.cup=pending.cup;save();
+    document.querySelector('[data-mode="'+pending.players+'"]').click();
+    document.querySelector('[data-event=cup]').click();
+    $('startBtn').focus();
+  };
   document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{GAME.car=+b.dataset.car;document.querySelectorAll('[data-car]').forEach(x=>x.classList.toggle('on',x===b));$('carInfo').textContent=CARS[GAME.car].detail;refreshRecord();});
   document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>{GAME.event=b.dataset.event;document.querySelectorAll('[data-event]').forEach(x=>x.classList.toggle('on',x===b));shop.selectCup();if(GAME.event==='cup')document.querySelector('.setup-tabs [data-page="track"]').click();refreshRecord();});
   $('weatherBtn').onclick=()=>{GAME.weather=(GAME.weather+1)%3;$('weatherBtn').textContent='天气：'+['晴朗','雨幕','飘雪'][GAME.weather]+' ↻';refreshRecord();};
@@ -159,6 +167,11 @@ function refreshBriefing(){
   const keys=duo?
     'P1　方向键　转向 + 右 Shift 漂移'+(items?'　Enter 道具':'')+'\nP2　WASD　转向 + 左 Shift 漂移'+(items?'　空格 道具':''):
     '↑ 加速　↓ 刹车　← → 转向　转向 + Shift 漂移'+(items?'　空格 道具':'');
+  const pending=GAME.event==='race'&&pendingCup(profile,GAME.mode);
+  $('resumeCup').hidden=!pending;
+  $('trackGoal').hidden=!!pending;
+  $('trackGoal').textContent=rules.split('\n')[0];
+  if(pending)$('resumeCup').textContent='续跑'+CUPS[pending.cup].name+' · '+(pending.players==='1p'?'单人':'双人')+'第 '+(pending.stage+1)+' 站 ↗';
   $('ruleTitle').textContent=$('guideTitle').textContent=title+'规则';
   $('ruleSummary').textContent=rules;
   $('guideGoal').textContent=rules.replace('\n','。')+'。'+extra;
@@ -166,13 +179,15 @@ function refreshBriefing(){
   $('guideSpeed').textContent=(CFG.driftMinSpeed*3.6).toFixed(1)+' km/h';
   if($('showroom').hidden){
     $('quickKeys').textContent=keys;
-    $('launchLabel').textContent=launch;
+    $('launchLabel').textContent=GAME.event==='cup'&&series(profile,GAME.mode).stage?'继续'+launch:launch;
   }
 }
 function refreshRecord(){
   refreshBriefing();
   $('recordLabel').textContent=GAME.event==='time'&&GAME.mode==='1p'?'个人最佳 · 影子车':'个人最佳';
-  const r=profile.records[recordKey()];$('record').textContent=r?(GAME.event==='drift'?Math.floor(r)+' PTS':fmtTime(r)):'暂无纪录';}
+  const r=profile.records[recordKey()];
+  $('record').textContent=r?(GAME.event==='drift'?Math.floor(r)+' 分':fmtTime(r,2)):'暂无纪录';
+}
 function prepareRaceExtras(){
   cupResult=null;
   coinGroup.visible=true;clearGenerated(coinGroup);raceCoins.length=0;
@@ -232,11 +247,18 @@ function saveRaceProgress(){
   refreshRecord();
   return profile.newRecord;
 }
-function decorateResults(){
-  const k=karts[0];
-  $('againBtn').textContent='再来一局 (R)';
-  $('resultTable').classList.toggle('cupTable',!!cupResult);
-  $('podium').style.display=GAME.event==='race'?'':'none';
+function decorateResults(previous,hasGhost){
+  const k=karts[0],duo=GAME.mode==='2p',event=GAME.event;
+  const sorted=karts.filter(k=>k.mesh.visible).sort((a,b)=>a.rank-b.rank);
+  const driver=k=>'P'+(karts.indexOf(k)+1);
+  const table=$('resultTable'),title=$('resultTitle'),again=$('againBtn');
+  const lap=$('lapTime'),track=TRACKS[GAME.track].name;
+  lap.hidden=event!=='time'||duo;
+  table.hidden=!lap.hidden;
+  table.classList.toggle('cupTable',!!cupResult);
+  $('podium').hidden=event!=='race';
+  again.textContent='再来一局 (R)';
+  const income='<small>本场 +'+earnings+' 枚金币　可用 '+profile.coins+' 枚</small>';
   if(cupResult){
     const {board,stage,done,bonus,prize,place}=cupResult,cup=CUPS[profile.cup];
     $('resultTitle').textContent=cup.name+' · '+(done?'总排名第 '+place+' 名':'第 '+(stage+1)+' 站');
@@ -246,8 +268,44 @@ function decorateResults(){
     resultExtra.innerHTML=`<b>${done?prize?'新车漆 · '+prize:'巡回赛完成':'下一站 · '+TRACKS[cup.tracks[stage+1]].name}</b><small>本站 +${earnings} ${done?'　杯赛奖金 +'+bonus:''}　可用金币 ${profile.coins}</small>`;
     return;
   }
-  if(!racing())$('resultTitle').textContent=GAME.event==='time'?'计时挑战 · 完成':k.driftScore>=5000?'技巧挑战 · 挑战成功':'技巧挑战 · 再接再厉';
-  resultExtra.innerHTML=`<span>${profile.newRecord?'刷新个人纪录':'比赛完成'}</span><b>◉ ${k.coins} 金币　 /　${Math.floor(k.driftScore)} 技巧积分</b>${GAME.mode==='2p'?`<small>P2：${karts[1].coins} 金币 / ${Math.floor(karts[1].driftScore)} 技巧积分</small>`:''}<small>本场收入 +${earnings}　累计 ${profile.races} 场完赛 · 可用金币 ${profile.coins}</small>`;
+  if(event==='time'){
+    title.textContent=track+' · 单圈计时';
+    if(duo){
+      const [first,second]=sorted;
+      const gap=second.finishTime-first.finishTime;
+      table.innerHTML='<thead><tr><th>车手</th><th>用时</th><th>金币</th></tr></thead><tbody>'+
+        sorted.map(r=>'<tr><td>'+driver(r)+'</td><td>'+fmtTime(r.finishTime,2)+'</td><td>'+r.coins+'</td></tr>').join('')+'</tbody>';
+      resultExtra.innerHTML='<b>'+(gap?driver(first)+' 领先 '+gap.toFixed(2)+' 秒':'同时冲线')+'</b>'+income;
+    }else{
+      lap.textContent=fmtTime(k.finishTime,2);
+      const gap=previous?k.finishTime-previous:0;
+      const message=!previous?'首圈纪录':Math.abs(gap)<1e-6?'追平个人最佳':gap<0?'刷新纪录 · 快了 '+(-gap).toFixed(2)+' 秒':'距最佳 '+fmtTime(previous,2)+' 还差 '+gap.toFixed(2)+' 秒';
+      resultExtra.innerHTML='<b>'+message+'</b>'+income;
+      again.textContent=hasGhost?'挑战影子车 (R)':'再次计时 (R)';
+    }
+    return;
+  }
+  if(event==='drift'){
+    title.textContent='技巧挑战 · '+(duo?'双人得分':k.driftScore>=5000?'挑战成功':'目标 5000 分');
+    table.innerHTML='<thead><tr><th>车手</th><th>得分</th><th>特技落地</th><th>目标</th></tr></thead><tbody>'+
+      sorted.map(r=>'<tr><td>'+driver(r)+'</td><td>'+Math.floor(r.driftScore)+'</td><td>'+r.trickCount+'</td><td>'+(r.driftScore>=5000?'达成':'差 '+Math.ceil(5000-r.driftScore)+' 分')+'</td></tr>').join('')+'</tbody>';
+    const tip=duo?'P1 拾取 '+k.coins+' 枚　P2 拾取 '+karts[1].coins+' 枚':k.driftScore>=5000?'个人最佳 '+Math.floor(profile.records[recordKey()])+' 分':k.trickCount?'连续漂移可累积 4 倍得分':'腾空后点按 Shift，翻转落地加分';
+    resultExtra.innerHTML='<b>'+tip+'</b>'+income;
+    again.textContent='再战 90 秒 (R)';
+    return;
+  }
+  const name=r=>isHuman(r)?driver(r):'CPU '+karts.indexOf(r);
+  title.textContent=duo?sorted.filter(isHuman).map(r=>name(r)+' 第 '+r.rank+' 名').join(' · '):track+' · 第 '+k.rank+' 名';
+  $('podium').innerHTML=[1,0,2].map(i=>'<div class="spot p'+(i+1)+'"><b>'+(i+1)+'</b> '+name(sorted[i])+'</div>').join('');
+  const leader=sorted[0];
+  table.innerHTML='<thead><tr><th>名次</th><th>车手</th><th class="r">总用时</th><th class="r">最佳圈</th><th class="r">落后</th></tr></thead><tbody>'+
+    sorted.map(r=>{
+      const total=r.finished?fmtTime(r.finishTime,2):'未冲线';
+      const best=Number.isFinite(r.bestLap)?fmtTime(r.bestLap,2):'—';
+      const gap=r.finished&&r!==leader&&leader.finished?'+'+fmtTime(r.finishTime-leader.finishTime,2):'—';
+      return '<tr class="'+(isHuman(r)?'you':'')+'"><td><span class="swatch" style="background:'+hex(r.color)+'"></span>'+r.rank+'</td><td>'+name(r)+'</td><td class="r">'+total+'</td><td class="r">'+best+'</td><td class="r">'+gap+'</td></tr>';
+    }).join('')+'</tbody>';
+  resultExtra.innerHTML=(profile.newRecord?'<span>'+(duo?'P1 ':'')+'刷新个人纪录</span>':'')+income;
 }
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&(ctx.state==='racing'||ctx.state==='countdown')){GAME.camera=1-GAME.camera;showToast(GAME.camera?'远景追逐视角':'近景追逐视角');}});
 addEventListener('blur',()=>{for(const key in keys)keys[key]=false;if(ctx.state==='racing'||ctx.state==='countdown')togglePause();});

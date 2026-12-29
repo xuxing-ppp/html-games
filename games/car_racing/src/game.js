@@ -392,7 +392,11 @@ function updateCamera(cam,k,dt){
 ============================================================ */
 const $ = id => document.getElementById(id);
 const minimap = $('minimap'), mctx = minimap.getContext('2d');
-function fmtTime(t) { const m = Math.floor(t / 60), s = (t % 60).toFixed(1); return `${m}:${s.padStart(4, '0')}`; }
+function fmtTime(t,digits=1) {
+  const scale=10**digits, ticks=Math.round(t*scale);
+  const seconds=((ticks%(60*scale))/scale).toFixed(digits);
+  return Math.floor(ticks/(60*scale))+':'+seconds.padStart(3+digits,'0');
+}
 function ordinal(n) { return ['1st', '2nd', '3rd'][n - 1] || n + 'th'; }
 function hex(c) { return '#' + c.toString(16).padStart(6, '0'); }
 
@@ -550,51 +554,11 @@ function startGame() {
 
 function endRace() {
   state = 'finished'; SND.engine(0,false); updateRanks();
-  ghost.finish(karts[0].finishTime, saveRaceProgress());
-  const sorted = karts.filter(k => k.mesh.visible).sort((a, b) => a.rank - b.rank);
-  const leader = sorted[0];
-
-  // 领奖台 (前 3 名)
-  const medals = ['🥇', '🥈', '🥉'];
-  const order = [1, 0, 2]; // 视觉顺序: 2nd 1st 3rd
-  $('podium').innerHTML = order.map(i => {
-    const k = sorted[i]; if (!k) return '';
-    const who = k.isPlayer ? '你 · P1' : k.isPlayer2 ? '你 · P2' : 'CPU ' + karts.indexOf(k);
-    const cls = 'p' + (i + 1);
-    return `<div class="spot ${cls}">
-      <div class="medal">${medals[i]}</div>
-      <div class="sw" style="background:${hex(k.color)}"></div>
-      <div class="who">${who}</div>
-      <div class="t">${k.finished ? fmtTime(k.finishTime) : '未冲线'}</div>
-      <div class="best">最佳圈 ${k.bestLap !== Infinity ? fmtTime(k.bestLap) : '—'}</div>
-    </div>`;
-  }).join('');
-
-  // 完整表格
-  $('resultTable').innerHTML =
-    `<thead><tr><th>名次</th><th>车手</th><th class="r">总用时</th><th class="r">最佳圈</th><th class="r">落后</th></tr></thead>` +
-    `<tbody>${sorted.map(k => {
-      const who = k.isPlayer ? '你 (P1)' : k.isPlayer2 ? '你 (P2)' : 'CPU ' + karts.indexOf(k);
-      const total = k.finished ? fmtTime(k.finishTime) : '未冲线';
-      const best = k.bestLap !== Infinity ? fmtTime(k.bestLap) : '—';
-      const gap = (k.finished && k !== leader && leader.finished) ? '+' + fmtTime(k.finishTime - leader.finishTime) : '—';
-      return `<tr class="${isHuman(k) ? 'you' : ''}">
-        <td><span class="swatch" style="background:${hex(k.color)}"></span>${ordinal(k.rank)}</td>
-        <td>${who}</td>
-        <td class="r">${total}</td>
-        <td class="r">${best}</td>
-        <td class="r">${gap}</td>
-      </tr>`;
-    }).join('')}</tbody>`;
-
-  if(GAME.event==='drift'){
-    $('resultTable').innerHTML='<thead><tr><th>车手</th><th>得分</th><th>特技落地</th><th>挑战</th></tr></thead><tbody>'+
-      sorted.map(k=>`<tr><td>${k.isPlayer?'P1':'P2'}</td><td>${Math.floor(k.driftScore)}</td><td>${k.trickCount}</td><td>${k.driftScore>=5000?'成功':'未达标'}</td></tr>`).join('')+'</tbody>';
-  }
-  const best = Math.min(...karts.filter(isHuman).map(k => k.rank));
-  $('resultTitle').textContent = best === 1 ? '🏆 第一名!' : best <= 3 ? '🥈 上台领奖!' : '🏁 完成!';
-  decorateResults();
-  resultsEl.classList.remove('hidden'); hudEl.classList.add('hidden'); splitterEl.style.display = 'none';
+  const previous=club.bestTime;
+  const hasGhost=ghost.finish(karts[0].finishTime,saveRaceProgress());
+  decorateResults(previous,hasGhost);
+  resultsEl.classList.remove('hidden');
+  $('againBtn').focus({preventScroll:true}); hudEl.classList.add('hidden'); splitterEl.style.display = 'none';
   pauseBtnEl.classList.add('hidden');
 }
 function restart() {
@@ -687,6 +651,7 @@ function syncMuteToggle() { $('muteToggle').classList.toggle('on', SETTINGS.mute
 $('startBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', restart);
 $('resultsMenuBtn').addEventListener('click', backToMenu);
+$('resultsGarageBtn').onclick=()=>{backToMenu();$('garageOpen').click();};
 $('pauseBtn').addEventListener('click', togglePause);
 $('resumeBtn').addEventListener('click', resumeGame);
 const club = createClub({ scene, karts, hudEl, $, decorGroup, N, perpAt, tangentAt, fmtTime, hex, isHuman, nearestSeg, SND, showToast, keys, togglePause, get state(){ return state; }, get raceTime(){ return raceTime; }, get clVec(){ return clVec; }, get course(){return world.course;}, reducedMotion });

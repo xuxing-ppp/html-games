@@ -65,7 +65,11 @@ with sync_playwright() as pw:
     for i,track in enumerate([8,10,9]):
         if i==1:
             load()
-            click('[data-event=cup]')
+            assert '海湾杯' in page.inner_text('#resumeCup')
+            assert '第 2 站' in page.inner_text('#resumeCup')
+            click('#resumeCup')
+            assert page.evaluate("g.GAME.event==='cup'&&g.GAME.track===10")
+            assert '继续' in page.inner_text('#launchLabel')
             click('[data-mode="2p"]')
             assert page.evaluate('g.GAME.track')==8
             click('[data-mode="1p"]')
@@ -124,6 +128,23 @@ with sync_playwright() as pw:
     assert page.evaluate('g.scene.fog.color.getHex()')!=daylight
     page.evaluate('g.SETTINGS.reduceMotion=true;g.renderScene(1)')
     assert page.evaluate('g.scene.fog.color.getHex()')==daylight
+    page.evaluate('g.backToMenu()')
+    click('[data-event=race]')
+    assert page.locator('#resumeCup').is_hidden()
+    click('#startBtn')
+    page.keyboard.down('ArrowUp')
+    page.evaluate("for(let i=0;i<12000&&g.state!=='finished';i++)g.updateSimulation(1/60)")
+    page.keyboard.up('ArrowUp')
+    assert page.locator('#podium').is_visible() and page.locator('#resultTable tbody tr').count()==8
+    for w,h in [(1920,1080),(1440,900),(1280,720),(960,540),(844,390),(390,844)]:
+        page.set_viewport_size({'width':w,'height':h})
+        page.wait_for_timeout(80)
+        assert page.evaluate("()=>{const e=document.querySelector('#results .card');return e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1}"),(w,h)
+        if w<900:shot('race-end'+str(w))
+    click('#resultsGarageBtn')
+    assert page.locator('#showroom').is_visible()
+    click('#garageClose')
+    assert page.locator('#startBtn').is_visible()
     assert not errors,errors
     print('PASS: garage, upgrades, six viewport sizes, three real cup finishes, reload, trophy paint')
     browser.close()

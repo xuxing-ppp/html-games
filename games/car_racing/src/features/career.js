@@ -54,11 +54,22 @@ export function buildSpec(model,tune,part,weather) {
     boost:part===3?1.35:1, offroad:model===2
   };
 }
-export function series(p,mode) {
-  const data=p.cups[mode+'-'+p.cup];
+export function series(p,mode,cup=p.cup) {
+  const data=p.cups[mode+'-'+cup];
   if (data && [1,2].includes(data.stage) && Array.isArray(data.scores) && data.scores.length===8 &&
       data.scores.every(n=>Number.isInteger(n)&&n>=0&&n<=data.stage*15)) return data;
   return {stage:0,scores:Array(8).fill(0)};
+}
+// Offer a saved itinerary without changing the selected event or player count.
+export function pendingCup(p,mode) {
+  const ids=[p.cup,...CUPS.map((_,i)=>i).filter(i=>i!==p.cup)];
+  for(const players of [mode,mode==='1p'?'2p':'1p']){
+    for(const cup of ids){
+      const {stage}=series(p,players,cup);
+      if(stage)return {players,cup,stage};
+    }
+  }
+  return null;
 }
 // Keep the same grid numbers throughout a cup. Ties go to the better last finish.
 export function scoreStage(p,mode,ranks) {

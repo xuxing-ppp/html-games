@@ -57,8 +57,32 @@
   function lead(){
     if(chosen==='setup')return;
     W.Game.startBattle();W.UI.updatePhaseUI();
-    const hero=W.Game.state.units.find(u=>u.typeId===chosen);
-    if(hero)W.Pilot.enter(hero);
+    rejoin();
+  }
+  // A custom formation may have removed either hero or placed one on the other team.
+  function hero(army,role){
+    const team=role==='dawn'?'red':'blue';
+    return army?.find(u=>u.typeId===role&&u.team===team);
+  }
+  function rejoin(){
+    if(!active||chosen==='setup')return;
+    const unit=hero(W.Game.state.units,chosen);
+    if(unit)W.Pilot.enter(unit);
+  }
+  function report(){
+    const army=W.Game.state.setupSnapshot;
+    if(chosen==='setup')return;
+    const alternate=chosen==='ember'?'dawn':'ember';
+    const change=document.getElementById('btnChangeSide');
+    if(hero(army,chosen))document.getElementById('btnRematch').textContent=chosen==='dawn'?'再攻一次':'再守一次';
+    change.hidden=!hero(army,alternate);
+    change.dataset.role=alternate;
+    change.textContent=alternate==='dawn'?'换边攻城':'换边守城';
+    change.onclick=()=>{
+      chosen=alternate;
+      document.getElementById('siegeRole').value=chosen;
+      W.Game.rematch();W.UI.updatePhaseUI();
+    };
   }
   function solid(p,r){
     return active&&walls.some(b=>b.hp>0&&overlaps(b,p,r));
@@ -248,6 +272,6 @@
     c.fillStyle='#6cadcf';c.fillRect(river.x,river.y,river.w,river.h);
     c.fillStyle='#f4e2c1';for(const b of walls)if(b.hp)c.fillRect(b.x,b.y,b.w,b.h);
   }
-  W.Siege={load,lead,leave,reset,begin:reset,step,collide,solid,blockedBetween,damage,blast,ignite,projectile,
+  W.Siege={load,lead,leave,report,rejoin,reset,begin:reset,step,collide,solid,blockedBetween,damage,blast,ignite,projectile,
     ground:(c,tree,rand)=>W.FortArt.ground(c,river,groves,tree,rand),speedAt,target,strike,snapshot,outcome,objective,draw,mini,get active(){return active;},get walls(){return walls;}};
 })();

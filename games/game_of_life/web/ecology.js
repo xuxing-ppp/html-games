@@ -53,27 +53,38 @@
   }
   // The meadow beneath the board is the player's own world. In the
   // background it is a still image: no time, random state or saves advance.
-  let origin='garden';
+  let origin='garden', parked=null, visited=false;
   function backdrop(){
     $('surround').append(map);map.tabIndex=-1;
     view.resize();view.reset();view.render(w,{});
   }
   function enter(points,animal){
-    origin=document.body.dataset.scene;
-    if(origin==='garden')LifeGarden.leave();
-    else {LifeApp.leave();$('app').hidden=true;}
+    const from=document.body.dataset.scene;
+    const resume=from==='home'&&parked;
+    if(!resume)origin=from;
+    if(from==='garden')LifeGarden.leave();
+    else if(from==='lab'){LifeApp.leave();$('app').hidden=true;}
+    visited=true;
     document.body.dataset.scene='river';
     $('eco-bar').prepend(document.querySelector('.brand'));
     main.hidden=false;$('eco-scene').prepend(map);map.tabIndex=0;
+    if(resume){
+      parked=null;view.resize();view.restore(resume);
+      hint(saveBlocked?saved:ui.tool==='look'?'':hints[ui.tool]);updateTime();updateHUD();
+      savedAt=mark=performance.now();frame=requestAnimationFrame(loop);
+      return;
+    }
+    parked=null;
     ui.pattern=points;
-    $('eco-exit').title=origin==='garden'?'返回花圃':'返回苗床';
+    $('eco-exit').hidden=origin==='home';
+    $('eco-exit').title=origin==='lab'?'返回苗床':'返回花圃';
     $('eco-exit').setAttribute('aria-label',$('eco-exit').title);
-    $('eco-exit').lastElementChild.textContent=origin==='garden'?'回花圃':'回苗床';
+    $('eco-exit').lastElementChild.textContent=origin==='lab'?'回苗床':'回花圃';
     view.resize();view.reset();updateTime();updateHUD();dirty=true;
     notes(392,494,659);
-    const carry=!animal && points.length && (origin==='lab'||LifeGarden.canPlant);
+    const carry=!animal && points.length && (origin==='lab'||origin==='garden'&&LifeGarden.canPlant);
     tool(carry?'plant':'look',false);
-    const text=carry?'点草地移栽这 '+points.length+' 片叶子，或选「观察」看动物。':
+    const text=origin==='home'?(w.animals.length?'点一只动物，跟着它看看河湾。':'先播种，让草地长起来，再放生野兔。'):carry?'点草地移栽 '+points.length+' 片叶，或选「观察」。':
       points.length?'点一只兔子观察。选「移栽」能种下花圃里的叶子。':'中心没有活叶。选「移栽」取样，或点兔子观察。';
     if(animal)select(animal.id);
     if(!animal||saveBlocked)hint(saveBlocked?saved:text,5500);
@@ -94,16 +105,27 @@
     if(document.body.dataset.scene==='lab') LifeApp.cut(enter);
     else enter(LifeGarden.pattern());
   };
-  function exit(sample){
+  function exit(sample,home=false){
     save();cancelAnimationFrame(frame);clearTimeout(messageTimer);pointers.clear();
     action=pinch=null;ui.hover=0;ui.pointer=null;main.hidden=true;
-    $('home').prepend(document.querySelector('.brand'));
+    $('bar').prepend($('go-home'));
+    if(home){
+      // Keep the active inspector and zoom for a direct return. The board
+      // background has its own framing and never advances the world clock.
+      parked=view.snapshot();
+      backdrop();return;
+    }
     closePanel();backdrop();
     if(Array.isArray(sample))LifeApp.extend(sample,'河湾取样');
     else if(origin==='lab')LifeApp.showLab();
     else LifeGarden.open();
   }
-  $('eco-exit').onclick=exit;
+  $('eco-exit').onclick=()=>exit();
+  window.LifeRiver={
+    open(){enter(LifeGarden.pattern());},
+    leave(){exit(null,true);},
+    get visited(){return visited;}
+  };
   window.addEventListener('pagehide',()=>{if (active()) save();});
   document.addEventListener('visibilitychange',()=>{
     if (!active()) return;
@@ -502,6 +524,7 @@
     if (e.key==='Escape') {
       if(panel)closePanel();
       else if(ui.tool!=='look'||!$('eco-picker').hidden)tool('look',false);
+      else if(origin==='home')$('go-home').click();
       else exit();
     }
     if (e.target.tagName==='INPUT') return;
@@ -519,6 +542,7 @@
     saved='未能读取存档，已暂时关闭自动保存。请导出新世界或手动确认替换。';
     saveBlocked=true;
   }
+  visited=!!w;
   w??=E.create();
   backdrop();
 })();

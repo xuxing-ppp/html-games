@@ -233,3 +233,17 @@
  .battle-layout:not(.dream-board) .card-metrics{margin-top:2px}
 }
 .cell:has(.preview-number) .strike-note{display:none}
+
+.title-journey{margin:0;color:#ead4a2;font:clamp(15px,1.3vw,21px)/1.6 var(--han);text-shadow:0 2px 4px #170e06}
+.title-copy .game-version{margin-bottom:5px}
+.journey-progress{font-size:clamp(22px,2vw,28px);white-space:nowrap}
+.journey-progress small{font:15px var(--han)}
+.forks{width:100%;color:#e4c791;font:15px/1.4 var(--han)}
+.forks [role=group]{display:flex;justify-content:center;gap:4px;margin-top:7px}
+.forks button{flex:1;max-width:48px;min-width:0;height:42px;font:20px var(--han);border:1px solid #af925b8c;background:#2b261d;color:#eed6ad;cursor:pointer;clip-path:polygon(2% 2%,94% 0,100% 9%,97% 96%,7% 100%,0 93%)}
+.forks button[aria-pressed=true]{background:#edb560;color:#23180e}
+.forks button:is(:focus-visible,:hover){box-shadow:inset 0 0 0 2px #ffe8ae;color:#fff;background:#873b24}
+@media(max-height:620px){.title-journey{font-size:14px}.forks [role=group]{margin-top:3px}.forks button{height:36px}}
+@media(max-width:1500px){
+ .title-actions:has([data-action="continue"]){display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
+}

@@ -15,6 +15,8 @@
   }
   const stored=load(settingsKey), progress=load(progressKey);
   const scores=levels.map((_,i)=>[1,2,3].includes(progress[i])?progress[i]:0);
+  const checkpointKey='function-missile-voyage';
+  let checkpoint=load(checkpointKey), itinerary, ending=false;
   const setup=['humans','ais','difficulty'];
   document.querySelector('[data-game-version]').textContent='v'+globalThis.GAME_VERSION;
   for(const id of setup) if(stored[id]!==undefined) $(id).value=stored[id];
@@ -61,11 +63,71 @@
   }
   function frozen() { return home||paused||!!document.querySelector('dialog[open]'); }
   const rifts=RiftPanel.mount({
-    load,store,launch,
+    load,store,launch,openMap,
     getGame:()=>game,
     enter:g=>{world=null;game=g;enter();},
     allowed:()=>state==='input'&&!frozen()
   });
+  function refreshCourse() {
+    itinerary=Voyage.progress(scores,rifts.scores);
+  }
+  refreshCourse();
+  function savePoint() {
+    if(Voyage.number(game)!==itinerary.next||game.shot||game.result==='win') return;
+    checkpoint=Voyage.checkpoint(game);
+    store(checkpointKey,checkpoint);
+  }
+  function course(id,focus) {
+    $(id).replaceChildren(...itinerary.scores.map((n,i)=>{
+      const dot=document.createElement('i');
+      dot.classList.toggle('done',!!n);
+      if(i===itinerary.next) dot.classList.add('now');
+      if(i===focus) dot.classList.add('arrived');
+      return dot;
+    }));
+    $(id).setAttribute('aria-hidden','true');
+  }
+  function homeUI() {
+    const {next,complete,done,stars}=itinerary;
+    const same=Voyage.number(game)===next;
+    const inProgress=(world||game)&&state!=='over';
+    $('continue').hidden=!inProgress||same;
+    $('continue').textContent=game?.edit?'继续造关':!game?'继续对局':game.index<0?'继续试飞':'继续挑战';
+    $('brief').textContent=complete?'吞星机神已瓦解。曙光号平安抵达！':
+      next===0?'机神封锁了航道。让导弹集星破盾。':Voyage.briefings[next];
+    $('sortie').textContent=complete?'重返终战':!done&&!same&&checkpoint.stage!==next?'开始护航':'继续护航';
+    $('stage').textContent=(complete?'吞星机神':(next+1)+' · '+Voyage.title(next))+' ↗';
+    $('distance').textContent='已通过 '+done+' / '+Voyage.total;
+    $('stars').textContent='★ '+stars+' / '+Voyage.total*3;
+    course('course');
+  }
+  function campaignResult() {
+    const n=Voyage.number(game), next=game.next;
+    const title=ending?'曙光号平安到家！':n===Voyage.total-1?'吞星机神已瓦解！':
+      n===8?'裂隙入口已打开！':n===0?'星光击穿了护盾！':
+      n%3===2?Voyage.chapters[Math.floor(n/3)]+'已通过':game.rift?'靶机全部击毁！':'护盾击破！';
+    $('overlay-title').textContent=title;
+    $('dispatch').textContent=ending?'十八段航道重新连通。舷窗里的小猫看见了家里的灯。':
+      next===Voyage.total?'全部航道已打通。回到星图，试试收集全部星星。':
+      next<n?'曙光号还在等待通行。回到「'+Voyage.title(next)+'」补上未完成的航段。':Voyage.briefings[next];
+    $('overlay-text').textContent=ending?'本关 '+game.attempts+' 发 · '+game.score+' 星\n全程 '+itinerary.stars+' / '+Voyage.total*3+' 星 · '+(itinerary.stars===Voyage.total*3?'完美护航':'全线通航'):
+      (game.rift?'':'一发收集 '+game.score+' 颗星 · ')+'共发射 '+game.attempts+' 次 · 最佳 '+itinerary.scores[n]+' 星';
+    $('next').textContent=ending?'返回主界面':next===Voyage.total?'返回星图':
+      next===levels.length?'进入裂隙远征 ➜':'下一站 · '+Voyage.title(next)+' ➜';
+    course('track',n);
+  }
+  function victory() {
+    const n=Voyage.number(game);
+    if(n<0) return;
+    const first=itinerary.next;
+    refreshCourse();
+    // A free selection can be played in order without jumping back to the tutorial.
+    game.next=n===first||n===Voyage.total-1?itinerary.next:n+1;
+    game.ending=itinerary.complete&&(first<Voyage.total||n===Voyage.total-1);
+    if(n===first) {
+      checkpoint={};store(checkpointKey,checkpoint);
+    }
+  }
   function showGame() {
     const rift=!!game?.rift,edit=!!game?.edit;
     $('app').className=home?'home':edit?'edit':rift?'rift':game?'orbit':'duel';
@@ -76,21 +138,25 @@
     $('rift-controls').hidden=home||!rift||edit;
     $('forge').hidden=home||!edit;
     $('menu').hidden=home;
-    $('pause').hidden=home||edit;
+    $('pause').hidden=home||edit||state==='over';
     $('pause').textContent=paused?'继续':'暂停';
-    $('continue').hidden=!home||(!world&&!game);
-    $('continue').textContent=edit?'继续造关':rift?'继续远征':game?'继续闯关':'继续对局';
-    $('status').textContent=edit?'关卡工坊':rift?'裂隙远征':game?'星环闯关':'本地对战';
-    const nextStage=scores.indexOf(0)+1;
-    $('stage').textContent=nextStage?'第 '+nextStage+' 关 ↗':'已通关';
-    $('stars').textContent='★ '+scores.reduce((a,b)=>a+b,0)+'/'+levels.length*3;
+    $('continue').hidden=true;
+    if(home) homeUI();
+    else if(game&&!edit&&game.index>=0) {
+      const n=Voyage.number(game);
+      $('status').textContent='护航 · '+Voyage.chapters[Math.floor(n/3)];
+    } else $('status').textContent=edit?'关卡工坊':rift?'工坊试飞':'本地对战';
+    ending=!home&&!paused&&state==='over'&&!!game?.ending;
+    $('overlay').classList.toggle('ending',ending);
+    if(state==='over'&&game) $('mission').hidden=$('flight').hidden=$('rift-controls').hidden=true;
+    if(ending) $('status').textContent='护航完成';
     $('board').setAttribute('aria-label',edit?'关卡工坊，选择物件后点击格点放置':game?'拖动青色圆点调整弹道':'函数导弹坐标战场');
     $('overlay').hidden=home||(!paused&&state!=='over');
     if(!$('overlay').hidden) {
       const winner=world?.players.find(p=>p.hp>0);
-      const last=game?.index===(rift?Rift.missions:levels).length-1;
-      const title=rift?(last?'吞星机神已瓦解':'全数命中！'):(last?'星环闯关成功':'护盾击破！');
-      $('overlay-title').textContent=paused?'已暂停':game?title:winner?winner.name+' 获胜':'对局结束';
+      $('overlay-title').textContent=paused?'已暂停':game?'试飞成功！':winner?winner.name+' 获胜':'对局结束';
+      $('milestone').hidden=paused||Voyage.number(game)<0;
+      $('dispatch').textContent='';
       $('medals').hidden=paused||!game;
       if(!$('medals').hidden) {
         $('medals').replaceChildren(...[1,2,3].map(i=>{
@@ -101,18 +167,17 @@
         }));
         $('medals').setAttribute('aria-label','获得 '+game.score+' 颗星');
       }
-      const best=rift?rifts.scores:scores;
-      $('overlay-text').textContent=!paused&&game?(rift?'':'一发收集 '+game.score+' 颗星 · ')+'共发射 '+game.attempts+' 次'+
-        (game.index===-1?' · 试飞完成':' · 最佳 '+best[game.index]+' 星'):'';
+      $('overlay-text').textContent=!paused&&game?'共发射 '+game.attempts+' 次':'';
       $('resume').hidden=!paused;
       $('restart').hidden=paused||!!game;
       $('retry').hidden=$('next').hidden=paused||!game;
-      $('next').textContent=game?.index===-1?'回到工坊':last?'返回选关':'下一关 ➜';
+      $('next').textContent='回到工坊';
+      if(!$('milestone').hidden) campaignResult();
     }
     if(game) flightUI();
   }
   function toMenu() {
-    rifts.endPoint(game,true);home=true;dragging=null;showGame();
+    savePoint();rifts.endPoint(game,true);home=true;dragging=null;showGame();
   }
   function pause() {
     if(home||state==='over'||game?.edit) return;
@@ -219,6 +284,7 @@
     if(!Number.isInteger(h)||!Number.isInteger(a)||h<0||a<0||h+a<2||h+a>8) {
       $('setup-error').textContent='真人与 AI 总数须为 2–8 人';return;
     }
+    $('duel-dialog').close();
     save();level=$('difficulty').value;
     world=M.spawn(h,a);game=null;index=0;
     $('setup-error').textContent=$('banner').textContent='';
@@ -262,24 +328,45 @@
 
   // Single-player orbit
   function stars(n) {return '★'.repeat(n)+'☆'.repeat(3-n);}
-  function openMap() {
-    $('map').replaceChildren(...levels.map((l,i)=>{
+  function openMap(remote=itinerary.next>=levels.length) {
+    const {next,done,stars:sum}=itinerary;
+    const start=remote?levels.length:0;
+    $('map-progress').textContent=done+' / '+Voyage.total+' 关 · ★ '+sum;
+    course('map-course');
+    $('orbit-tab').setAttribute('aria-pressed',String(!remote));
+    $('expedition').setAttribute('aria-pressed',String(remote));
+    $('map-tip').textContent=remote?'清除金色靶机，摧毁吞星机神。可直接挑战任意一关。':'一发集够星星，击穿终点的护盾。过关后开启下一段。';
+    $('map').hidden=remote;$('routes').hidden=!remote;
+    const pane=$(remote?'routes':'map');
+    const missions=remote?Rift.missions:levels;
+    pane.replaceChildren(...missions.map((m,i)=>{
+      const n=i+start;
       const b=document.createElement('button'),rating=document.createElement('b');
-      b.disabled=i>0&&!scores[i-1];
-      b.textContent=(i+1)+' '+l.name;
-      rating.textContent=b.disabled?'未解锁':stars(scores[i]);
+      b.disabled=!remote&&i>0&&!scores[i-1]&&!scores[i];
+      b.textContent=(n+1)+' '+m.name;
+      if(next===n) b.setAttribute('aria-current','step');
+      rating.textContent=b.disabled?'未解锁':stars(itinerary.scores[n]);
       b.append(rating);
-      b.onclick=()=>{$('map-dialog').close();startLevel(i);};
+      b.onclick=()=>{$('map-dialog').close();travel(n);};
       return b;
     }));
-    $('map-dialog').showModal();
+    if(!$('map-dialog').open) $('map-dialog').showModal();
   }
-  function startLevel(i) {
+  function travel(n) {
+    if(n===itinerary.next&&Voyage.number(game)===n) {
+      home=paused=false;showGame();return;
+    }
+    savePoint();
+    const resume=n===itinerary.next?checkpoint:null;
+    if(n>=levels.length) rifts.start(n-levels.length,resume);
+    else startLevel(n,resume);
+  }
+  function startLevel(i,resume) {
     world=null;game=Orbit.create(i);
-    Orbit.plan(game);
-    $('mission-no').textContent=(i+1)+' / '+levels.length;
+    if(!Voyage.restore(game,resume)) Orbit.plan(game);
+    $('mission-no').textContent=(i+1)+' / '+Voyage.total;
     $('mission-name').textContent=game.level.name;
-    $('objective').textContent='一发至少 '+game.level.required+' 星才能破盾';
+    $('objective').textContent='一发至少 '+game.level.required+' 星，击穿右侧护盾';
     $('handles').replaceChildren(...game.handles.map((y,i)=>{
       const label=document.createElement('label'), slider=document.createElement('input');
       label.textContent=game.handles.length===1?'高度':(i+1)+' 号';
@@ -296,6 +383,10 @@
     const {plan,level,result,shot}=game;
     const ready=state==='input'&&!frozen();
     $('launch').disabled=!ready;
+    $('orbit-guide').hidden=game.index===0;
+    $('orbit-guide').disabled=!ready;
+    $('orbit-guide').setAttribute('aria-pressed',String(!!game.guide));
+    $('orbit-guide').textContent=game.guide?'收起提示':'航线提示';
     $('reset').disabled=state!=='input'||frozen();
     $('handles').querySelectorAll('input').forEach((slider,i)=>{
       slider.value=game.handles[i];slider.disabled=!ready;
@@ -304,19 +395,25 @@
     const clear=!plan.blocked&&n>=level.required;
     $('launch').classList.toggle('on-target',ready&&clear);
     $('mission-stars').textContent=stars(n);
+    $('launch').textContent=shot?'飞行中':clear?'破盾发射 ↗':plan.blocked&&plan.blocked!=='edge'?'炸开陨石':'试射 ↗';
     let hint;
-    if(shot) hint=n>=level.required?'集星达标，护盾解除':'飞行中 · 已收集 '+n+' 颗星';
-    else if(result==='win') hint='命中！';
+    if(shot) hint=clear?'集星达标，护盾解除':'飞行中 · 已收集 '+n+' 颗星';
+    else if(result==='win') hint='航道安全，曙光号通过！';
     else if(game.index===0&&!clear) {
       const dir=game.handles[0]<level.solution[0]?'上':'下';
       const cause=result?(game.rockHit?'陨石已碎':'没收集到星')+'，':plan.blocked?'陨石挡路，':'';
       hint=cause+'向'+dir+'拖青点到虚圈，让橙线穿过星星';
     }
+    else if(game.guide&&game.handles.some((y,i)=>Math.abs(y-level.solution[i])>.25)) {
+      const i=game.handles.findIndex((y,i)=>Math.abs(y-level.solution[i])>.25);
+      hint='把'+(game.handles.length>1?(i+1)+' 号':'')+'青点向'+(game.handles[i]<level.solution[i]?'上':'下')+'拖到虚圈，描出三星航线';
+    }
+    else if(result&&game.rockHit) hint='陨石已碎，'+(clear?'沿原路再发射就能破盾':plan.blocked==='edge'?'调平弯道，避免越界':plan.blocked?'再炸开下一颗':'调整青点再集星');
     else if(result) hint=result;
     else if(plan.blocked==='edge') hint='弹道越界，调低弯曲幅度';
     else if(plan.blocked) hint='前方有陨石，炸碎它或绕过去';
     else if(clear) hint='预计收集 '+n+' 星，发射即可破盾';
-    else hint='上下拖动青点，还差 '+(level.required-n)+' 颗星';
+    else hint=(game.handles.length>1?'分别拖动青点':'上下拖动青点')+'，还差 '+(level.required-n)+' 颗星';
     $('flight-hint').textContent=hint;
   }
   function adjust(i,y) {
@@ -328,7 +425,7 @@
   }
   function launch() {
     if(!game||game.edit||frozen()||state!=='input') return;
-    dragging=null;rifts.endPoint(game);state='firing';
+    savePoint();dragging=null;rifts.endPoint(game);state='firing';
     if(game.rift) Rift.launch(game);
     else Orbit.launch(game);
     tone(120,910,.42);
@@ -348,13 +445,14 @@
         const win=game.result==='win';
         state=win?'celebrate':'input';
         if(win) {
-          rifts.win(game);
+          rifts.win(game);victory();
           effect('win',game.mission.boss?{x:16,y:0}:game.plan.events.find(e=>e.type==='target'));
           acc=0;
         } else if(game.result==='phase') {
           tone(190,480,.35);tone(370,740,.37,.12);
           if(game.phase===2) effect('hit',{x:16,y:0});
         }
+        if(!win) savePoint();
         flightUI();
       }
     }
@@ -369,18 +467,22 @@
         state=win?'celebrate':'input';
         if(win) {
           scores[game.index]=Math.max(scores[game.index],game.score);
-          store(progressKey,scores);acc=0;
+          store(progressKey,scores);victory();acc=0;
         } else {
           game.rockHit=!!game.plan.blocked&&game.plan.blocked!=='edge';
-          Orbit.plan(game);
+          Orbit.plan(game);savePoint();
         }
         flightUI();
       } else if(game.shot.stars!==before) flightUI();
-    } else if(state==='celebrate'&&(acc+=dt)>700) {
-      state='over';showGame();
+    } else if(state==='celebrate') {
+      acc+=dt;
+      game.crossing=acc/930;
+      if(acc>(reduce.matches||game.index<0?700:960)) {state='over';showGame();}
     }
   }
 
+  window.addEventListener('pagehide',savePoint);
+  $('duel-open').onclick=()=>{$('setup-error').textContent='';$('duel-dialog').showModal();};
   $('setup').onsubmit=e=>{e.preventDefault();start();};
   $('restart').onclick=start;
   $('continue').onclick=()=>{home=paused=false;showGame();};
@@ -409,17 +511,22 @@
   };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
   for(const id of [...setup,'coords','volume']) $(id).addEventListener('change',save);
-  $('campaign').onclick=()=>{
-    const i=scores.indexOf(0);
-    if(i===-1) openMap();else startLevel(i);
-  };
-  $('levels').onclick=openMap;
+  $('campaign').onclick=()=>travel(Math.min(Voyage.total-1,itinerary.next));
+  $('levels').onclick=()=>openMap();
+  $('orbit-tab').onclick=()=>openMap(false);
+  $('expedition').onclick=()=>openMap(true);
+  $('orbit-guide').onclick=()=>{game.guide=!game.guide;flightUI();};
   $('launch').onclick=launch;
-  $('reset').onclick=$('retry').onclick=()=>game.rift?rifts.start(game.index):startLevel(game.index);
+  $('reset').onclick=$('retry').onclick=$('rift-reset').onclick=()=>{
+    if(game.rift) rifts.start(game.index);
+    else startLevel(game.index);
+    savePoint();
+  };
   $('next').onclick=()=>{
-    if(game.rift) return rifts.next(game);
-    if(game.index===levels.length-1) {toMenu();openMap();}
-    else startLevel(game.index+1);
+    if(game.index===-1) return rifts.openEditor();
+    if(ending) return toMenu();
+    if(game.next===Voyage.total) {toMenu();openMap();}
+    else travel(game.next);
   };
 
   function position(e) {
@@ -503,7 +610,7 @@
       fx=fx.filter(f=>(f.age+=dt)<650);
       if(game) flightFrame(dt); else battleFrame(dt);
     }
-    if(home) Space.menu(reduce.matches?0:now);
+    if(home||ending) Space.menu(reduce.matches?0:now,itinerary,ending);
     else if(game?.rift) RiftView.draw(game,reduce.matches?0:clock,fx);
     else if(game) Space.draw(game,reduce.matches?0:clock,fx);
     else V.draw(world,preview,bullets,showCoords,mode==='move'?pointer:null,fx,target,current(),reduce.matches?0:clock);

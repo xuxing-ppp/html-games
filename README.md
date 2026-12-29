@@ -4,14 +4,14 @@
 
 | 游戏 | 目录 | 当前版本 | 输入 |
 | --- | --- | --- | --- |
-| 小球擂台 | `games/ball_arena` | 1.2.1 | 鼠标／触屏，创造与自动对战 |
-| 街机赛车 | `games/car_racing` | 0.3.1 | 键盘；本地双人 |
-| 函数导弹 | `games/function_missel` | 1.2.1 | 鼠标与键盘；单人闯关、本地多人 |
-| 生命游戏 | `games/game_of_life` | 1.2.1 | 鼠标／键盘／触屏 |
-| 大明县令 | `games/ming_magistrate` | 1.3.1 | 鼠标／触屏 |
-| 霓虹幸存者 | `games/neon_survivor_mobile` | 2.12.0 | 键盘／触屏 |
-| 战争沙盘 | `games/war_simulator` | 1.2.1 | 鼠标与键盘 |
-| 楚河行 | `games/xiangqi_beyond_the_river` | 1.2.1 | 鼠标与键盘 |
+| 小球擂台 | `games/ball_arena` | 1.2.2 | 鼠标／触屏，创造与自动对战 |
+| 街机赛车 | `games/car_racing` | 0.3.2 | 键盘；本地双人 |
+| 函数导弹 | `games/function_missel` | 1.3.0 | 鼠标与键盘；单人闯关、本地多人 |
+| 生命游戏 | `games/game_of_life` | 1.3.0 | 鼠标／键盘／触屏 |
+| 大明县令 | `games/ming_magistrate` | 1.3.2 | 鼠标／触屏 |
+| 霓虹幸存者 | `games/neon_survivor_mobile` | 2.12.1 | 键盘／触屏 |
+| 战争沙盘 | `games/war_simulator` | 1.2.2 | 鼠标与键盘 |
+| 楚河行 | `games/xiangqi_beyond_the_river` | 1.2.2 | 鼠标与键盘 |
 
 ## 文件结构
 

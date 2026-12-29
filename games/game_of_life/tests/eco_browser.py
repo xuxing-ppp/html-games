@@ -41,7 +41,7 @@ def stored(page):
 
 def run(page):
     page.goto(URL,wait_until='networkidle')
-    page.click('#eco-open')
+    page.click('#title-river')
     sizes(page)
     for _ in range(3):
         page.click('#eco-speed')
@@ -108,15 +108,15 @@ def run(page):
     page.set_input_files('#eco-file',{'name':'valid.json','mimeType':'application/json','buffer':data})
     page.click('#eco-accept')
     assert stored(page)==saved
-    page.click('#eco-exit')
+    page.click('#go-home')
     page.reload(wait_until='networkidle')
-    page.click('#eco-open')
+    page.click('#title-river')
     page.click('#eco-pause')
     page.click('#eco-world')
     assert stored(page)['tick']>=saved['tick']
     page.click('#eco-return')
-    page.click('#eco-exit')
-    assert page.is_visible('#garden')
+    page.click('#go-home')
+    assert page.is_visible('#home')
 
 with sync_playwright() as p:
     b=p.chromium.launch(headless=True)
@@ -133,7 +133,7 @@ with sync_playwright() as p:
         watch(phone)
         phone.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw Error('private mode')}})")
         phone.goto(URL,wait_until='networkidle')
-        phone.tap('#eco-open')
+        phone.tap('#title-river')
         phone.tap('#eco-pause')
         phone.tap('[data-pick="climate"]')
         fit(phone)

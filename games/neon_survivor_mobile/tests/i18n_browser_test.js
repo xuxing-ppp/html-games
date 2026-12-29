@@ -3,12 +3,12 @@ const {chromium,chromiumExecutable,indexURL}=require("./browser_helper");
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:chromiumExecutable()});const page=await browser.newPage({viewport:{width:844,height:390}});const errs=[];page.on("pageerror",e=>errs.push(String(e)));await page.goto(indexURL);await page.waitForTimeout(300);
 function ok(v,m){if(!v)throw new Error(m);console.log("ok - "+m);}
 ok(await page.locator("html").getAttribute("lang")==="en","first launch is English");
-ok((await page.locator("[data-act=start]").innerText()).includes("NEW GAME"),"English title action rendered");
+ok((await page.locator("[data-act=start]").innerText()).includes("CUSTOM RUN"),"English title action rendered");
 ok(await page.evaluate(()=>SV.Config.WEAPONS.blade.name)==="Orbiting Blades","English config active");
 const box=await page.locator("#titleScreen .screen-card").boundingBox();
 ok(box.y>=0&&box.y+box.height<=390,"title controls fit a 390px landscape viewport");
 await page.locator('[data-lang="zh-CN"]').click();
-ok((await page.locator("[data-act=start]").innerText()).includes("新游戏"),"Chinese applies immediately");
+ok((await page.locator("[data-act=start]").innerText()).includes("自选开局"),"Chinese applies immediately");
 await page.reload();await page.waitForTimeout(300);
 ok(await page.locator("html").getAttribute("lang")==="zh-CN","Chinese persists after reload");
 await page.locator('[data-lang="en"]').click();

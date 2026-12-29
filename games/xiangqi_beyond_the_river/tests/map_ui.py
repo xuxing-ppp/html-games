@@ -57,6 +57,19 @@ with sync_playwright() as p:
   check(page.locator('[data-enter]').is_disabled() and page.locator('[data-enter]').inner_text()=='已行过' and '已行过' in page.locator('#toast').inner_text(),str(w)+'已走点击反馈仅供回看')
   page.locator('.route-node.locked.elite').first.click()
   check(page.locator('[data-enter]').is_disabled() and page.locator('[data-enter]').inner_text()=='暂不可前往' and '暂不可前往' in page.locator('#toast').inner_text(),str(w)+'未到地点反馈仅供远望')
+  page.locator('[data-action="map-current"]').click()
+  check(page.locator('.route-node.available.selected').count()==1 and page.locator('[data-enter]').is_enabled(),str(w)+'远望后能直接回到可走地点')
+  branches=page.locator('[data-route-choice]')
+  check(branches.count()==page.locator('.route-node.available').count(),str(w)+'岔路只列出可走地点')
+  page.set_viewport_size({'width':960,'height':540})
+  page.wait_for_function('''() => {
+   const edge=document.querySelector(".route-scroll").getBoundingClientRect().bottom;
+   return [...document.querySelectorAll(".route-node.available")].every(n=>n.getBoundingClientRect().bottom+16<=edge);
+  }''',timeout=2500)
+  page.set_viewport_size({'width':w,'height':h})
+  last=branches.last.get_attribute('data-route-choice')
+  branches.last.click()
+  check(page.locator('.route-node.selected').get_attribute('data-node')==last==page.locator('[data-enter]').get_attribute('data-enter'),str(w)+'点岔路同步地图与前往目标')
   page.locator('.route-node.available').first.click()
   check(page.locator('[data-enter]').is_enabled() and 'visible' not in page.locator('#toast').get_attribute('class'),str(w)+'可走地点选中后允许前往并清除旧提示')
   check(page.evaluate('JSON.stringify(state)')==before,str(w)+'三种查看操作不改旅程')

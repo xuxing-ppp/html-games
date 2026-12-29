@@ -45,13 +45,16 @@
     const cause=control?(timed?'限时积分':'据点积分')+' '+Math.floor(scores.red)+' : '+Math.floor(scores.blue):
       timed?'限时结束，按剩余生命比例结算':winner==='draw'?'双方同时阵亡':'敌军已全灭';
     $('bannerSub').textContent= cause+' · '+time+' · 红军剩 '+red+' 人，蓝军剩 '+blue+' 人';
-    if(W.Campaign)W.Campaign.result(winner,elapsed);
+    $('btnRematch').textContent='再战一局';$('btnChangeSide').hidden=true;
+    if(W.Campaign)W.Campaign.result(winner);
     if(W.Siege?.active){
+      W.Siege.report();
       $('bannerTitle').textContent=winner==='red'?'王城陷落 · 红军胜':'守城成功 · 蓝军胜';
       const reason=winner==='red'?'主堡被摧毁':red?'守住主堡 120 秒':'攻城部队全灭';
       $('bannerSub').textContent=reason+' · '+time+' · '+W.Siege.objective();
     }
     W.Review?.finish(elapsed,scores);W.Sound?.finish(winner);
+    ($('btnNextLevel').hidden?$('btnRematch'):$('btnNextLevel')).focus?.({preventScroll:true});
   }
   function radius(time=elapsed){return Math.max(85,650-Math.max(0,time-10)*5);}
   function step(dt){const s=W.Game.state;elapsed+=dt;
@@ -88,13 +91,13 @@
       $(team+'Strength').style.width=life+'%';
     }
     const tally=replay?.scores||scores,m=setup?$('battleMode').value:mode;
-    const t=replay?.time??elapsed,clock=siege?Math.max(0,Math.ceil(120-t-1e-6)):Math.floor(t);
+    const t=replay?.time??elapsed,clock=siege&&(!s.winner||replay)?Math.max(0,Math.ceil(120-t-1e-6)):Math.floor(t);
     const ready=count.red&&count.blue;
     $('btnStart').disabled=!setup||!ready;
     $('fieldCaption').textContent=caption(s,ready);
     const action=!count.red&&!count.blue?'左右各放兵':!count.red?'左侧放红军':!count.blue?'右侧放蓝军':'双方就绪';
     $('battleTime').textContent=setup?action:String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0');
-    $('phaseLabel').textContent=replay?'战况回放':W.Pilot?.picking?'选择士兵':s.winner?'战斗结束':
+    $('phaseLabel').textContent=replay?'战况回放':W.Pilot?.picking?'选择士兵':s.winner?'战斗用时':
       setup?W.Campaign?.active?'你指挥红军':'准备部署':s.paused?'已暂停':siege?'攻城倒计时':W.Pilot?.unit?'附身中':'交战中';
     $('objectiveLabel').textContent=siege?(setup?'红攻蓝守 · 120 秒':W.Siege.objective(replay,W.Pilot?.unit?.team)):
       m==='control'?(setup?'独占据点 30 秒':`据点 ${Math.floor(tally.red)} : ${Math.floor(tally.blue)} / 30`):

@@ -1,10 +1,34 @@
-/* The home menu keeps the running duel visible even when both resume links exist. */
+/* The live arena doubles as the primary action. */
+#home-duel{background:transparent;border:0;padding:0;gap:18px;container-type:size;width:100%}
+#home-duel .home-arena{flex:none;display:block;width:min(600px,100cqw - 12px,100cqh - 68px);height:auto;max-height:none}
+.home-ticket{z-index:1;display:flex;gap:16px;align-items:center;font-size:clamp(14px,1.2vw,19px)}
+.home-ticket strong{color:#231c16;background:var(--amber);padding:8px 15px;transform:skew(-6deg);box-shadow:0 3px #976635}
+#home-duel:hover strong,#home-duel:focus-visible strong{background:#ffd991}
+#home-demo-label b:first-child,.duel-result #result-score div:first-child{color:var(--red)}
+#home-demo-label b:last-child,.duel-result #result-score div:last-child{color:var(--blue)}
+#home-demo-label i{margin:0 5px;color:var(--muted);font:italic bold 14px Georgia,serif}
+#result.duel-result{padding:22px}
+.duel-result .result-emblem{display:none}
+.duel-result #result-score{display:flex;align-items:center;justify-content:space-between;font-size:17px;letter-spacing:0}
+.duel-result #result-score div{flex:1}
+.duel-result #result-score strong{display:block;font-size:24px}
+.duel-result #result-score i{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.duel-result #reverse-result,#defend{display:block;width:100%;margin-top:8px;white-space:normal}
+@media(max-width:600px),(max-height:460px){
+ #home-duel{gap:13px}
+ .home-ticket{gap:10px;font-size:14px;white-space:normal}
+ .home-ticket strong{flex:none;padding:7px 10px}
+ #result.duel-result{padding:14px}
+ .duel-result #result-score{margin:4px 0 10px}
+ .duel-result .result-actions{margin-top:8px}
+}
+
 .home-menu{max-width:460px}
 .home-buttons{display:grid;grid-template-columns:1fr 1fr}
 .home-buttons>button{gap:12px;font-size:17px}
 .home-buttons>button[id^=home-continue]{grid-column:1/-1}
 .home-buttons>button span{color:#ecc576}
-#home-free span{color:#281e18}
+
 @media(max-width:600px){
  .home-menu{display:block}
  .home-menu h2 br{display:none}

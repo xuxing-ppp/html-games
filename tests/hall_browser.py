@@ -125,8 +125,13 @@ try:
         if game=='car_racing':
           page.locator('#loading').wait_for(state='hidden',timeout=8000);page.locator('#startBtn').click();page.wait_for_timeout(500)
         elif game=='function_missel':
-          page.locator('button[type=submit]').click();page.locator('#formula').fill('sin(x)');page.locator('#pause').click();page.locator('#resume').click()
+          page.locator('#campaign').click()
+          assert '虚圈' in page.locator('#flight-hint').inner_text()
+          page.locator('#pause').click()
+          page.locator('#resume').click()
+          assert page.locator('#launch').is_visible()
         elif game=='game_of_life':
+          page.locator('#title-start').click()
           page.locator('#field').click()
           page.locator('#one').click()
           page.locator('#garden-text.win').wait_for()

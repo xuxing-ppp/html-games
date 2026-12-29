@@ -1,0 +1,95 @@
+#home{
+  position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;
+  background:#fff3c9;color:#174c3e;--gutter:clamp(14px,3.5vmin,42px);
+}
+#valley,#wildlife{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#home .game-version{
+  position:absolute;bottom:calc(var(--gutter)*.71);left:var(--gutter);
+  color:#fffce1;text-shadow:0 1px 4px #102a16,0 0 12px #132f18;font-weight:550;
+  font-size:clamp(13px,1.7vmin,18px)
+}
+#home .sound{
+  position:absolute;right:var(--gutter);top:var(--gutter);
+  background:#fff9dcf7;color:#1f513e;
+  box-shadow:0 3px 0 #4d724540,0 5px 13px #113c3124;
+  width:clamp(42px,6.5vmin,60px);aspect-ratio:1;padding:0
+}
+#home .sound:hover{background:white}
+#home .sound svg{width:54%;height:54%}
+#welcome{
+  position:absolute;left:27%;top:44%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;flex-direction:column;text-align:center;
+  width:49%;--unit:min(1vw,1.62vh);--action:clamp(17px,1.85vw,28px)
+}
+#title-name{
+  position:relative;
+  font:900 calc(9.5 * var(--unit))/1.16 "Songti SC","STSong","Noto Serif CJK SC",serif;
+  color:#164c3a;white-space:nowrap;letter-spacing:.056em;padding-left:.056em;
+  text-shadow:0 .029em #fcf8bf,0 .06em 0 #88a56255;
+}
+#title-name:before,#title-name:after{
+  content:'';position:absolute;left:13%;top:-.17em;width:.29em;height:.18em;
+  border-radius:93% 4% 93% 4%;background:linear-gradient(147deg,#93ba45 55%,#55994a 56%);
+  transform:rotate(-12deg)
+}
+#title-name:after{width:.2em;height:.134em;left:8.4%;top:-.102em;transform:scaleX(-1) rotate(-17deg);filter:brightness(.8)}
+#invitation{
+  margin:calc(1.3 * var(--unit)) 0 calc(3.7 * var(--unit));
+  line-height:1.5;font-size:clamp(16px,calc(2 * var(--unit)),29px);font-weight:550;
+  letter-spacing:.05em;color:#335f42;text-wrap:balance;
+}
+#title-start{
+  width:clamp(245px,calc(28 * var(--unit)),460px);
+  min-height:clamp(59px,calc(6.7 * var(--unit)),102px);
+  padding:4px 7%;gap:0;line-height:1.1;
+  justify-content:space-between;border-radius:100px;
+  background:linear-gradient(150deg,#2d8058,#186146 74%);color:#fffbe0;
+  border:2px solid #164e3a;
+  box-shadow:inset 0 0 0 4px #26724e,inset 0 0 0 5px #f2e88d80,0 5px 0 #154632,0 7px 0 #b3c27477,0 12px 23px #39542a42;
+  font-weight:700;font-size:clamp(23px,calc(2.65 * var(--unit)),43px);letter-spacing:.095em;
+  transition:transform .16s ease-out,filter .16s
+}
+#title-start:hover{transform:translateY(-3px);filter:brightness(1.11)}
+#title-start:active{transform:translateY(2px)}
+#title-flower{width:1.65em;height:1.65em}
+#title-start svg{color:#fbde80;width:1.16em;height:1.16em;stroke-width:2.2}
+#garden-progress{
+  font-size:clamp(15px,calc(1.64 * var(--unit)),23px);
+  color:#325b3b;line-height:1.35;font-weight:550;margin-top:clamp(16px,calc(1.88 * var(--unit)),28px);
+  font-variant-numeric:tabular-nums;
+}
+#welcome nav{display:flex;align-items:center;gap:clamp(9px,1.5vw,30px);margin-top:calc(2.8 * var(--unit))}
+#welcome nav button{
+  padding:.47em .7em;gap:.45em;min-height:42px;font-size:var(--action);
+  color:#1c5942;white-space:nowrap;text-shadow:0 1px #fff8cf
+}
+#welcome nav button+button{position:relative}
+#welcome nav button+button:before{
+  position:absolute;content:'';left:calc(clamp(9px,1.5vw,30px)*-.5);width:1px;height:1.04em;background:#608b5d94;
+}
+#welcome nav button:hover{background:#fffce5bb;box-shadow:0 1px 6px #6e9d5136}
+#welcome nav svg{width:1.32em;height:1.32em;stroke-width:1.85}
+#lab-open svg{fill:#b0d557}
+#title-river svg{fill:#8cdaba}
+@media(max-aspect-ratio:1/1){
+  #welcome{left:50%;top:26.5%;width:95%;--unit:min(1.83vw,1.01vh);--action:clamp(15px,2.22vh,24px)}
+  #home .sound{height:40px;width:40px;min-height:40px;top:15px;right:15px}
+  #title-start{padding-inline:clamp(23px,4.6vw,34px)}
+  #invitation{font-size:clamp(15px,2.17vh,24px)}
+  #welcome nav{margin-top:calc(1.6 * var(--unit))}
+}
+@media(max-height:540px) and (min-aspect-ratio:1/1){
+  #welcome{top:45%;--action:16px}
+  #invitation{margin:6px 0 17px;font-size:16px;letter-spacing:.02em}
+  #title-start{min-height:53px;width:225px;font-size:21px;padding-inline:21px}
+  #garden-progress{margin-top:12px;font-size:14px}
+  #welcome nav{margin-top:6px}
+}
+@media(max-height:710px) and (max-aspect-ratio:1/1){
+  #welcome{top:27.25%}
+  #invitation{font-size:14px;margin:7px 0 12px}
+  #title-start{min-height:49px;font-size:19px;width:216px}
+  #garden-progress{margin-top:11px;font-size:14px}
+  #welcome nav{margin-top:5px}
+  #home .sound{width:34px;height:34px;min-height:34px;right:11px;top:10px}
+}

@@ -32,10 +32,12 @@ with sync_playwright() as p:
  fallback.evaluate("window.testAudio=new Audio('sound/explosion.mp3');testAudio.load()")
  fallback.wait_for_function('testAudio.readyState>=2')
  fallback.clock.install()
+ fallback.locator('#duel-open').click()
  fallback.locator('#humans').fill('2');fallback.locator('#ais').fill('0');fallback.locator('button[type=submit]').click()
  fallback.clock.run_for(60200)
  assert fallback.evaluate('MissileApp.current.id')==1, 'invalid expression must skip at timeout'
  fallback.locator('#menu').click()
+ fallback.locator('#duel-open').click()
  fallback.locator('#humans').fill('0');fallback.locator('#ais').fill('4');fallback.locator('button[type=submit]').click();fallback.clock.run_for(1000);fallback.wait_for_function("MissileApp.state==='firing'||MissileApp.world.players.some(p=>p.moved)",timeout=10000)
  assert not errors,errors
  b.close()

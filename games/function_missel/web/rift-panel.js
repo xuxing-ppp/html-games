@@ -3,8 +3,6 @@
   const $=id=>document.getElementById(id);
   const scoreKey='function-missile-expedition', draftKey='function-missile-draft';
   const levels=Rift.missions;
-  const format=n=>'★'.repeat(n)+'☆'.repeat(3-n);
-  const training=['三路分裂','穿透采矿','镜面反弹','引力捕获','连续引爆','虫洞跃迁','行星引力','移动陨石','三阶段首领'];
   const hints=[
     '靶机是试飞目标，摧毁全部靶机即可过关。',
     '陨石会拦截弹头。钻地弹可以连续穿透三颗。',
@@ -13,27 +11,16 @@
     '放置两个虫洞，左进右出，左右至少相隔四格。',
     '移动陨石上下巡航。试飞时用时相滑杆调整发射时机。'
   ];
-  function mount({load,store,enter,getGame,allowed,launch}) {
+  function mount({load,store,enter,getGame,allowed,launch,openMap}) {
     const saved=load(scoreKey);
     const scores=levels.map((_,i)=>[1,2,3].includes(saved[i])?saved[i]:0);
     let draft;
     const history=[];
     try { draft=Rift.validate(load(draftKey),true); }
     catch { draft=[[0,15,5],[0,15,-5],[1,0,0],[3,-11,7],[2,5,-7]]; }
-    function routes() {
-      $('routes').replaceChildren(...levels.map((m,i)=>{
-        const b=document.createElement('button'), name=document.createElement('strong');
-        const type=document.createElement('small'), stars=document.createElement('b');
-        b.dataset.route=i;name.textContent=(i+1)+'  '+m.name;
-        type.textContent=training[i];stars.textContent=format(scores[i]);
-        b.append(name,type,stars);
-        b.onclick=()=>{$('routes-dialog').close();start(i);};
-        return b;
-      }));
-      $('routes-dialog').showModal();
-    }
-    function start(i) {
+    function start(i,resume) {
       const g=i<0?Rift.create(-1,Rift.validate(draft)):Rift.create(i);
+      if(i>=0) Voyage.restore(g,resume);
       $('gun').replaceChildren(...g.mission.kit.map(n=>new Option(Rift.ammo[n][1],n)));
       $('segments').replaceChildren(...g.handles.map((_,i)=>{
         const box=document.createElement('div'), b=document.createElement('button');
@@ -77,10 +64,20 @@
         store(scoreKey,scores);
       }
     }
-    function next(g) {
-      if(g.index===-1) openEditor();
-      else if(g.index===levels.length-1) routes();
-      else start(g.index+1);
+    function courseHint(g) {
+      if(g.guideItems!==g.items) {
+        g.guideItems=g.items;
+        g.reference=Voyage.reference(g);
+      }
+      const r=g.reference;
+      if(!r) return '原航道已经改变。重置本关可查看完整航线。';
+      if(g.ammo!==r.ammo) return '打开弹种，切换到'+Rift.ammo[r.ammo][1];
+      const i=g.forms.findIndex((f,i)=>f!==r.forms[i]);
+      if(i>=0) return '点第 '+(i+1)+' 段的弧线按钮，切到「'+Rift.forms[r.forms[i]]+'」';
+      if(g.timing!==r.timing) return '拖动时相到 '+r.timing+'，避开拦截';
+      const j=g.handles.findIndex((y,i)=>Math.abs(y-r.handles[i])>.05);
+      if(j>=0) return '将 '+(j+1)+' 号青点调到 '+r.handles[j]+'，可用下方滑杆微调';
+      return '发射击毁 '+g.plan.targets+' 个目标，下一发继续清扫';
     }
     function top(id,name,objective,stars) {
       $('mission-no').textContent=id;
@@ -101,8 +98,12 @@
       const targets=g.items.filter(o=>o.kind===0).length;
       const name=m.boss?'吞星机神 · '+(phase+1)+' 阶 '+Rift.phases[phase].name:m.name;
       const par=custom?'自由试飞':m.par+' 发内三星';
-      top(custom?'工坊':(g.index+1)+' / '+levels.length,name,
-        g.attempts+' 发 · '+par,'剩余 '+targets);
+      top(custom?'工坊':(g.index+1+Orbit.levels.length)+' / '+Voyage.total,name,
+        (m.boss?'摧毁金色弱点':'清除所有靶机')+' · '+g.attempts+' 发 · '+par,'剩余 '+targets);
+      $('rift-guide').hidden=custom;
+      $('rift-guide').disabled=!canAct;
+      $('rift-guide').textContent=g.guide?'收起提示':'航线提示';
+      $('rift-guide').setAttribute('aria-pressed',String(!!g.guide));
       for(const el of document.querySelectorAll('#rift-controls input, #rift-controls select, #segments button, #blast, #rift-reset')) el.disabled=!canAct;
       $('timing-label').hidden=!m.boss&&!m.map.some(([k])=>k===5);
       $('timing').value=g.timing;
@@ -119,19 +120,23 @@
       });
       const clear=plan.targets===targets;
       $('blast').classList.toggle('on-target',canAct&&clear);
+      $('blast').textContent=shot?'飞行中':plan.targets?'发射 ↗':'试射 ↗';
       let note;
       if(shot) note=Rift.ammo[g.ammo][1]+'已发射';
       else if(result==='win') note=m.boss?'吞星机神已瓦解！':'全部靶机命中！';
-      else if(result==='phase') note=Rift.phases[phase].tip;
       else if(clear) note='预计命中全部 '+targets+' 个目标，可以发射';
+      else if(g.guide) note=courseHint(g);
+      else if(result==='phase') note=Rift.phases[phase].tip;
       else if(g.index===0) {
         const next=g.ammo!==0?'切回分裂弹':g.forms.some(Boolean)?'点下方按钮切回直线':'拖青点对准虚圈，三路同时瞄准';
         note=(result==='miss'?'未命中':result==='hit'?'命中部分靶机':'预计命中 '+plan.targets+' / '+targets)+' · '+next;
       }
       else if(result==='shield') note='护盾拦截！拖动时相，让蓝圈在命中时消失。';
       else if(result==='clear') note='障碍已清除，下一发沿新路线飞行。';
-      else if(result==='miss') note='偏离目标。试试换弧线，或打开战术提示。';
+      else if(result==='miss') note='偏离目标。试试换弧线，或打开航线提示。';
       else if(result==='hit') note='已击毁部分目标，还剩 '+targets+' 个。调整弹道再发射。';
+      else if(g.index===1&&g.ammo!==1) note='换上钻地弹，穿透陨石后击毁后方的靶机';
+      else if(g.index===3&&g.ammo!==3) note='切换黑洞弹，让三个单位内的靶机都被吸走';
       else if(plan.targets) note='预计命中 '+plan.targets+' / '+targets+
         (m.boss?'　调整时相可错开护盾':'　伤害会保留');
       else if(!g.changed) note=m.boss?Rift.phases[phase].tip:m.tip;
@@ -202,9 +207,12 @@
       g.drag=null;
     }
 
-    $('expedition').onclick=$('routes-open').onclick=routes;
+    $('routes-open').onclick=()=>openMap(true);
+    $('rift-guide').onclick=()=>{
+      const g=getGame();
+      if(ready(g)) {g.guide=!g.guide;render(g,true);}
+    };
     $('workshop').onclick=$('back-editor').onclick=openEditor;
-    $('rift-reset').onclick=()=>start(getGame().index);
     $('blast').onclick=launch;
     $('gun').onchange=()=>{
       const g=getGame();
@@ -267,7 +275,7 @@
       try { await navigator.clipboard.writeText(code.value.trim());$('code-result').textContent='已复制分享码。'; }
       catch { $('code-result').textContent='已选中分享码，可用 Ctrl / ⌘ + C 或长按复制。'; }
     };
-    return {start,next,render,pointDown,pointMove,endPoint,adjust,win,scores,updateCount};
+    return {start,openEditor,render,pointDown,pointMove,endPoint,adjust,win,scores,updateCount};
   }
   root.RiftPanel={mount};
 })(globalThis);

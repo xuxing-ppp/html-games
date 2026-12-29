@@ -26,20 +26,19 @@
         <div class="game-version" data-game-version="function_missel"></div>
         <h2>函数<span>导弹</span></h2>
         <div class="adventure">
-          <button id="campaign" class="primary">星环闯关 <span id="stage"></span></button>
-          <button id="levels">选关 <b id="stars"></b></button>
-          <button id="expedition">裂隙远征 <span>三段弹道</span></button>
-          <button id="workshop">关卡工坊</button>
+          <h3 id="voyage-title">护送曙光号回家</h3>
+          <p id="brief"></p>
+          <button id="campaign" class="primary"><b id="sortie"></b><span id="stage"></span></button>
+          <button id="levels">
+            <span class="course-head"><strong>航线选关</strong><span id="distance"></span><b id="stars"></b></span>
+            <span class="course" id="course"></span>
+          </button>
+          <div class="side-modes">
+            <button id="workshop">关卡工坊</button>
+            <button id="duel-open">本地对战</button>
+          </div>
         </div>
       </div>
-      <form id="setup">
-        <strong>本地对战</strong>
-        <label>真人 <input id="humans" type="number" min="0" max="8" value="1"></label>
-        <label>AI <input id="ais" type="number" min="0" max="8" value="3"></label>
-        <label>AI 难度 <select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label>
-        <button type="submit">开始对战 ↗</button>
-        <p id="setup-error" role="alert"></p>
-      </form>
     </section>
     <div id="mission" hidden>
       <span id="mission-no"></span><strong id="mission-name"></strong>
@@ -47,8 +46,10 @@
     </div>
     <div id="banner" hidden></div>
     <div id="overlay" hidden>
+      <div id="milestone" hidden><div class="course" id="track"></div></div>
       <div id="medals" hidden></div>
       <h2 id="overlay-title"></h2>
+      <p id="dispatch"></p>
       <p id="overlay-text"></p>
       <div class="actions">
         <button id="resume" class="primary">继续对局</button>
@@ -61,9 +62,10 @@
   <footer id="rift-controls" hidden>
     <div id="nav-hint">
       <span id="rift-note" role="status"></span>
-      <button id="tactics">战术提示</button>
+      <button id="rift-guide" aria-pressed="false">航线提示</button>
+      <button id="tactics">战术手册</button>
       <button id="back-editor">回到工坊</button>
-      <button id="routes-open">换关</button>
+      <button id="routes-open">选关</button>
       <button id="rift-reset">重置</button>
     </div>
     <div id="console">
@@ -87,6 +89,7 @@
       <b id="flight-hint" role="status"></b>
       <div id="handles"></div>
     </div>
+    <button id="orbit-guide" aria-pressed="false">航线提示</button>
     <button id="reset">重置</button>
     <button id="launch" class="primary">发射 ↗</button>
   </footer>
@@ -104,11 +107,27 @@
     </div>
   </footer>
 </main>
-<dialog id="routes-dialog">
-  <h2>裂隙远征</h2>
-  <p>每个青点控制一段弹道。换弹、调弧线，击毁所有金色靶机。</p>
-  <div id="routes"></div>
-  <button data-close>返回</button>
+<dialog id="duel-dialog">
+  <form id="setup">
+    <h2>本地对战</h2>
+    <p>共 2–8 人。真人设为 0 可观战。</p>
+    <label>真人 <input id="humans" type="number" min="0" max="8" value="1"></label>
+    <label>AI <input id="ais" type="number" min="0" max="8" value="3"></label>
+    <label>AI 难度 <select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select></label>
+    <div class="actions"><button type="submit" class="primary">开始对战 ↗</button><button type="button" data-close>返回</button></div>
+    <p id="setup-error" role="alert"></p>
+  </form>
+</dialog>
+<dialog id="map-dialog">
+  <div class="course-head"><h2>返航星图</h2><span id="map-progress"></span><button data-close>返回</button></div>
+  <div class="course" id="map-course"></div>
+  <nav aria-label="选择航段">
+    <button id="orbit-tab" aria-pressed="true">星环闯关</button>
+    <button id="expedition" aria-pressed="false">裂隙远征</button>
+  </nav>
+  <p id="map-tip"></p>
+  <div id="map"></div>
+  <div id="routes" hidden></div>
 </dialog>
 <dialog id="tactics-dialog">
   <h2 id="tactics-name"></h2>
@@ -130,7 +149,6 @@
   <p id="code-result" role="status"></p>
   <div class="actions"><button id="copy-code">复制</button><button id="import-code" class="primary">导入</button><button data-close>返回</button></div>
 </dialog>
-<dialog id="map-dialog"><h2>星环闯关</h2><div id="map"></div><button data-close>返回</button></dialog>
 <dialog id="settings-dialog">
   <h2>设置</h2>
   <label class="setting"><input id="coords" type="checkbox"> 对战时显示玩家坐标</label>
@@ -141,14 +159,16 @@
   <h2>玩法</h2>
   <div class="reading">
     <section data-help="orbit">
-    <h3>单人 · 星环闯关</h3>
+    <h3>护送曙光号回家</h3>
+    <p>吞星机神封锁了返航路。前九关借星光击破守门者，后九关穿过裂隙，摧毁机神。主界面会接着第一段尚未打通的航道继续。也可在航线选关中重玩或直接体验远征。</p>
+    <h3>星环闯关</h3>
     <p>上下拖动青色圆点，让橙色弹道穿过星星，再按发射。也可用下方滑杆微调，左右键选点、上下键升降、空格发射。</p>
     <p>每发都从零开始集星。一次集够本关要求的星数，才能击穿终点的护盾。陨石会截停导弹，被炸碎后本关内不会复原，重置可恢复。上下虚线外是航道禁区。</p>
-    <p>每关最多 3 星，通关后可在主界面选关重玩。弹道是经过起点、青色圆点和终点的函数曲线，一个圆点可以弯出抛物线，三个圆点就可以连续转弯。</p>
+    <p>每关最多 3 星。卡关时点「航线提示」，虚圈会标出推荐的青点位置。弹道是经过起点、青色圆点和终点的函数曲线，一个圆点可以弯出抛物线，三个圆点就可以连续转弯。</p>
     </section>
     <section data-help="rift">
     <h3>裂隙远征</h3>
-    <p>拖动青色点改变高度，点击下方分段按钮切换弧线。点击弹种可换弹，「战术提示」会介绍当前弹种和本关目标。开火前，青色准星预告命中，蓝圈表示护盾开启。移动陨石和护盾可用时相滑杆调整。</p>
+    <p>拖动青色点改变高度，点击下方分段按钮切换弧线。点击弹种可换弹，「战术手册」会介绍弹种和目标。「航线提示」可查看推荐弹药、弧线和时相。开火前，青色准星预告命中，蓝圈表示护盾开启。移动陨石和护盾可用时相滑杆调整。靶机与弱点的破坏会保留。普通关一发、最终战四发内拿三星，每多一发少一星，至少一星。</p>
     </section>
     <section data-help="edit">
     <h3>关卡工坊</h3>
@@ -172,6 +192,7 @@
 <script src="web/render.js"></script>
 <script src="web/space.js"></script>
 <script src="web/rift.js"></script>
+<script src="web/voyage.js"></script>
 <script src="web/rift-view.js"></script>
 <script src="web/rift-panel.js"></script>
 <script src="web/app.js"></script>

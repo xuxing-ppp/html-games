@@ -1,5 +1,5 @@
 (function(){'use strict';const $=id=>document.getElementById(id),V=LifeView,K=LifeCore,params=['lam','slo','shi','glo','ghi'];let mode='classic',config=null,home=true,running=false,wantResume=false,generation=0,pop=0,stamp=null,stampName='',tool='paint',showGrid=true,drawer=false,engine=null,viewTimer=null,noticeTimer=null,pointer=null,drag=null,lastCell=null,helpResume=false,pendingExport=false;
-let carry=null,cutCallback=null;
+let carry=null,cutCallback=null,detached=false;
 document.querySelector('[data-game-version]').textContent = 'v' + globalThis.GAME_VERSION;
 function notice(text,error=false){$('notice').textContent=text;$('notice').hidden=false;$('notice').style.background=error?'#943f2d':'#203e35';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,6000);}
 function save(){preview();const s={mode};for(const id of ['cols','rows','boundary','rule',...params])s[id]=$(id).value;try{localStorage.setItem('life-lab-settings',JSON.stringify(s));}catch{}}
@@ -14,7 +14,7 @@ function preview(){
   try{V.preview(setupConfig());}catch{V.preview(null);}
 }
 function showLab(){
-  home=false;document.body.dataset.scene='lab';
+  detached=false;home=false;document.body.dataset.scene='lab';
   $('app').hidden=false;$('setup').hidden=true;$('lab').hidden=false;
   $('menu').hidden=$('tools-toggle').hidden=false;
   $('mode-name').textContent=config.mode==='classic'?'自由生长':'连续生命';
@@ -61,6 +61,7 @@ function shiftPattern(){
 }
 $('own-pattern').onclick=shiftPattern;
 function extend(cells,label){
+  detached=false;
   carry=cells.length?{cells,label}:null;
   if(config){
     // Existing boards are retained. Bring the new shape as a stamp, never
@@ -87,12 +88,12 @@ function updateStatus(m){config=m.config;V.rules(config);generation=m.generation
 function receive(m){
  if(m.type==='cut'){const done=cutCallback;cutCallback=null;done?.(m.points);return;}
  if(m.type==='error'){cutCallback=null;$('setup-error').textContent=m.message;notice(m.message,true);$('setup-form').querySelector('[type=submit]').disabled=false;pendingExport=false;return;}
- if(m.type==='ready'){cutCallback=null;config=m.config;selectTool('paint');wantResume=false;stamp=null;stampName='';V.stamp=null;$('stamp-name').textContent='';V.configure(config,m.snapshotView?.camera);showGrid=m.snapshotView?.grid??true;V.grid=showGrid;$('lines').textContent='网格：'+(showGrid?'开':'关');showLab();$('live-params').hidden=config.mode!=='logistic';$('setup-form').querySelector('[type=submit]').disabled=false;updatePatterns();}
+ if(m.type==='ready'){cutCallback=null;config=m.config;selectTool('paint');wantResume=false;stamp=null;stampName='';V.stamp=null;$('stamp-name').textContent='';V.configure(config,m.snapshotView?.camera);showGrid=m.snapshotView?.grid??true;V.grid=showGrid;$('lines').textContent='网格：'+(showGrid?'开':'关');if(!detached)showLab();$('live-params').hidden=config.mode!=='logistic';$('setup-form').querySelector('[type=submit]').disabled=false;updatePatterns();}
  if(m.type==='status')updateStatus(m);if(m.type==='view'){V.accept(m);if(pointer&&!running)explain(pointer);}if(m.type==='export'){try{const blob=new Blob([JSON.stringify(m.snapshot)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='生命实验-'+generation+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);notice('实验快照已导出');}catch{notice('快照过大，无法导出',true);}pendingExport=false;}}
 function newEngine(){cutCallback=null;engine?.terminate();config=null;running=false;$('continue').hidden=true;engine=createLifeEngine(receive);}
 $('setup-form').onsubmit=e=>{e.preventDefault();try{const c=setupConfig();save();$('setup-error').textContent='';$('setup-form').querySelector('[type=submit]').disabled=true;newEngine();engine.postMessage({type:'init',config:c});}catch(e){$('setup-error').textContent=e.message;}};
-function leave(){
-  cutCallback=null;
+function leave(toTitle=false){
+  detached=toTitle;cutCallback=null;
   if(!home){wantResume=running;setRunning(false);}
   home=true;pointer=null;V.pointer=null;drag=null;lastCell=null;
   $('menu').hidden=$('tools-toggle').hidden=$('more-actions').hidden=true;

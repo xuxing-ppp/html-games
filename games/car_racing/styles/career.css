@@ -68,3 +68,37 @@
   .garage-preview {top:27%;height:51%}
   #menu .garage-preview span {display:none!important}
 }
+
+#trackGoal,#resumeCup{font-size:13px;font-weight:750;letter-spacing:0;color:#215288}
+#resumeCup{cursor:pointer;padding:0 8px;border:none;background:#ffdc76;transform:skew(-6deg);color:#162742}
+#resumeCup:hover{background:#ffc339}
+#results .card{width:min(96vw,760px);padding:16px 18px}
+#results table,#resultExtra,#lapTime{font-variant-numeric:tabular-nums}
+#results h1{font-size:clamp(24px,5vh,44px)}
+#lapTime{display:inline-block;margin:16px auto 0;font:italic 950 clamp(54px,12vh,114px)/1 'Avenir Next Condensed',sans-serif;color:#ffcd39;letter-spacing:-.035em}
+#resultExtra small,#resultExtra span{font-size:14px}
+#results .backRow{align-items:center;gap:12px;flex-wrap:nowrap}
+#results .menuBtn{display:block;min-width:0;white-space:nowrap;padding:10px 16px;font-size:16px;text-align:center}
+#resultsGarageBtn{color:#ffdc60}
+#againBtn{font-size:19px;padding:12px 26px;background:#ffca29;color:#111f38;box-shadow:0 4px #ec693b}
+#againBtn:hover{background:#ffde68}
+@media(max-height:610px){
+  #results .card{max-height:100dvh;padding:9px 12px}
+  #results .spot{padding:3px 8px;font-size:13px}
+  #results .spot.p1{padding-top:7px}
+  #results .podium{margin:6px 0}
+  #results table{margin:3px auto;font-size:12px}
+  #results td,#results th{padding:2px 8px}
+  #results .swatch{width:11px;height:11px}
+  #results .backRow{margin-top:6px}
+  #againBtn,#results .menuBtn{padding:7px 14px;font-size:15px}
+  #resultExtra{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;margin:4px 0}
+  #resultExtra b{font-size:16px}
+}
+@media(max-width:570px){
+  #results .card{padding:12px 8px}
+  #results .backRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #againBtn{grid-column:1/-1}
+  #results .menuBtn{padding:8px;font-size:15px}
+  #results th,#results td{padding:6px 2px;font-size:12px}
+}

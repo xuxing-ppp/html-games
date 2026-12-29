@@ -43,7 +43,7 @@
       $('pilotName').style.color=unit.team==='red'?'#ff9981':'#91d6ff';
       $('pilotPortrait').src=W.Renderer.thumbnail(unit.typeId,unit.team);
       $('btnCast').title=W.Combat.skill(unit)[2];
-      $('pilotMove').textContent=touch?.matches?'左侧移动 · 右侧瞄准攻击':'WASD 移动 · 左键连击 · 按住 J 自动瞄准攻击';
+      $('pilotMove').textContent=touch?.matches?'左侧移动 · 右侧瞄准攻击':'WASD 移动 · 左键攻击 · J 自动瞄准';
       hud();
     }
   }

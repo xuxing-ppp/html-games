@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     position = page.evaluate('MissileApp.game.shot.distance')
     page.clock.run_for(300)
     assert position == page.evaluate('MissileApp.game.shot.distance')
-    page.locator('#continue').click()
+    page.locator('#campaign').click()
     page.clock.run_for(3500)
     assert page.locator('#next').is_visible()
     assert '一发收集 3 颗星' in page.locator('#overlay-text').inner_text()
@@ -75,10 +75,17 @@ with sync_playwright() as pw:
                 break
         assert page.evaluate('MissileApp.game.score') == 3
         page.locator('#next').click()
+    assert page.evaluate('MissileApp.game.rift && MissileApp.game.index===0')
+    assert '10 / 18' == page.locator('#mission-no').inner_text()
+    page.locator('#menu').click()
+    page.locator('#levels').click()
+    assert page.locator('#routes').is_visible()
+    page.locator('#orbit-tab').click()
     assert page.locator('#map button:disabled').count() == 0
     page.locator('#map-dialog [data-close]').click()
-    assert '27/27' in page.locator('#stars').inner_text()
-    page.locator('#setup button').click()
+    assert '27 / 54' in page.locator('#stars').inner_text()
+    page.locator('#duel-open').click()
+    page.locator('#setup button[type=submit]').click()
     page.clock.run_for(100)
     point = page.evaluate("""() => {
       const player=MissileApp.world.players[1], r=document.querySelector('#board').getBoundingClientRect();

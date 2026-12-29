@@ -11,7 +11,7 @@
 
   const Game = {
     state: null,
-    mode: "menu" // menu | select | charselect | weaponselect | playing | paused | restartconfirm | levelup | endlessprompt | gameover | exited
+    mode: "menu" // menu | select | charselect | weaponselect | newgameconfirm | playing | paused | restartconfirm | levelup | endlessprompt | gameover | exited
   };
 
   let selStage = "ruins", selDiff = "normal", selChar = "bulwark", selStartWeapon = null;
@@ -318,12 +318,10 @@
 
   // ── 菜单/按钮动作
   function handleAct(act, el) {
-    if (act === "start" || act === "newGame") {
-      if (getSavedRun()) SV.Menus.show("newgameconfirm");
-      else showSelect();
-    }
-    else if (act === "confirmNewGame") { if (SV.Storage.clearSavedRun) SV.Storage.clearSavedRun(); refreshTitleBest(); showSelect(); }
-    else if (act === "cancelNewGame") SV.Menus.show("title");
+    if (act === "start" || act === "newGame") showSelect();
+    else if (act === "quick" && Game.mode === "menu" && !getSavedRun()) startRun(false);
+    else if (act === "confirmNewGame" && Game.mode === "newgameconfirm") startRun(true);
+    else if (act === "cancelNewGame" && Game.mode === "newgameconfirm") showWeaponSelect();
     else if (act === "continueRun") continueSavedRun();
     else if (act === "pickStage") { // 选图:只选中并重绘,留在本屏
       selStage = el.getAttribute("data-stage");
@@ -353,7 +351,13 @@
       }
     }
     else if (act === "toCharBack") showCharSelect();
-    else if (act === "beginRun") startRun(true);
+    else if (act === "beginRun") {
+      // Browsing other builds must never cost a player a saved run.
+      if (getSavedRun()) {
+        Game.mode = "newgameconfirm";
+        SV.Menus.show("newgameconfirm");
+      } else startRun(false);
+    }
     else if (act === "endlessYes") enterEndless();
     else if (act === "endlessNo") endRun(true);
     else if (act === "restart") { if (Game.mode === "paused") openRestartConfirm(); else startRun(true); }
@@ -396,11 +400,15 @@
     const st = STAGES[selStage] || STAGES.ruins;
     const df = SV.Config.DIFFICULTY[selDiff] || SV.Config.DIFFICULTY.normal;
     const best = SV.Storage.getBest(selStage, selDiff, selChar).time;
-    tb.textContent = ch.name + " · " + st.name + " · " + df.name + " · " + U.fmtTime(best);
     const save = getSavedRun();
+    document.getElementById("btnQuick").classList.toggle("hidden", !!save);
+    document.getElementById("quickSummary").classList.toggle("hidden", !!save);
+    const wid = resolveStartWeapon();
+    const names = [ch.name, SV.Config.WEAPONS[wid].name, st.name, df.name];
+    document.getElementById("titleLoadout").textContent = names.join(" · ");
+    tb.textContent = best > 0 ? " · " + SV.I18n.t("title.best") + " " + U.fmtTime(best)
+      : L(" · Survive ", " · 生存 ") + Math.round(st.goalMin / 60) + L(" min", " 分钟");
     const btn = document.getElementById("btnContinueRun"), progress = document.getElementById("savedRunProgress");
-    const actions = document.querySelector("#titleScreen .title-actions");
-    if (actions) actions.classList.toggle("has-save", !!save);
     if (btn) btn.classList.toggle("hidden", !save);
     if (progress) {
       progress.classList.toggle("hidden", !save);
@@ -417,10 +425,11 @@
     if (SV.Input.consumePause()) {
       if (Game.mode === "playing" || Game.mode === "paused") togglePause();
       else if (Game.mode === "restartconfirm") cancelRestart();
+      else if (Game.mode === "newgameconfirm") showWeaponSelect();
     }
     if (SV.Input.consumeMute()) { const m = !SV.Audio.isMuted(); SV.Audio.setMuted(m); SV.Menus.setSoundToggle(m); }
     if (SV.Input.consumeConfirm()) {
-      if (Game.mode === "menu") { if (getSavedRun()) continueSavedRun(); else showSelect(); }
+      if (Game.mode === "menu") { if (getSavedRun()) continueSavedRun(); else startRun(false); }
       else if (Game.mode === "endlessprompt") enterEndless(); // 回车默认进入无尽
       else if (Game.mode === "gameover") startRun(true);
       else if (Game.mode === "paused") togglePause();
@@ -478,6 +487,8 @@
     selDiff = SV.Storage.get("lastDiff") || "normal";
     selChar = SV.Storage.get("lastChar") || "bulwark";
     if (!SV.Config.CHARACTERS[selChar]) selChar = "bulwark";
+    if (!STAGES[selStage]) selStage = "ruins";
+    if (!SV.Config.DIFFICULTY[selDiff]) selDiff = "normal";
     selStartWeapon = null;
     const canvas = document.getElementById("game");
     SV.Renderer.init(canvas);

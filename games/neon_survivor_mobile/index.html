@@ -86,13 +86,14 @@
     <div class="screen-card">
       <h1 class="logo" data-i18n-html="title.logo">Neon <span>Survivor</span></h1>
       <div class="title-actions">
-        <button class="big-btn new-game-btn" data-act="start" data-i18n="title.new">＋ NEW GAME</button>
+        <button id="btnQuick" class="big-btn" data-act="quick" data-i18n="title.quick">▶ QUICK START</button>
         <button id="btnContinueRun" class="big-btn continue-btn hidden" data-act="continueRun" data-i18n="title.continue">▶ CONTINUE GAME</button>
+        <button class="big-btn new-game-btn" data-act="start" data-i18n="title.new">CUSTOM RUN</button>
         <button class="big-btn exit-btn" data-act="exitGame" data-i18n="title.exit">× EXIT GAME</button>
       </div>
       <div class="title-status">
         <div id="savedRunProgress" class="save-progress hidden"></div>
-        <div class="best-row"><span class="best-label" data-i18n="title.best">BEST:</span><span id="titleBest">0:00</span></div>
+        <div class="best-row" id="quickSummary"><span id="titleLoadout"></span><span id="titleBest"></span></div>
       </div>
       <div class="hint-row">
         <span data-i18n="title.move">Move: WASD / Arrow Keys / Joystick</span>

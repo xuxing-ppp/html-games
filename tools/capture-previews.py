@@ -32,12 +32,13 @@ with sync_playwright() as p, tempfile.TemporaryDirectory(prefix='game-previews-'
             page.wait_for_function('racer.raceTime >= 2.95')
             page.keyboard.up('ArrowUp')
         elif game == 'function_missel':
+            page.locator('#levels').click()
             page.locator('#expedition').click()
             page.locator('#routes button').last.click()
             page.locator('#timing').fill('25')
             page.wait_for_timeout(350)
         elif game == 'game_of_life':
-            page.locator('#field').click()
+            page.locator('#title-start').wait_for()
             page.wait_for_timeout(400)
         elif game == 'ming_magistrate':
             page.locator('#town-start').click()

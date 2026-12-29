@@ -51,7 +51,7 @@ export function mountLayout() {
       <div class="config-pages">
         <section class="config-page" data-config="track"><div id="cupSelection" hidden>
           <div id="cupList"></div><div id="itinerary"></div><div id="cupProgress"></div>
-        </div><div class="section-label">选择赛道</div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
+        </div><div class="section-label">选择赛道<span id="trackGoal"></span><button id="resumeCup" hidden></button></div><div class="track-selector"><button id="trackPrev" class="track-arrow" aria-label="上一条赛道">←</button><div id="trackGrid" class="track-grid"></div><button id="trackNext" class="track-arrow" aria-label="下一条赛道">→</button></div><div class="track-pagination" id="trackPagination" aria-label="赛道编号"></div></section>
         <section class="config-page" data-config="car" hidden><div class="section-label">选择调校<button id="tuneModel"></button></div><div id="garage" class="garage"></div><div class="setup-bottom"><div id="paintPicker"></div><span id="carInfo"></span></div></section>
         <section class="config-page" data-config="rules" hidden><div class="section-label" id="ruleTitle"></div><p class="driving-summary" id="ruleSummary"></p><button id="weatherBtn" class="utility">天气：晴朗 ↻</button></section>
       </div>
@@ -140,12 +140,14 @@ export function mountLayout() {
 <!-- Results -->
 <div id="results" class="overlay hidden">
   <div class="card wide">
-    <h1 id="resultTitle">🏁 完成!</h1>
+    <h1 id="resultTitle"></h1><strong id="lapTime" hidden></strong>
     <div id="podium" class="podium"></div>
     <table id="resultTable"></table>
+    <div id="resultExtra"></div>
     <div class="backRow">
-      <button class="btn" id="againBtn" style="font-size:18px;padding:12px 28px">🔄 再来一局 (R)</button>
-      <button class="menuBtn" id="resultsMenuBtn" style="min-width:200px"><span class="ic">🏠</span>回到主菜单</button>
+      <button class="btn" id="againBtn">再来一局 (R)</button>
+      <button class="menuBtn" id="resultsGarageBtn">进车库 ↗</button>
+      <button class="menuBtn" id="resultsMenuBtn">返回备赛</button>
     </div>
   </div>
 </div>

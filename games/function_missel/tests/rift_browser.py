@@ -32,6 +32,7 @@ with sync_playwright() as pw:
         r=page.locator('#board').bounding_box()
         unit=min(r['width']/49,(r['height']-38)/26)
         return (r['x']+r['width']/2+x*unit,r['y']+(r['height']+38)/2-y*unit)
+    click('#levels')
     click('#expedition')
     page.locator('#routes button').first.click()
     page.clock.run_for(120)
@@ -75,11 +76,17 @@ with sync_playwright() as pw:
             assert not errors, errors
         assert page.evaluate('MissileApp.game.score')==3, i
         click('#next')
-    assert page.locator('#routes b').all_inner_texts()==['★★★']*9
-    page.reload(wait_until='networkidle')
+    # Free selection never skips the earlier story or claims the full ending.
+    assert page.evaluate('!MissileApp.game.rift && MissileApp.game.index===0')
+    click('#menu')
+    click('#levels')
     click('#expedition')
     assert page.locator('#routes b').all_inner_texts()==['★★★']*9
-    click('#routes-dialog [data-close]')
+    page.reload(wait_until='networkidle')
+    click('#levels')
+    click('#expedition')
+    assert page.locator('#routes b').all_inner_texts()==['★★★']*9
+    click('#map-dialog [data-close]')
     click('#workshop')
     click('#empty')
     click('#test-level')

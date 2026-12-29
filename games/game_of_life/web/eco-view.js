@@ -451,7 +451,13 @@
         g.fillStyle='#fff9e1';g.fillText(named(marked),x,y-7);
       }
     }
-    return {render,resize,cam,pos,zoom,pan,reset,invalidate(){dirty=true;},get scale(){return scale;},get rotated(){return rot;}};
+    return {render,resize,cam,pos,zoom,pan,reset,
+      snapshot(){return {autoFit,...cam};},
+      restore(c){
+        if(c.autoFit){reset();return;}
+        autoFit=false;cam.x=c.x;cam.y=c.y;cam.z=c.z;project();
+      },
+      invalidate(){dirty=true;},get scale(){return scale;},get rotated(){return rot;}};
   }
   function portrait(canvas,a) {
     const g=canvas.getContext('2d');
@@ -459,5 +465,5 @@
     g.translate(canvas.width*.54,canvas.height*.81);g.scale(canvas.width*.37,canvas.width*.37);
     animal(g,{...a,state:'idle',stride:0},1,0,1,true);
   }
-  root.EcoView={view,portrait};
+  root.EcoView={view,portrait,animal};
 })(globalThis);

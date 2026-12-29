@@ -81,6 +81,7 @@
     </select></label></div>
     <div id="siegeBrief" aria-live="polite"><b id="siegeGoal"></b><p id="siegeTip"></p></div>
     <div id="homeCampaign" hidden><section id="campaignPanel"><div class="campaign-heading">选择关卡</div><select id="levelSelect" aria-label="选择关卡"></select><div class="tool-row"><button id="btnCampaign">进入关卡</button><button id="btnLeaveCampaign" hidden>自由沙盘</button></div></section></div>
+    <div id="campaignGoal" hidden aria-live="polite"><b id="missionGoal"></b><p id="missionTip"></p></div>
     <div id="homeScenario" hidden><label>战役实验<select id="scenario"><option value="legion">军团会战</option><option value="balanced">均衡交锋</option><option value="swarm">巨人与蜂群</option><option value="arrows">盾墙与箭雨</option><option value="arcane">奥术混战</option></select></label><button id="btnScenario" class="wide">载入战役 ↗</button><p id="scenarioDesc">双方各二十人。红军突骑绕阵，蓝军长戟护住弩炮。</p></div>
     <div id="homeRules" hidden><label>胜利规则<select id="battleMode"><option value="classic">歼灭战</option><option value="control">据点争夺</option><option value="storm">风暴决战</option></select></label><p id="modeDesc">击败全部敌军；180 秒后按剩余生命比例结算。</p></div>
     <div id="homeMap" hidden><label>选择地图<select id="mapSelect" aria-label="选择地图"></select></label><div class="map-preview"><canvas id="mapPreview" width="192" height="144" aria-label="地图预览"></canvas><p id="mapDesc"></p></div></div>
@@ -117,8 +118,7 @@
     <div id="toast" role="status"></div>
     <div id="banner"><div class="banner-box"><h2 id="bannerTitle">胜利</h2><p id="bannerSub">点击下方按钮再战或重置</p><div class="balance-key" id="balanceText"></div>
       <canvas id="balanceChart" width="800" height="100" aria-label="红蓝双方剩余生命占比随时间变化，浅黄色表示损失最重的时段"></canvas>
-      <button class="tb-btn" id="btnReview">回看激战</button>
-      <button class="tb-btn" id="btnRematch" title="Tab">再战一局</button> <button class="tb-btn" id="btnNextLevel" hidden>下一关 →</button> <button class="tb-btn" id="btnBannerReset" title="R">↺ 重新布阵</button></div></div>
+    </div></div>
   </main>
 
   <div id="replayTools" hidden>
@@ -138,6 +138,13 @@
     <button class="tb-btn" id="btnPause" title="Space">Ⅱ 暂停</button>
     <button class="tb-btn" id="btnSlow" title="M">¼ 慢动作</button>
     <button class="tb-btn" id="btnFast">2 倍速</button>
+    <div id="bannerActions">
+      <button class="tb-btn" id="btnNextLevel" hidden>下一关 →</button>
+      <button class="tb-btn" id="btnRematch" title="Tab">再战一局</button>
+      <button class="tb-btn" id="btnChangeSide" hidden>换边</button>
+      <button class="tb-btn" id="btnBannerReset" title="R">调整布阵</button>
+      <button class="tb-btn" id="btnReview">回看激战</button>
+    </div>
   </footer>
 </div>
 <dialog id="ordersDialog" aria-labelledby="ordersTitle">

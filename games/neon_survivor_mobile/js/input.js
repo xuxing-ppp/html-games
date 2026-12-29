@@ -34,6 +34,8 @@
       window.addEventListener("keydown", function (e) {
         if (e.repeat) return;
         const k = e.key.toLowerCase();
+        // Enter and Space already activate focused buttons. Don't also start a run.
+        if (e.target.closest?.("button,input") && (k === "enter" || k === " ")) return;
         self._keys[k] = true;
         if (k === "p" || k === "escape") self.pausePressed = true;
         if (k === "m") self.muteToggle = true;
